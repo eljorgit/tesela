@@ -45,6 +45,8 @@ import {
 import { previewDrawable } from './frame-cache';
 import { tr } from './i18n';
 import { NoPersonError, removeBackground } from './cutout';
+import { holderCanvas, holderDef, stickerCanvas } from './decor';
+import { holePath } from './holders';
 import { CellShape, CreativeKind, CreativeLayout, creativeSupports } from './shapes';
 
 export interface NoticeAction {
@@ -182,7 +184,16 @@ export class EditorStore {
   readonly playing = signal(false);
   readonly time = signal(0);
 
-  readonly videos = computed(() => this.media().filter((m) => m.kind === 'video'));
+  /** Fotos y vídeos que van dentro de marcos con hueco (y no están ya en el collage). */
+  readonly holderMedia = computed(() => {
+    this.version();
+    const inCells = new Set(this.media().map((m) => m.id));
+    const ids = [...new Set(this.stickers().filter((s) => s.kind === 'holder' && s.mediaId).map((s) => s.mediaId))];
+    return ids.filter((id) => !inCells.has(id)).map((id) => this.registry.get(id)).filter((m): m is MediaItem => !!m);
+  });
+  /** Todo lo que se pinta: las celdas y lo de dentro de los marcos. */
+  readonly renderMedia = computed(() => [...this.media(), ...this.holderMedia()]);
+  readonly videos = computed(() => this.renderMedia().filter((m) => m.kind === 'video'));
   readonly hasVideo = computed(() => this.videos().length > 0);
   readonly presets = computed<Preset[]>(() => this.presetsOf(this.media().length));
 
@@ -396,7 +407,15 @@ export class EditorStore {
       format: this.format(),
       texts: this.texts(),
       segments: this.scenes().length > 1 ? this.liveScenes() : undefined,
-      stickers: this.stickers().flatMap((s) => {
+      stickers: this.stickers().flatMap((s): NonNullable<Scene["stickers"]> => {
+        if (s.kind === 'deco' || s.kind === 'holder') {
+          const art = this.layerArt.get(s.id);
+          if (!art || art.key !== this.artKey(s)) this.buildArt(s);
+          if (!art) return [];
+          const hd = s.kind === 'holder' ? holderDef(s.decoId!) : undefined;
+          const holder = hd && s.mediaId ? { path: holePath(hd.hole), vw: hd.w, vh: hd.h, ...hd.hole } : undefined;
+          return [{ ...s, el: art.canvas as unknown as HTMLImageElement, file: undefined as File | undefined, holder }];
+        }
         const m = this.registry.get(s.mediaId);
         if (!m) return [];
         const cut = s.cut && m.cutout && m.cutoutEl;
@@ -412,6 +431,94 @@ export class EditorStore {
   readonly stickers = signal<Sticker[]>([]);
   readonly selectedStickerId = signal<string | null>(null);
   readonly selectedSticker = computed(() => this.stickers().find((s) => s.id === this.selectedStickerId()) ?? null);
+
+  // ---- Pegatinas y marcos con hueco ----
+
+  private layerArt = new Map<string, { key: string; canvas: HTMLCanvasElement }>();
+  private building = new Set<string>();
+
+  private artKey(s: Sticker) {
+    return JSON.stringify([s.kind, s.decoId, s.color ?? null, s.color2 ?? null, s.texts ?? null, s.kind === 'holder' && !!s.mediaId]);
+  }
+
+  /** Prepara el dibujo de una pegatina o un marco (en segundo plano) y repinta al acabar. */
+  private buildArt(s: Sticker) {
+    const key = this.artKey(s);
+    const tag = s.id + key;
+    if (this.building.has(tag)) return;
+    this.building.add(tag);
+    const o = { color: s.color, color2: s.color2, texts: s.texts };
+    const p = s.kind === 'deco' ? stickerCanvas(s.decoId!, o) : holderCanvas(s.decoId!, o, !s.mediaId);
+    p.then((canvas) => {
+      this.layerArt.set(s.id, { key, canvas });
+      this.version.update((v) => v + 1);
+    })
+      .catch(() => undefined)
+      .finally(() => this.building.delete(tag));
+  }
+
+  private newLayer(kind: 'deco' | 'holder', decoId: string, w: number): Sticker {
+    const n = this.slides();
+    return {
+      id: `s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`,
+      mediaId: '',
+      kind,
+      decoId,
+      x: n > 1 ? 0.5 / n : 0.5,
+      y: 0.5,
+      w,
+      rotation: 0,
+      shadow: kind === 'holder',
+      cut: false,
+    };
+  }
+
+  addDeco(decoId: string) {
+    const s = this.newLayer('deco', decoId, 300);
+    // Un poco al azar para que varias no caigan una encima de otra.
+    s.x += (Math.random() - 0.5) * 0.12 / this.slides();
+    s.y += (Math.random() - 0.5) * 0.12;
+    s.rotation = (Math.random() - 0.5) * 0.3;
+    this.stickers.update((l) => [...l, s]);
+    this.selectSticker(s.id);
+    this.touch();
+  }
+
+  addHolder(decoId: string) {
+    const s = this.newLayer('holder', decoId, 620);
+    // Si hay una foto elegida en el collage, se pone dentro.
+    const sel = this.selected();
+    if (sel && sel.kind === 'image') s.mediaId = sel.id;
+    this.stickers.update((l) => [...l, s]);
+    this.selectSticker(s.id);
+    this.touch();
+  }
+
+  /** Foto dentro de un marco: una del proyecto o una nueva. */
+  setHolderMedia(id: string, mediaId: string) {
+    const m = this.registry.get(mediaId);
+    if (m) this.soundOnIfAlone(m);
+    this.updateSticker(id, { mediaId });
+  }
+
+  /** Un vídeo con sonido que entra en un marco suena, salvo que ya suene otro. */
+  private soundOnIfAlone(m: MediaItem) {
+    if (m.kind !== 'video' || !m.hasAudio || m.audioRanges.length) return;
+    if (this.videos().some((v) => v.id !== m.id && v.audioRanges.length)) return;
+    m.audioRanges = [[0, MAX_STORY_SECONDS]];
+  }
+
+  async setHolderFile(id: string, file: File) {
+    try {
+      const m = await loadMedia(file);
+      this.registry.set(m.id, m);
+      this.persistFile(m);
+      this.soundOnIfAlone(m);
+      this.updateSticker(id, { mediaId: m.id });
+    } catch (e) {
+      this.notify((e as Error).message);
+    }
+  }
 
   /** Recorta a las personas de una foto (se guarda, y se puede deshacer). */
   async ensureCutout(m: MediaItem, point?: { x: number; y: number } | null): Promise<boolean> {
@@ -860,7 +967,7 @@ export class EditorStore {
       c.height = Math.round((w * B.h) / B.w);
       const ctx = c.getContext('2d', { alpha: false })!;
       const map = new Map<string, Drawable | null>();
-      for (const m of this.media()) map.set(m.id, previewDrawable(m.id, sourceEl(m)));
+      for (const m of this.renderMedia()) map.set(m.id, previewDrawable(m.id, sourceEl(m)));
       renderScene(ctx, c.width, c.height, this.scene(), map, false, this.now());
       return c.toDataURL('image/jpeg', 0.72);
     } catch {
@@ -870,11 +977,11 @@ export class EditorStore {
 
   /** Fotos de las capas de todas las historias. */
   private allStickerMediaIds(): string[] {
-    const out = new Set(this.stickers().map((s) => s.mediaId));
+    const out = new Set(this.stickers().map((s) => s.mediaId).filter(Boolean));
     this.stories().forEach((js, i) => {
       if (i === this.current()) return;
       try {
-        for (const s of (JSON.parse(js).stickers ?? []) as Sticker[]) out.add(s.mediaId);
+        for (const s of (JSON.parse(js).stickers ?? []) as Sticker[]) if (s.mediaId) out.add(s.mediaId);
       } catch {
         /* nada */
       }
@@ -956,7 +1063,7 @@ export class EditorStore {
       const cur = parsed.v === 2 ? Math.min(parsed.current ?? 0, stories.length - 1) : 0;
       const ids: string[] = stories.flatMap((s) => {
         const p = JSON.parse(s);
-        return [...(p.media as { id: string }[]).map((m) => m.id), ...((p.stickers ?? []) as Sticker[]).map((x) => x.mediaId)];
+        return [...(p.media as { id: string }[]).map((m) => m.id), ...((p.stickers ?? []) as Sticker[]).map((x) => x.mediaId).filter(Boolean)];
       });
       for (const id of ids) {
         const f = saved.files.find((x) => x.id === id);
@@ -1074,7 +1181,11 @@ export class EditorStore {
     this.style.set(s.style);
     this.story.set(s.story);
     this.texts.set((s.texts ?? []).map((t: TextItem) => ({ ...t })));
-    this.stickers.set((s.stickers ?? []).filter((x: Sticker) => this.registry.has(x.mediaId)).map((x: Sticker) => ({ ...x })));
+    this.stickers.set(
+      (s.stickers ?? [])
+        .filter((x: Sticker) => (x.kind === 'deco' || x.kind === 'holder' ? true : this.registry.has(x.mediaId)))
+        .map((x: Sticker) => ({ ...x, mediaId: x.mediaId && !this.registry.has(x.mediaId) ? '' : x.mediaId })),
+    );
     if (!this.stickers().some((x) => x.id === this.selectedStickerId())) this.selectedStickerId.set(null);
     // Escenas: se vuelve a editar la primera.
     const scenes: SceneSegment[] = (s.scenes ?? []).length > 1 ? s.scenes : [];
