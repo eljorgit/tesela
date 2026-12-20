@@ -2,7 +2,7 @@ import { Component, computed, inject } from '@angular/core';
 import { Button } from 'primeng/button';
 import { FormsModule } from '@angular/forms';
 import { SelectButton } from 'primeng/selectbutton';
-import { Slider } from 'primeng/slider';
+import { AppSlider } from '../../../shared/slider';
 import { TemplatesSection } from './templates-section';
 import { EditorStore } from '../../../core/editor-store';
 import { Preset, computeLayout } from '../../../core/layout';
@@ -14,7 +14,7 @@ const TH = 64;
 
 @Component({
   selector: 'app-layout-panel',
-  imports: [Button, TemplatesSection, FormsModule, SelectButton, Slider],
+  imports: [Button, TemplatesSection, FormsModule, SelectButton, AppSlider],
   template: `
     <div class="label first">Formato</div>
     <div class="chips">
@@ -52,7 +52,7 @@ const TH = 64;
       @if (store.editingScene() > 0) {
         <div class="slider-row">
           <span>Empieza</span>
-          <p-slider [min]="0" [max]="maxStart()" [step]="0.1" [ngModel]="s.start" (ngModelChange)="store.updateScene(store.editingScene(), { start: $event })" />
+          <app-slider [min]="0" [max]="maxStart()" [step]="0.1" [ngModel]="s.start" (ngModelChange)="store.updateScene(store.editingScene(), { start: $event })" />
           <b>{{ s.start.toFixed(1) }} s</b>
         </div>
         <div class="sub-label">Transición al entrar</div>
@@ -176,8 +176,8 @@ const TH = 64;
     <app-templates-section />
 
     <p class="hint">
-      Arrastra las barras blancas para cambiar el tamaño. Pellizca una foto para ampliarla o girarla. Mantén pulsada una celda y arrástrala encima de otra para
-      intercambiarlas; tócala para ver sus opciones.
+      Arrastra las barras blancas para cambiar el tamaño. Pellizca una foto para ampliarla o girarla, y tócala dos veces para que vuelva a llenar su hueco.
+      Mantén pulsada una celda y arrástrala encima de otra para intercambiarlas; tócala para ver sus opciones.
     </p>
   `,
   styleUrl: './panels.scss',
