@@ -15,7 +15,7 @@ import {
   canEncodeVideo,
   getFirstEncodableAudioCodec,
 } from 'mediabunny';
-import { MediaItem } from './models';
+import { Format, MediaItem, slideCount, slideHeight } from './models';
 import { Drawable, Scene, renderScene } from './render';
 import { frameAt, playSegments, playbackRate } from './timing';
 
@@ -25,15 +25,22 @@ export interface Resolution {
   label: string;
 }
 
-export const RESOLUTIONS: Resolution[] = [
-  { w: 2160, h: 3840, label: '4K · 2160×3840' },
-  { w: 1440, h: 2560, label: '2K · 1440×2560' },
-  { w: 1080, h: 1920, label: 'Full HD · 1080×1920' },
-  { w: 720, h: 1280, label: 'HD · 720×1280' },
-];
+/** Resoluciones de cada archivo (una diapositiva) para un formato. */
+export function resolutionsFor(f?: Format): Resolution[] {
+  const h0 = slideHeight(f);
+  const n = slideCount(f);
+  const tags: Record<number, string> = { 2160: '4K', 1440: '2K', 1080: 'Full HD', 720: 'HD' };
+  return [2160, 1440, 1080, 720].map((w) => {
+    const h = Math.round((h0 * w) / 1080 / 2) * 2;
+    return { w, h, label: `${tags[w]} · ${w}×${h}${n > 1 ? ` · ${n} imágenes` : ''}` };
+  });
+}
+
+export const RESOLUTIONS: Resolution[] = resolutionsFor();
 
 /** Elige la mayor resolución que aprovechan los archivos (los vídeos mandan si los hay). */
-export function autoResolution(media: MediaItem[]): Resolution {
+export function autoResolution(media: MediaItem[], format?: Format): Resolution {
+  const RESOLUTIONS = resolutionsFor(format);
   const videos = media.filter((m) => m.kind === 'video');
   const pool = videos.length ? videos : media;
   const longSide = Math.max(0, ...pool.map((m) => Math.max(m.width, m.height)));
@@ -83,8 +90,9 @@ export async function exportImage(
   media: MediaItem[],
   res: Resolution,
   format: 'png' | 'jpeg',
-): Promise<Blob> {
-  const { c, ctx } = makeCanvas(res.w, res.h);
+): Promise<Blob[]> {
+  const n = slideCount(scene.format);
+  const { c, ctx } = makeCanvas(res.w * n, res.h);
   const drawables = await imageDrawables(media);
   // Si hubiera vídeos, se usa el fotograma visible en la vista previa.
   for (const m of media) {
@@ -93,9 +101,20 @@ export async function exportImage(
       drawables.set(m.id, { w: v.videoWidth, h: v.videoHeight, draw: (cx, dx, dy, dw, dh) => cx.drawImage(v, dx, dy, dw, dh) });
     }
   }
-  renderScene(ctx, res.w, res.h, scene, drawables, false);
-  return new Promise((resolve, reject) =>
-    c.toBlob((b) => (b ? resolve(b) : reject(new Error('No se pudo crear la imagen'))), `image/${format}`, 1),
+  renderScene(ctx, res.w * n, res.h, scene, drawables, false);
+  // Un carrusel se corta en una imagen por diapositiva.
+  const parts = n === 1 ? [c] : Array.from({ length: n }, (_, i) => {
+    const s = makeCanvas(res.w, res.h);
+    s.ctx.drawImage(c, i * res.w, 0, res.w, res.h, 0, 0, res.w, res.h);
+    return s.c;
+  });
+  return Promise.all(
+    parts.map(
+      (p) =>
+        new Promise<Blob>((resolve, reject) =>
+          p.toBlob((b) => (b ? resolve(b) : reject(new Error('No se pudo crear la imagen'))), `image/${format}`, 1),
+        ),
+    ),
   );
 }
 
@@ -193,9 +212,16 @@ export interface VideoExportOptions {
   fps: number;
   duration: number;
   bitrate: number;
+  /** Portada: los primeros fotogramas muestran este instante (así la miniatura sale bonita). */
+  cover?: number | null;
 }
 
+/** Fotogramas del principio que muestran la portada (≈0,1 s: no se nota al reproducir). */
+export const COVER_FRAMES = 3;
+
 export interface VideoExportResult {
+  /** Un archivo por diapositiva (carrusel); si no, solo uno. */
+  blobs: Blob[];
   blob: Blob;
   codec: string;
   res: Resolution;
@@ -237,6 +263,11 @@ export async function exportVideo(
 ): Promise<VideoExportResult> {
   const warnings: string[] = [];
   const { fps, duration } = opts;
+  const n = slideCount(scene.format);
+  const RESOLUTIONS = resolutionsFor(scene.format);
+  const cover = opts.cover;
+  /** Instante de la historia que se pinta en el fotograma i. */
+  const tAt = (i: number) => (cover != null && i < COVER_FRAMES ? Math.min(cover, duration) : i / fps);
   let res = opts.res;
   let bitrate = opts.bitrate;
 
@@ -272,21 +303,25 @@ export async function exportVideo(
     else if (audioCodec === 'opus') warnings.push('Audio en Opus (tu navegador no tiene AAC).');
   }
 
-  // 3) Salida
-  const { c, ctx } = makeCanvas(res.w, res.h);
-  const output = new Output({ format: new Mp4OutputFormat({ fastStart: 'in-memory' }), target: new BufferTarget() });
-  const videoSource = new CanvasSource(c, {
-    codec,
-    quality: new Quality({ bitrate }),
-    keyFrameInterval: 2,
+  // 3) Salida: un MP4 por diapositiva (uno solo si no es carrusel), todos del mismo lienzo.
+  const { c, ctx } = makeCanvas(res.w * n, res.h);
+  const outs = Array.from({ length: n }, () => {
+    const slice = n === 1 ? { c, ctx } : makeCanvas(res.w, res.h);
+    const output = new Output({ format: new Mp4OutputFormat({ fastStart: 'in-memory' }), target: new BufferTarget() });
+    const videoSource = new CanvasSource(slice.c, {
+      codec: codec!,
+      quality: new Quality({ bitrate }),
+      keyFrameInterval: 2,
+    });
+    output.addVideoTrack(videoSource, { frameRate: fps });
+    let audioSource: AudioBufferSource | null = null;
+    if (mixed && audioCodec) {
+      audioSource = new AudioBufferSource({ codec: audioCodec, quality: new Quality({ bitrate: audioCodec === 'aac' ? 256e3 : 192e3 }) });
+      output.addAudioTrack(audioSource);
+    }
+    return { slice, output, videoSource, audioSource };
   });
-  output.addVideoTrack(videoSource, { frameRate: fps });
-  let audioSource: AudioBufferSource | null = null;
-  if (mixed && audioCodec) {
-    audioSource = new AudioBufferSource({ codec: audioCodec, quality: new Quality({ bitrate: audioCodec === 'aac' ? 256e3 : 192e3 }) });
-    output.addAudioTrack(audioSource);
-  }
-  await output.start();
+  for (const o of outs) await o.output.start();
 
   // 4) Fuentes de fotogramas
   const drawables = await imageDrawables(media);
@@ -305,7 +340,7 @@ export async function exportVideo(
       const sink = new VideoSampleSink(track);
       const timestamps = function* () {
         for (let i = 0; i < total; i++) {
-          yield first + m.trimStart + frameAt(m, i / fps, duration).local;
+          yield first + m.trimStart + frameAt(m, tAt(i), duration).local;
         }
       };
       const feed: VideoFeed = { media: m, iter: sink.samplesAtTimestamps(timestamps()), current: null, input };
@@ -317,9 +352,11 @@ export async function exportVideo(
       });
     }
 
-    if (audioSource && mixed) {
-      await audioSource.add(mixed);
-      audioSource.close();
+    for (const o of outs) {
+      if (o.audioSource && mixed) {
+        await o.audioSource.add(mixed);
+        o.audioSource.close();
+      }
     }
 
     // 5) Render fotograma a fotograma
@@ -333,15 +370,19 @@ export async function exportVideo(
           f.current = s;
         }
       }
-      renderScene(ctx, res.w, res.h, scene, drawables, false, i / fps);
-      await videoSource.add(i / fps, 1 / fps);
+      renderScene(ctx, res.w * n, res.h, scene, drawables, false, tAt(i));
+      for (let s = 0; s < n; s++) {
+        const o = outs[s];
+        if (n > 1) o.slice.ctx.drawImage(c, s * res.w, 0, res.w, res.h, 0, 0, res.w, res.h);
+        await o.videoSource.add(i / fps, 1 / fps);
+      }
       onProgress((i + 1) / total, `Renderizando ${i + 1} / ${total}`);
     }
-    videoSource.close();
+    for (const o of outs) o.videoSource.close();
     onProgress(1, 'Finalizando…');
-    await output.finalize();
+    for (const o of outs) await o.output.finalize();
   } catch (e) {
-    await output.cancel().catch(() => undefined);
+    for (const o of outs) await o.output.cancel().catch(() => undefined);
     throw e;
   } finally {
     for (const f of feeds) {
@@ -351,6 +392,6 @@ export async function exportVideo(
     }
   }
 
-  const buffer = (output.target as BufferTarget).buffer!;
-  return { blob: new Blob([buffer], { type: 'video/mp4' }), codec, res, warnings };
+  const blobs = outs.map((o) => new Blob([(o.output.target as BufferTarget).buffer!], { type: 'video/mp4' }));
+  return { blob: blobs[0], blobs, codec, res, warnings };
 }

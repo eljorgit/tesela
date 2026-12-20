@@ -124,3 +124,15 @@
     border: 1px solid var(--line);
   }
 }
+
+.cover-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.cover-t {
+  font-size: 13px;
+  color: var(--muted);
+  min-width: 110px;
+}

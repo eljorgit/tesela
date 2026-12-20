@@ -11,8 +11,8 @@ import { SelectButton } from 'primeng/selectbutton';
 import { EditorStore } from '../../../core/editor-store';
 import {
   ExportCancelled,
-  RESOLUTIONS,
   Resolution,
+  resolutionsFor,
   autoResolution,
   exportImage,
   exportVideo,
@@ -60,10 +60,11 @@ export class ExportDialog {
   readonly shareIcon = SHARE_ICON;
   readonly isApple = IS_APPLE;
 
-  readonly auto = computed(() => autoResolution(this.store.media()));
+  readonly resolutions = computed(() => resolutionsFor(this.store.format()));
+  readonly auto = computed(() => autoResolution(this.store.media(), this.store.format()));
   readonly resOptions = computed(() => [
     { label: `Automática (máxima) · ${this.auto().w}×${this.auto().h}`, value: 'auto' },
-    ...RESOLUTIONS.map((r) => ({ label: r.label, value: r.label })),
+    ...this.resolutions().map((r) => ({ label: r.label, value: r.label })),
   ]);
   readonly resChoice = signal('auto');
   readonly fps = signal(30);
@@ -91,13 +92,18 @@ export class ExportDialog {
 
   readonly res = computed<Resolution>(() => {
     const c = this.resChoice();
-    return c === 'auto' ? this.auto() : (RESOLUTIONS.find((r) => r.label === c) ?? this.auto());
+    return c === 'auto' ? this.auto() : (this.resolutions().find((r) => r.label === c) ?? this.auto());
   });
 
   readonly bitrateLabel = computed(() => {
     const r = this.res();
     return `${(maxBitrate(r.w, r.h, this.fps()) / 1e6).toFixed(0)} Mbps`;
   });
+
+  /** Portada del vídeo: el instante actual de la reproducción. */
+  setCover(on: boolean) {
+    this.store.setStory({ cover: on ? Math.round(this.store.time() * 10) / 10 : null });
+  }
 
   onShow() {
     this.error.set(null);
@@ -107,8 +113,8 @@ export class ExportDialog {
   /** Qué exportar cuando hay varias historias: solo la actual o todas. */
   readonly scope = signal<'one' | 'all'>('one');
   readonly scopeOptions = computed(() => [
-    { label: 'Esta historia', value: 'one' },
-    { label: `Todas (${this.store.stories().length})`, value: 'all' },
+    { label: this.store.isPost() ? 'Este post' : 'Esta historia', value: 'one' },
+    { label: `${this.store.isPost() ? 'Todos' : 'Todas'} (${this.store.stories().length})`, value: 'all' },
   ]);
   readonly batch = signal<Result[]>([]);
 
@@ -132,8 +138,9 @@ export class ExportDialog {
             if (this.abort.signal.aborted) throw new ExportCancelled();
             this.store.switchStory(i);
             await new Promise((r) => setTimeout(r, 50));
-            const r = await this.exportCurrent(`${base} ${i + 1}`, `Historia ${i + 1}/${n} · `);
-            out.push({ ...r, url: URL.createObjectURL(r.blob) });
+            const label = this.store.isPost() ? 'Post' : 'Historia';
+            const rs = await this.exportCurrent(`${base} ${i + 1}`, `${label} ${i + 1}/${n} · `);
+            for (const r of rs) out.push({ ...r, url: URL.createObjectURL(r.blob) });
             this.batch.set([...out]);
           }
         } finally {
@@ -141,8 +148,16 @@ export class ExportDialog {
         }
         this.canShare.set(!!navigator.canShare?.({ files: out.map((r) => new File([r.blob], r.name, { type: r.blob.type })) }));
       } else {
-        const r = await this.exportCurrent(base, '');
-        this.setResult(r.blob, r.name, r.info, r.warnings);
+        const rs = await this.exportCurrent(base, '');
+        if (rs.length === 1) {
+          const r = rs[0];
+          this.setResult(r.blob, r.name, r.info, r.warnings);
+        } else {
+          // Carrusel: una imagen o vídeo por diapositiva, en orden.
+          const out = rs.map((r) => ({ ...r, url: URL.createObjectURL(r.blob) }));
+          this.batch.set(out);
+          this.canShare.set(!!navigator.canShare?.({ files: out.map((r) => new File([r.blob], r.name, { type: r.blob.type })) }));
+        }
       }
     } catch (e) {
       if (!(e instanceof ExportCancelled)) {
@@ -155,15 +170,23 @@ export class ExportDialog {
   }
 
   /** Exporta la historia que está abierta ahora. */
-  private async exportCurrent(base: string, prefix: string): Promise<Omit<Result, 'url'>> {
+  private async exportCurrent(base: string, prefix: string): Promise<Omit<Result, 'url'>[]> {
+    await this.store.ensureFonts();
+    const n = this.store.slides();
+    // En un carrusel, cada diapositiva lleva su número detrás: «viaje-1», «viaje-2»…
+    const nameOf = (i: number, ext: string) => (n > 1 ? `${base}-${i + 1}.${ext}` : `${base}.${ext}`);
     const scene = this.store.scene();
     const media = this.store.media();
     if (!this.store.hasVideo()) {
       this.stage.set(prefix + 'Creando la imagen…');
       const fmt = this.imageFormat();
-      const blob = await exportImage(scene, media, this.res(), fmt);
-      const name = `${base}.${fmt === 'png' ? 'png' : 'jpg'}`;
-      return { blob, name, info: `${this.res().w}×${this.res().h} · ${fmt.toUpperCase()} · ${fmtBytes(blob.size)}`, warnings: [] };
+      const blobs = await exportImage(scene, media, this.res(), fmt);
+      return blobs.map((blob, i) => ({
+        blob,
+        name: nameOf(i, fmt === 'png' ? 'png' : 'jpg'),
+        info: `${this.res().w}×${this.res().h} · ${fmt.toUpperCase()} · ${fmtBytes(blob.size)}`,
+        warnings: [],
+      }));
     }
     const r = this.res();
     const eta = new Eta();
@@ -172,7 +195,7 @@ export class ExportDialog {
     const out = await exportVideo(
       scene,
       media,
-      { res: r, fps: this.fps(), duration: this.store.duration(), bitrate: maxBitrate(r.w, r.h, this.fps()) },
+      { res: r, fps: this.fps(), duration: this.store.duration(), bitrate: maxBitrate(r.w, r.h, this.fps()), cover: this.store.story().cover ?? null },
       (p, label) => {
         // Máximo ~8 actualizaciones por segundo y tiempo restante real.
         const now = performance.now();
@@ -184,12 +207,29 @@ export class ExportDialog {
       },
       this.abort!.signal,
     );
-    return {
-      blob: out.blob,
-      name: `${base}.mp4`,
-      info: `${out.res.w}×${out.res.h} · ${this.fps()} fps · ${out.codec.toUpperCase()} · ${fmtTime(this.store.duration())} · ${fmtBytes(out.blob.size)}`,
-      warnings: out.warnings,
-    };
+    const results: Omit<Result, 'url'>[] = out.blobs.map((blob, i) => ({
+      blob,
+      name: nameOf(i, 'mp4'),
+      info: `${out.res.w}×${out.res.h} · ${this.fps()} fps · ${out.codec.toUpperCase()} · ${fmtTime(this.store.duration())} · ${fmtBytes(blob.size)}`,
+      warnings: i === 0 ? out.warnings : [],
+    }));
+    // Portada también como imagen, para elegirla en Instagram al publicar.
+    const cover = this.store.story().cover;
+    if (cover != null) {
+      this.stage.set(prefix + 'Creando la portada…');
+      this.store.seek(cover);
+      await new Promise((res) => setTimeout(res, 450));
+      const imgs = await exportImage(scene, media, out.res, 'jpeg');
+      imgs.forEach((blob, i) =>
+        results.push({
+          blob,
+          name: n > 1 ? `${base}-portada-${i + 1}.jpg` : `${base}-portada.jpg`,
+          info: `${out.res.w}×${out.res.h} · JPG · ${fmtBytes(blob.size)}`,
+          warnings: [],
+        }),
+      );
+    }
+    return results;
   }
 
   /** Descarga todos los archivos del lote, uno detrás de otro. */

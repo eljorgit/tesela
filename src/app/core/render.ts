@@ -1,4 +1,4 @@
-import { BASE_H, BASE_W, CellTransform, Ease, Format, Keyframe, StyleSettings, baseSize } from './models';
+import { Adjust, BASE_H, BASE_W, CellTransform, Ease, Format, Keyframe, StyleSettings, TextItem, baseSize, frameInsets, isNeutral, textFontCss } from './models';
 import { CellRect, LayoutNode, computeLayout } from './layout';
 import { CellGeom, CreativeLayout, creativeCells, maskPoly, polyBBox } from './shapes';
 
@@ -16,6 +16,15 @@ export interface SceneItem {
   transform: CellTransform;
   keyframes?: Keyframe[];
   ease?: Ease;
+  adjust?: Adjust;
+}
+
+/** Filtro de canvas para los ajustes (brillo, contraste, saturación, blanco y negro). */
+export function adjustFilter(a: Adjust): string {
+  const b = 1 + (a.brightness / 100) * 0.6;
+  const c = 1 + (a.contrast / 100) * 0.7;
+  const s = a.bw ? 0 : Math.max(0, 1 + a.saturation / 100);
+  return `brightness(${b.toFixed(3)}) contrast(${c.toFixed(3)}) saturate(${s.toFixed(3)})`;
 }
 
 /** Encuadre de un elemento en el instante t, interpolando entre puntos con curva suave. */
@@ -50,6 +59,75 @@ export interface Scene {
   style: StyleSettings;
   /** Historia o post; sin él, historia 9:16. */
   format?: Format;
+  /** Textos y emojis, encima de todo. */
+  texts?: TextItem[];
+}
+
+// ---------------------------------------------------------------------------
+// Textos
+// ---------------------------------------------------------------------------
+
+export interface TextLayout {
+  lines: string[];
+  widths: number[];
+  lineH: number;
+  /** Caja completa (con el relleno de la caja de color), en px del lienzo. */
+  w: number;
+  h: number;
+  pad: number;
+}
+
+let measureCtx: CanvasRenderingContext2D | null = null;
+
+/** Mide un texto a `px` de tamaño de letra. */
+export function layoutText(t: TextItem, px: number, ctx?: Ctx2D): TextLayout {
+  const c = ctx ?? (measureCtx ??= document.createElement('canvas').getContext('2d')!);
+  c.save();
+  c.font = textFontCss(t, px);
+  const lines = (t.text || ' ').split('\n');
+  const widths = lines.map((l) => c.measureText(l || ' ').width);
+  c.restore();
+  const lineH = px * (t.font === 'display' ? 1.05 : 1.22);
+  const pad = t.style === 'box' ? px * 0.4 : px * 0.12;
+  return { lines, widths, lineH, w: Math.max(...widths) + pad * 2, h: lineH * lines.length + pad * 2 - (lineH - px) * 0.3, pad };
+}
+
+function drawText(ctx: Ctx2D, t: TextItem, W: number, H: number, k: number) {
+  const px = t.size * k;
+  if (px < 1) return;
+  const L = layoutText(t, px, ctx);
+  ctx.save();
+  ctx.translate(t.x * W, t.y * H);
+  ctx.rotate(t.rotation);
+  ctx.font = textFontCss(t, px);
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = t.align;
+  const left = -L.w / 2;
+  if (t.style === 'box') {
+    ctx.fillStyle = t.boxColor;
+    ctx.beginPath();
+    roundRectPath(ctx, left, -L.h / 2, L.w, L.h, px * 0.35);
+    ctx.fill();
+  }
+  const ax = t.align === 'left' ? left + L.pad : t.align === 'right' ? -left - L.pad : 0;
+  const top = -((L.lines.length - 1) * L.lineH) / 2;
+  if (t.style === 'shadow') {
+    ctx.shadowColor = 'rgba(0,0,0,0.55)';
+    ctx.shadowBlur = px * 0.25;
+    ctx.shadowOffsetY = px * 0.06;
+  }
+  L.lines.forEach((line, i) => {
+    const y = top + i * L.lineH;
+    if (t.style === 'outline') {
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = px * 0.14;
+      ctx.strokeStyle = t.boxColor;
+      ctx.strokeText(line, ax, y);
+    }
+    ctx.fillStyle = t.color;
+    ctx.fillText(line, ax, y);
+  });
+  ctx.restore();
 }
 
 export function elementDrawable(el: HTMLImageElement | HTMLVideoElement | ImageBitmap): Drawable | null {
@@ -78,9 +156,7 @@ export function sceneCells(scene: Scene): CellRect[] {
 /** Geometría final de cada celda (rectángulo o polígono) en la base 1080×1920. */
 export function sceneGeometry(scene: Scene): CellGeom[] {
   const s = scene.style;
-  const p = s.padding;
-  const B = baseSize(scene.format);
-  const area = { x: p, y: p, w: B.w - 2 * p, h: B.h - 2 * p };
+  const area = contentArea(s, scene.format);
   if (scene.creative) return creativeCells(scene.creative, scene.items.length, area, s.gap);
   return sceneCells(scene).map((c) => {
     const poly = maskPoly(s.shape ?? 'rect', c);
@@ -88,10 +164,49 @@ export function sceneGeometry(scene: Scene): CellGeom[] {
   });
 }
 
-export function layoutAtBase(layout: LayoutNode, style: StyleSettings, format?: Format) {
+/** Zona de las fotos en la base: el lienzo menos el margen y el marco. */
+export function contentArea(style: StyleSettings, format?: Format) {
   const p = style.padding;
   const B = baseSize(format);
-  return computeLayout(layout, { x: p, y: p, w: B.w - 2 * p, h: B.h - 2 * p }, style.gap);
+  const f = frameInsets(style, B);
+  return { x: p + f.l, y: p + f.t, w: B.w - 2 * p - f.l - f.r, h: B.h - 2 * p - f.t - f.b };
+}
+
+export function layoutAtBase(layout: LayoutNode, style: StyleSettings, format?: Format) {
+  return computeLayout(layout, contentArea(style, format), style.gap);
+}
+
+/** Marco: polaroid (borde ancho, más abajo) o líneas finas alrededor de las fotos. */
+function drawFrame(ctx: Ctx2D, W: number, H: number, style: StyleSettings, format: Format | undefined, k: number, under: boolean) {
+  const kind = style.frame ?? 'none';
+  if (kind === 'none') return;
+  const color = style.frameColor || (kind === 'polaroid' ? '#fbfaf7' : '#ffffff');
+  const a = contentArea(style, format);
+  if (kind === 'polaroid') {
+    if (!under) return;
+    // Todo el lienzo del color del papel, menos la zona de las fotos.
+    ctx.save();
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.rect(0, 0, W, H);
+    ctx.rect(a.x * k, a.y * k, a.w * k, a.h * k);
+    ctx.fill('evenodd');
+    ctx.restore();
+    return;
+  }
+  if (under) return;
+  const u = Math.min(W, H);
+  const inset = u * 0.035;
+  const lw = Math.max(1, u * 0.004);
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = lw;
+  ctx.strokeRect(inset, inset, W - 2 * inset, H - 2 * inset);
+  if (kind === 'double') {
+    const i2 = inset + lw * 3.5;
+    ctx.strokeRect(i2, i2, W - 2 * i2, H - 2 * i2);
+  }
+  ctx.restore();
 }
 
 let blurCanvas: OffscreenCanvas | HTMLCanvasElement | null = null;
@@ -185,14 +300,15 @@ export function renderScene(
   const { style } = scene;
   const blurId = style.blurSourceId ?? scene.items[0]?.id;
   drawBackground(ctx, W, H, style, blurId ? (drawables.get(blurId) ?? null) : null);
+  drawFrame(ctx, W, H, style, scene.format, k, true);
 
   const masked = !scene.creative && (style.shape ?? 'rect') !== 'rect';
   if (style.gapColor && !masked) {
     // Color de la separación: rellena la zona de las fotos; los huecos lo dejan ver.
-    const p = style.padding * k;
+    const a = contentArea(style, scene.format);
     ctx.fillStyle = style.gapColor;
     ctx.beginPath();
-    roundRectPath(ctx, p, p, W - 2 * p, H - 2 * p, p > 0 ? style.radius * k : 0);
+    roundRectPath(ctx, a.x * k, a.y * k, a.w * k, a.h * k, style.padding > 0 ? style.radius * k : 0);
     ctx.fill();
   }
 
@@ -230,9 +346,26 @@ export function renderScene(
     ctx.rotate(t.rotation);
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
+    const adj = isNeutral(item.adjust) ? null : item.adjust!;
+    if (adj) ctx.filter = adjustFilter(adj);
     d.draw(ctx, -dw / 2, -dh / 2, dw, dh);
+    if (adj) {
+      ctx.filter = 'none';
+      if (adj.warmth && !adj.bw) {
+        // Calidez: un velo naranja (o azul) con fusión de luz suave, solo dentro de la celda.
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.globalCompositeOperation = 'soft-light';
+        const k2 = Math.abs(adj.warmth) / 100;
+        ctx.fillStyle = adj.warmth > 0 ? `rgba(255,138,30,${(k2 * 0.55).toFixed(3)})` : `rgba(40,120,255,${(k2 * 0.55).toFixed(3)})`;
+        ctx.fillRect(0, 0, W, H);
+        ctx.globalCompositeOperation = 'source-over';
+      }
+    }
     ctx.restore();
   }
+
+  drawFrame(ctx, W, H, style, scene.format, k, false);
+  for (const t of scene.texts ?? []) drawText(ctx, t, W, H, k);
 }
 
 /** Escala que hace que el medio quepa entero en la celda (contain) respecto a cover. */

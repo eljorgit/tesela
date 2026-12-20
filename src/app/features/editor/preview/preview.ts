@@ -1,6 +1,5 @@
 import { AfterViewInit, Component, ElementRef, OnDestroy, computed, inject, signal, viewChild } from '@angular/core';
 import { EditorStore } from '../../../core/editor-store';
-import { BASE_H, BASE_W } from '../../../core/models';
 import { previewDrawable } from '../../../core/frame-cache';
 import { Drawable, renderScene } from '../../../core/render';
 
@@ -144,19 +143,20 @@ export class Preview implements AfterViewInit, OnDestroy {
 
   private fit() {
     const r = this.wrap().nativeElement.getBoundingClientRect();
+    const B = this.store.base();
     let h = r.height - 8;
-    let w = (h * BASE_W) / BASE_H;
+    let w = (h * B.w) / B.h;
     if (w > r.width) {
       w = r.width;
-      h = (w * BASE_H) / BASE_W;
+      h = (w * B.h) / B.w;
     }
     this.w.set(Math.floor(w));
     this.h.set(Math.floor(h));
     const cv = this.cv().nativeElement;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const pw = Math.min(BASE_W, Math.round(w * dpr));
+    const pw = Math.min(B.w, Math.round(w * dpr));
     cv.width = pw;
-    cv.height = Math.round((pw * BASE_H) / BASE_W);
+    cv.height = Math.round((pw * B.h) / B.w);
   }
 
   private draw() {

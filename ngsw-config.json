@@ -6,7 +6,14 @@
       "name": "app",
       "installMode": "prefetch",
       "resources": {
-        "files": ["/favicon.svg", "/index.html", "/manifest.webmanifest", "/*.css", "/*.js"]
+        "files": [
+          "/favicon.svg",
+          "/index.html",
+          "/manifest.webmanifest",
+          "/*.css",
+          "/*.js",
+          "/en/index.html"
+        ]
       }
     },
     {
@@ -14,8 +21,22 @@
       "installMode": "lazy",
       "updateMode": "prefetch",
       "resources": {
-        "files": ["/icons/**", "/media/**", "/**/*.(svg|cur|jpg|jpeg|png|webp|gif|otf|ttf|woff|woff2)"]
+        "files": [
+          "/icons/**",
+          "/media/**",
+          "/**/*.(svg|cur|jpg|jpeg|png|webp|gif|otf|ttf|woff|woff2)"
+        ]
       }
     }
+  ],
+  "navigationUrls": [
+    "/**",
+    "!/**/*.*",
+    "!/**/*__*",
+    "!/**/*__*/**",
+    "!/en",
+    "!/en/**",
+    "!/es",
+    "!/es/**"
   ]
 }

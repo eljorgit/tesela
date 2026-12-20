@@ -1,7 +1,6 @@
 import { Component, HostListener, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Button } from 'primeng/button';
-import { Dialog } from 'primeng/dialog';
 import { Slider } from 'primeng/slider';
 import { EditorStore, PanelTab } from '../../core/editor-store';
 import { fmtTime } from '../../core/format';
@@ -11,6 +10,7 @@ import { AudioPanel } from './panels/audio-panel';
 import { CellPanel } from './panels/cell-panel';
 import { LayoutPanel } from './panels/layout-panel';
 import { StylePanel } from './panels/style-panel';
+import { TextPanel } from './panels/text-panel';
 import { Preview } from './preview/preview';
 import { ReceiveDialog } from '../../shared/receive-dialog';
 import { Stage } from './stage/stage';
@@ -19,7 +19,7 @@ import { Organizer } from './organizer/organizer';
 
 @Component({
   selector: 'app-editor',
-  imports: [FormsModule, Button, Dialog, Slider, Stage, LayoutPanel, StylePanel, AudioPanel, CellPanel, ExportDialog, Preview, ReceiveDialog, StoryStrip, Organizer],
+  imports: [FormsModule, Button, Slider, Stage, LayoutPanel, StylePanel, TextPanel, AudioPanel, CellPanel, ExportDialog, Preview, ReceiveDialog, StoryStrip, Organizer],
   templateUrl: './editor.html',
   styleUrl: './editor.scss',
 })
@@ -27,13 +27,13 @@ export class Editor {
   readonly store = inject(EditorStore);
   readonly exportOpen = signal(false);
   readonly receiveOpen = signal(false);
-  readonly confirmBack = signal(false);
   readonly fmt = fmtTime;
   readonly max = MAX_MEDIA;
 
   readonly tabs: { id: PanelTab; icon: string; label: string }[] = [
     { id: 'layouts', icon: 'bi-grid-1x2', label: 'Diseño' },
     { id: 'style', icon: 'bi-palette2', label: 'Fondo' },
+    { id: 'text', icon: 'bi-fonts', label: 'Texto' },
     { id: 'audio', icon: 'bi-music-note-beamed', label: 'Sonido' },
     { id: 'cell', icon: 'bi-bounding-box-circles', label: 'Celda' },
   ];
@@ -72,8 +72,8 @@ export class Editor {
     if (e.target === e.currentTarget) this.store.selectedId.set(null);
   }
 
+  /** Vuelve a la portada; el proyecto queda guardado en «Recientes». */
   back() {
-    this.confirmBack.set(false);
-    this.store.clearAll();
+    this.store.closeProject();
   }
 }

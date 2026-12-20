@@ -1,5 +1,5 @@
 <p-dialog
-  header="Exportar historia"
+  [header]="store.isPost() ? 'Exportar post' : 'Exportar historia'"
   [(visible)]="visible"
   [modal]="true"
   [draggable]="false"
@@ -41,7 +41,7 @@
           size="small"
         />
         @if (scope() === 'all') {
-          <span class="hint">Se exporta cada historia por separado, con el nombre seguido de su número.</span>
+          <span class="hint">Se exporta cada {{ store.unit() }} por separado, con el nombre seguido de su número.</span>
         }
       </div>
     }
@@ -74,9 +74,23 @@
           size="small"
         />
       </div>
+      <div class="field">
+        <label>Portada</label>
+        <div class="cover-row">
+          @if (store.story().cover != null) {
+            <span class="cover-t">En {{ store.story().cover!.toFixed(1) }} s</span>
+            <p-button label="Usar el momento actual" size="small" severity="secondary" [outlined]="true" (onClick)="setCover(true)" [disabled]="busy()" />
+            <p-button icon="bi bi-x-lg" size="small" severity="secondary" [text]="true" (onClick)="setCover(false)" [disabled]="busy()" ariaLabel="Quitar portada" />
+          } @else {
+            <span class="cover-t">Primer fotograma</span>
+            <p-button label="Usar el momento actual ({{ store.time().toFixed(1) }} s)" size="small" severity="secondary" [outlined]="true" (onClick)="setCover(true)" [disabled]="busy()" />
+          }
+        </div>
+        <span class="hint">El vídeo empieza con ese instante, así la miniatura sale bonita, y además se guarda como imagen para elegirla de portada en Instagram.</span>
+      </div>
       <p class="note">
         MP4 · H.264 · {{ bitrateLabel() }} · audio AAC 256 kbps. Duración {{ store.duration().toFixed(1) }} s.
-        @if (store.duration() > 59.9) {
+        @if (!store.isPost() && store.duration() > 59.9) {
           Instagram corta las historias de más de 60 s.
         }
       </p>
@@ -109,7 +123,10 @@
 
     @if (batch().length && !busy()) {
       <div class="result">
-        <div class="ok"><i class="bi bi-check-circle-fill"></i> {{ batch().length }} historias listas</div>
+        <div class="ok"><i class="bi bi-check-circle-fill"></i> {{ batch().length }} archivos listos</div>
+        @if (store.isPost() && store.slides() > 1) {
+          <span class="hint">Súbelos juntos y en este orden como carrusel: al deslizar, la imagen sigue de uno a otro.</span>
+        }
         @for (r of batch(); track r.url) {
           <div class="batch-row">
             <span class="info">{{ r.name }} · {{ r.info }}</span>
@@ -120,9 +137,9 @@
           }
         }
         <div class="result-actions">
-          <p-button label="Descargar todas" icon="bi bi-download" (onClick)="downloadAll()" />
+          <p-button label="Descargar todo" icon="bi bi-download" (onClick)="downloadAll()" />
           @if (canShare()) {
-            <p-button label="Compartir todas" [icon]="shareIcon" severity="secondary" [outlined]="true" (onClick)="shareAll()" />
+            <p-button label="Compartir todo" [icon]="shareIcon" severity="secondary" [outlined]="true" (onClick)="shareAll()" />
           }
         </div>
       </div>
@@ -137,7 +154,7 @@
         }
         @if (canShare()) {
           <div class="hint">
-            Con <b>Compartir</b> elige Instagram → Historia y se abre con el archivo cargado{{ isApple ? '; o «Guardar vídeo» para mandarlo a Fotos' : '' }}.
+            Con <b>Compartir</b> elige Instagram → {{ store.isPost() ? 'Publicación' : 'Historia' }} y se abre con el archivo cargado{{ isApple ? '; o «Guardar vídeo» para mandarlo a Fotos' : '' }}.
           </div>
         }
         <div class="result-actions">

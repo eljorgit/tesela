@@ -5,9 +5,9 @@ import { InputText } from 'primeng/inputtext';
 import { EditorStore } from '../../../core/editor-store';
 import { SHARE_ICON } from '../../../core/platform';
 import { sceneGeometry } from '../../../core/render';
-import { BASE_W } from '../../../core/models';
+import { baseSize } from '../../../core/models';
 import { polyToSvg } from '../../../core/shapes';
-import { Template, templateLink } from '../../../core/templates';
+import { Template, formatLabel, sameFormat, templateLink } from '../../../core/templates';
 
 const TW = 36;
 const TH = 64;
@@ -45,14 +45,14 @@ const TH = 64;
         @for (c of cards(); track c.t.id) {
           <div class="tpl" [class.off]="!c.fits">
             <button class="tpl-main" [disabled]="!c.fits" (click)="store.applyTemplate(c.t)" [attr.aria-label]="'Aplicar ' + c.t.name">
-              <svg [attr.viewBox]="'0 0 ' + TW + ' ' + TH" [attr.width]="TW" [attr.height]="TH">
-                <rect [attr.width]="TW" [attr.height]="TH" rx="3" [attr.fill]="c.bg" />
+              <svg [attr.viewBox]="'0 0 ' + c.tw + ' ' + c.th" [attr.width]="c.tw" [attr.height]="c.th">
+                <rect [attr.width]="c.tw" [attr.height]="c.th" rx="3" [attr.fill]="c.bg" />
                 @for (p of c.polys; track $index) {
                   <polygon [attr.points]="p" />
                 }
               </svg>
               <span class="tpl-name">{{ c.t.name }}</span>
-              <span class="tpl-meta">{{ c.t.count }} foto{{ c.t.count === 1 ? '' : 's' }}</span>
+              <span class="tpl-meta">{{ c.t.count }} foto{{ c.t.count === 1 ? '' : 's' }} · {{ c.fmt }}</span>
             </button>
             <div class="tpl-actions">
               <button (click)="openShare(c.t)" aria-label="Compartir plantilla"><i [class]="shareIcon"></i></button>
@@ -209,19 +209,23 @@ export class TemplatesSection {
 
   readonly cards = computed(() => {
     const n = this.store.media().length;
-    const k = TW / BASE_W;
     return this.store.templates().map((t) => {
+      // Miniatura de 64 px de alto (o 72 de ancho si es un carrusel muy largo).
+      const B = baseSize(t.format);
+      const k = Math.min(TH / B.h, 72 / B.w);
+      const tw = Math.round(B.w * k);
+      const th = Math.round(B.h * k);
       const items = Array.from({ length: t.count }, (_, i) => ({
         id: `x${i}`,
         transform: { scale: 1, rotation: 0, x: 0, y: 0 },
       }));
-      const geo = sceneGeometry({ layout: t.layout, creative: t.creative, items, style: t.style });
+      const geo = sceneGeometry({ layout: t.layout, creative: t.creative, items, style: t.style, format: t.format });
       const polys = geo.map((c) =>
         polyToSvg(c.poly ?? [[c.x, c.y], [c.x + c.w, c.y], [c.x + c.w, c.y + c.h], [c.x, c.y + c.h]], 0, 0, k),
       );
       const bg =
         t.style.background === 'black' ? '#000' : t.style.background === 'color' ? t.style.color : t.style.background === 'gradient' ? (t.style.gradient?.from ?? '#888') : t.style.background === 'blur' ? '#3f3f46' : '#fff';
-      return { t, polys, bg, fits: t.count === n };
+      return { t, polys, bg, tw, th, fmt: formatLabel(t.format), fits: t.count === n && sameFormat(t.format, this.store.format()) };
     });
   });
 
@@ -265,3 +269,4 @@ export class TemplatesSection {
     }
   }
 }
+

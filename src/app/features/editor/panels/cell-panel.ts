@@ -5,6 +5,7 @@ import { SelectButton } from 'primeng/selectbutton';
 import { Slider } from 'primeng/slider';
 import { EditorStore } from '../../../core/editor-store';
 import { fmtTime } from '../../../core/format';
+import { ADJUST_PRESETS, Adjust, NO_ADJUST, isNeutral } from '../../../core/models';
 import { FillMode, cleanHolds, playSegments, playbackRate } from '../../../core/timing';
 
 @Component({
@@ -49,7 +50,7 @@ import { FillMode, cleanHolds, playSegments, playbackRate } from '../../../core/
       </div>
 
       @if (m.kind === 'video') {
-        <div class="label"><i class="bi bi-clock-history"></i> Tiempo del vídeo en la historia</div>
+        <div class="label"><i class="bi bi-clock-history"></i> Tiempo del vídeo en {{ store.isPost() ? 'el post' : 'la historia' }}</div>
         <div class="tl" (click)="seekTrack($event)">
           @for (s of timeline().play; track $index) {
             <span class="play" [style.left.%]="s.l" [style.width.%]="s.w"></span>
@@ -63,7 +64,7 @@ import { FillMode, cleanHolds, playSegments, playbackRate } from '../../../core/
           <span><i class="sw play"></i> se reproduce</span><span><i class="sw hold"></i> pausa</span><span><i class="sw still"></i> quieto</span>
         </div>
 
-        <div class="sub">Si dura menos que la historia</div>
+        <div class="sub">Si dura menos que {{ store.isPost() ? 'el post' : 'la historia' }}</div>
         <p-selectbutton
           [options]="fillOptions"
           optionLabel="label"
@@ -74,7 +75,7 @@ import { FillMode, cleanHolds, playSegments, playbackRate } from '../../../core/
           size="small"
         />
         @if (m.fill === 'stretch') {
-          <p class="hint">Velocidad {{ rate().toFixed(2) }}× para ocupar toda la historia{{ rate() < 1 ? ' (más lento)' : rate() > 1 ? ' (más rápido)' : '' }}. El sonido cambia de tono.</p>
+          <p class="hint">Velocidad {{ rate().toFixed(2) }}× para ocupar todo el tiempo{{ rate() < 1 ? ' (más lento)' : rate() > 1 ? ' (más rápido)' : '' }}. El sonido cambia de tono.</p>
         }
 
         <div class="slider-row">
@@ -162,6 +163,31 @@ import { FillMode, cleanHolds, playSegments, playbackRate } from '../../../core/
         </p>
       }
 
+      <div class="label">Ajustes de color</div>
+      <div class="chips">
+        @for (p of presets; track p.id) {
+          <button class="chip" [class.active]="isPreset(m.adjust, p.adjust)" (click)="store.setAdjust(m.id, p.adjust)">{{ p.label }}</button>
+        }
+      </div>
+      @for (s of adjSliders; track s.key) {
+        <div class="slider-row">
+          <span>{{ s.label }}</span>
+          <p-slider [min]="-100" [max]="100" [ngModel]="adj()[s.key]" (ngModelChange)="setAdj(m.id, s.key, $event)" />
+          <b>{{ adj()[s.key] > 0 ? '+' : '' }}{{ adj()[s.key] }}</b>
+          <button class="reset" [disabled]="!adj()[s.key]" (click)="setAdj(m.id, s.key, 0)" aria-label="Restablecer">
+            <i class="bi bi-arrow-counterclockwise"></i>
+          </button>
+        </div>
+      }
+      <div class="tools two">
+        <button class="tool row" [class.active]="adj().bw" (click)="store.setAdjust(m.id, { bw: !adj().bw })">
+          <i class="bi bi-circle-half"></i><span>Blanco y negro</span>
+        </button>
+        <button class="tool row" [disabled]="neutral()" (click)="store.setAdjust(m.id, noAdjust)">
+          <i class="bi bi-arrow-counterclockwise"></i><span>Quitar ajustes</span>
+        </button>
+      </div>
+
       <div class="label">Imagen</div>
       <div class="tools">
         <button class="tool" (click)="store.rotate90(m.id)"><i class="bi bi-arrow-clockwise"></i><span>Girar 90°</span></button>
@@ -180,7 +206,7 @@ import { FillMode, cleanHolds, playSegments, playbackRate } from '../../../core/
       </div>
       <p class="hint">También puedes mantener pulsada la celda y arrastrarla encima de otra.</p>
       <button class="tool row" (click)="store.openOrganizer(m.id)">
-        <i class="bi bi-grid-3x3-gap"></i><span>Pasar a otra historia…</span>
+        <i class="bi bi-grid-3x3-gap"></i><span>Pasar a {{ store.isPost() ? 'otro post' : 'otra historia' }}…</span>
       </button>
 
       <div class="label">Archivo</div>
@@ -213,6 +239,28 @@ export class CellPanel {
     return m ? this.store.currentTransform(m) : null;
   });
   readonly zoom = computed(() => Math.round((this.cur()?.scale ?? 1) * 100));
+
+  readonly presets = ADJUST_PRESETS;
+  readonly noAdjust = NO_ADJUST;
+  readonly adjSliders: { key: 'brightness' | 'contrast' | 'saturation' | 'warmth'; label: string }[] = [
+    { key: 'brightness', label: 'Brillo' },
+    { key: 'contrast', label: 'Contraste' },
+    { key: 'saturation', label: 'Saturación' },
+    { key: 'warmth', label: 'Calidez' },
+  ];
+  readonly adj = computed<Adjust>(() => this.store.selected()?.adjust ?? NO_ADJUST);
+  readonly neutral = computed(() => isNeutral(this.store.selected()?.adjust));
+
+  setAdj(id: string, key: 'brightness' | 'contrast' | 'saturation' | 'warmth', v: number) {
+    const patch: Partial<Adjust> = {};
+    patch[key] = v;
+    this.store.setAdjust(id, patch);
+  }
+
+  isPreset(a: Adjust | undefined, p: Adjust) {
+    const x = a ?? NO_ADJUST;
+    return x.brightness === p.brightness && x.contrast === p.contrast && x.saturation === p.saturation && x.warmth === p.warmth && x.bw === p.bw;
+  }
   readonly kfNow = computed(() => {
     this.store.time();
     const m = this.store.selected();

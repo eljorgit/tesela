@@ -1,141 +1,152 @@
-# tesela
+<p align="center">
+  <img src="public/favicon.svg" width="88" height="88" alt="Logo de tesela">
+</p>
 
-Collages de fotos y vídeos para historias de Instagram (9:16). Funciona solo en el navegador: no hay servidor ni API, y nada sale de tu dispositivo.
+<h1 align="center">tesela</h1>
 
-**Tecnología:** Angular 22 + TypeScript, PrimeNG 22, iconos Bootstrap Icons y [Mediabunny](https://mediabunny.dev) para decodificar y codificar vídeo con WebCodecs.
+<p align="center">
+  Collages de fotos y vídeos para tus historias de Instagram.<br>
+  Todo se procesa en tu dispositivo: sin cuentas, sin servidores y sin subir tus fotos a ningún sitio.
+</p>
 
-## Qué hace
+<p align="center">
+  <a href="https://tesela.malvioapps.com"><b>Abrir tesela → tesela.malvioapps.com</b></a>
+</p>
 
-- Admite de 1 a 10 fotos o vídeos, mezclados.
-- Ofrece diseños predefinidos para cada cantidad: filas, columnas, cuadrículas y una celda grande arriba, abajo o a un lado. También puedes **girar** el diseño o **igualar** los tamaños.
-- Con dos bloques tienes proporciones rápidas (25/75, 33/67, 40/60, 50/50…) y, en cualquier diseño, puedes **arrastrar las barras** para dar a cada celda el tamaño que quieras. Las barras se ajustan solas a 1/4, 1/3 y 1/2.
-- **Gestos en cada celda:** un dedo mueve la imagen, dos dedos hacen zoom y la giran (se ajusta sola a 0°, 90°…). En el ordenador se usa la rueda para el zoom y Mayús + rueda para girar.
-- **Al tocar una celda** se abren sus opciones: recortar el vídeo (inicio y fin), zoom, giro, girar 90°, encajar o rellenar, moverla de sitio, cambiar el archivo o quitarlo.
-- **Fondo:** blanco, negro, un color o un desenfoque de cualquiera de los medios. También se ajustan la separación, el margen y las esquinas redondeadas.
-- **Tiempo y sonido:**
-  - La duración de la historia puede ser automática (la del vídeo más largo) o manual (1 a 60 s), y los vídeos cortos pueden repetirse en bucle.
-  - Cada vídeo tiene su propio sonido, con volumen y **franjas** que indican cuándo suena. Por ejemplo: "solo de 5 s a 10 s", "solo este" o "todos a la vez" (se mezclan).
-- **Exportación con la máxima calidad:**
-  - En modo automático, la resolución sigue al archivo de mayor calidad: un vídeo 4K da 2160×3840, uno de 1080p da 1080×1920 y uno de 720p da 720×1280. También se puede elegir a mano.
-  - El vídeo sale en MP4 H.264 con un bitrate muy alto (unos 50 Mbps en 4K), a 30 o 60 fps, con audio AAC a 256 kbps.
-  - Si el collage solo tiene fotos, sale una imagen PNG sin pérdida o JPG al 100 %.
-  - En el móvil hay un botón **Compartir** que manda el archivo directamente a Instagram.
+<p align="center">
+  <img src="https://tesela.malvioapps.com/docs/ejemplo-historia.svg" width="180" alt="Historia con tres fotos de paisajes">
+  <img src="https://tesela.malvioapps.com/docs/ejemplo-formas.svg" width="180" alt="Historia con una foto redonda">
+  <img src="https://tesela.malvioapps.com/docs/ejemplo-cuadricula.svg" width="180" alt="Collage de cinco fotos">
+</p>
+<p align="center">
+  <img src="https://tesela.malvioapps.com/docs/ejemplo-carrusel.svg" width="560" alt="Carrusel panorámico de tres diapositivas">
+</p>
 
-## Ejecutarlo
+<p align="center">Español · <a href="https://tesela.malvioapps.com/en/">English</a></p>
 
-### Opción A: la versión ya compilada (compilada sin clave, ver la sección de licencia)
+---
 
-La carpeta `dist/tesela/browser` ya está lista. Solo hace falta servirla:
+## Úsala directamente
+
+Entra en **[tesela.malvioapps.com](https://tesela.malvioapps.com)** desde el móvil, la tablet o el ordenador. No hay que registrarse. En inglés: [tesela.malvioapps.com/en/](https://tesela.malvioapps.com/en/).
+
+- **Instálala como app:** en Android, abre el menú de Chrome y pulsa "Instalar aplicación". En iPhone o iPad, pulsa Compartir y luego "Añadir a pantalla de inicio". Se abre a pantalla completa y funciona sin conexión.
+- **Tus fotos no salen de tu dispositivo.** La web compone y exporta el vídeo en tu propio navegador.
+
+## Qué puedes hacer
+
+- **Collages de 1 a 10 fotos y vídeos**, mezclados, en formato **historia (9:16)** o **post** (cuadrado 1:1, o vertical 4:5 y 3:4).
+- **Carruseles panorámicos:** un post de hasta 10 diapositivas en el que una foto puede cruzar de una a la siguiente. Se exporta un archivo por diapositiva.
+- **Varias historias o posts a la vez:** eliges muchas fotos, las repartes en un organizador tocándolas y lo exportas todo junto.
+- **Plantillas:** guarda un diseño y compártelo con un enlace o un QR.
+- **Diseños:**
+  - Docenas de cuadrículas para cada número de fotos, con barras que puedes arrastrar para cambiar el tamaño de cada celda.
+  - Diseños creativos: **cristal roto**, **diagonal** y **ondas**.
+  - Celdas con forma de **corazón, estrella, círculo, hexágono o arco**.
+- **Encuadre con los dedos:**
+  - Pellizca para hacer zoom y girar, y arrastra para mover.
+  - Mantén pulsada una celda y arrástrala para intercambiarla con otra.
+  - **Puntos de movimiento:** el encuadre va de un punto a otro con una curva suave.
+- **Vídeos:**
+  - Recorte de cada vídeo.
+  - Si un vídeo dura menos que la historia, eliges si se **congela**, se **repite** o **ajusta su velocidad** para ocuparla entera.
+  - Cada vídeo puede empezar más tarde y tener **pausas** en medio.
+- **Sonido:** el de cualquier vídeo, varios a la vez o en franjas de tiempo, con volumen y silencio rápido.
+- **Fondo:** blanco, negro, desenfocado, un color o un **degradado**. También ajustas la separación entre fotos (con su color), el margen y las esquinas redondeadas.
+- **Capa de Instagram:** muestra qué partes taparán la barra de arriba y la caja de "Enviar mensaje". Se enciende y se apaga, y no sale en la exportación.
+- **Pasar fotos desde otro dispositivo:** el editor muestra un QR, lo escaneas con el móvil y las fotos llegan directas, de navegador a navegador.
+- **Exportación a la máxima calidad:**
+  - Vídeo MP4 (H.264) de hasta **4K (2160×3840)**, a 30 o 60 fps. Si solo hay fotos, una imagen PNG sin pérdida o JPG.
+  - Puedes poner nombre al archivo, y verás el progreso con el tiempo restante.
+  - Al terminar, el botón **Compartir** abre el menú del sistema para mandarlo a Instagram.
+- **Comodidades:** deshacer y rehacer, vista previa a pantalla completa y guardado automático. Si recargas, sigues donde lo dejaste.
+
+## Instalarla en tu propio servidor (self-hosting)
+
+tesela es una web estática: no tiene backend ni base de datos. Cualquier hosting de archivos estáticos con **HTTPS** sirve (la exportación de vídeo necesita HTTPS o `localhost`).
+
+### Requisitos
+
+- Node.js 20 o superior.
+- Opcional: una clave de licencia de [PrimeUI](https://primeui.dev/licenses) para PrimeNG 22. Es gratis para particulares y equipos pequeños. Sin ella la web funciona igual, pero muestra un aviso.
+
+### Compilar
 
 ```bash
-cd dist/tesela/browser
-python3 -m http.server 8080
-# o bien: npx serve -l 8080
-```
-
-Después abre **http://localhost:8080** en el navegador **del mismo dispositivo**.
-
-### Opción B: modo desarrollo
-
-```bash
+git clone https://github.com/eljorgit/tesela.git
+cd tesela
 npm install
-npm start            # http://localhost:4200
+cp .env.example .env      # y escribe tu clave en PRIMEUI_LICENSE (opcional)
+npm run build             # genera dist/tesela/browser
 ```
 
-En el móvil con Linux (Termux, proot, etc.):
+Después sube el contenido de `dist/tesela/browser` a tu hosting. Algunas opciones:
+
+- **Probar en local:** `npx serve dist/tesela/browser` y abrir `http://localhost:3000`.
+- **Nginx:**
+  ```nginx
+  server {
+    server_name tesela.tudominio.com;
+    root /var/www/tesela;
+    location / { try_files $uri $uri/ /index.html; }
+  }
+  ```
+- **GitHub Pages:** haz un fork y, en *Settings → Pages*, elige **GitHub Actions**. El workflow `.github/workflows/deploy.yml` compila y publica en cada push. Para un dominio propio, cambia `public/CNAME` y añade un registro CNAME a `tuusuario.github.io`. La clave va en el secreto `PRIMEUI_LICENSE` del repositorio.
+- **Cloudflare Pages:** usa `npm run build` como comando de compilación y `dist/tesela/browser` como carpeta de salida. `PRIMEUI_LICENSE` va como variable de entorno.
+
+La clave también se puede poner sin recompilar, en el archivo `env.json` que va junto a `index.html`:
+
+```json
+{ "PRIMEUI_LICENSE": "tu-clave" }
+```
+
+> Ten en cuenta que en una web pública la clave queda visible dentro del JavaScript.
+
+### Desarrollo
 
 ```bash
-pkg install nodejs     # o apt install nodejs npm
-npm install
-npm start
+npm start                  # http://localhost:4200
+npm run start:lan          # con HTTPS, para probar desde otro dispositivo de tu red
+npm run start:tailscale    # y luego: tailscale serve --bg 4200
 ```
-
-Después abre `http://localhost:4200` en Chrome, en el propio móvil.
-
-### Opción C: en el móvil (Linux en Android, Termux, etc.)
-
-No hace falta instalar Angular, solo servir la carpeta ya compilada:
-
-```bash
-pkg install unzip python        # en Termux (con apt: apt install unzip python3)
-unzip tesela.zip
-cd tesela/dist/tesela/browser
-python3 -m http.server 8080
-```
-
-Abre **http://localhost:8080** en Chrome en el propio móvil. Al ser `localhost`, la exportación funciona.
-
-Para quitar el aviso de licencia sin recompilar, edita `env.json` en esa misma carpeta y recarga la página:
-
-```bash
-nano env.json        # {"PRIMEUI_LICENSE": "tu-clave"}
-```
-
-### Opción D: desde el PC al móvil con Tailscale
-
-Tailscale crea una URL con HTTPS válido, que es lo que necesita la exportación de vídeo:
-
-```powershell
-npm install
-npm run start:tailscale              # Angular en 127.0.0.1:4200
-tailscale serve --bg 4200            # en otra terminal; muestra https://<tu-pc>.<tailnet>.ts.net
-```
-
-Después abre la URL `https://….ts.net` en el móvil, que tiene que tener Tailscale activo. Para pararlo: `tailscale serve --https=443 off`.
-
-### Importante: HTTPS / localhost
-
-WebCodecs, la API que exporta el vídeo, solo funciona en un **contexto seguro**: `localhost` o `https://`. Si arrancas el servidor en el PC y entras desde el móvil con la IP (`http://192.168.x.x`), la vista previa funcionará pero **la exportación no**. En ese caso tienes dos salidas:
-
-```bash
-npm run start:lan     # ng serve con HTTPS (certificado propio: acepta el aviso del navegador)
-```
-
-…o ejecútalo directamente en el móvil (opciones A o B).
 
 ## Compatibilidad
 
-- **Chrome / Edge (Android, Windows, Mac):** todo funciona, con audio AAC.
-- **Chrome en Linux de escritorio:** suele faltar el codificador AAC, así que el audio sale en Opus dentro del MP4. Funciona, pero para Instagram es mejor exportar desde Android o Windows.
-- **Safari (iOS/macOS 17+):** debería funcionar. Las fotos HEIC no se abren fuera de Safari; conviértelas a JPG.
-- Si el dispositivo no puede codificar 4K, se baja automáticamente a la siguiente resolución y se avisa.
-- Instagram corta las historias de más de 60 s.
+- **Chrome, Edge y Samsung Internet (Android, Windows, Mac):** todo funciona, con audio AAC.
+- **Safari 17 o superior (iPhone, iPad, Mac):** funciona. Las fotos HEIC solo se abren en Safari.
+- **Chrome en Linux:** el audio sale en Opus, porque ahí no hay codificador AAC.
+- **Si el dispositivo no puede codificar 4K,** se baja automáticamente a la siguiente resolución y se avisa.
 
-## Estructura
+## Cómo está hecha
+
+**Tecnología:** [Angular 22](https://angular.dev) con *signals* y sin zone.js, [PrimeNG 22](https://primeng.org), [Bootstrap Icons](https://icons.getbootstrap.com), [Mediabunny](https://mediabunny.dev) (WebCodecs) para decodificar y codificar vídeo, Web Audio para mezclar el sonido, IndexedDB para el guardado automático y [PeerJS](https://peerjs.com) (WebRTC) para pasar fotos entre dispositivos.
 
 ```
 src/app/
   core/
-    models.ts         tipos y constantes (1080×1920, máx. 10, 60 s)
-    layout.ts         árbol de diseño, presets 1–10, geometría y separadores
-    render.ts         pinta la escena en un canvas (lo usan la vista previa y la exportación)
-    media-loader.ts   carga de fotos y vídeos, miniaturas, detección de audio
-    exporter.ts       exportación PNG/JPG y MP4 (Mediabunny + mezcla con OfflineAudioContext)
-    editor-store.ts   estado con signals, reproducción sincronizada y audio
+    layout.ts          diseños en árbol, presets de 1 a 10 y barras
+    shapes.ts          formas (corazón, estrella…) y diseños creativos
+    render.ts          dibuja la escena; lo usan la vista previa y la exportación
+    timing.ts          tiempo de cada vídeo: congelar, repetir, velocidad y pausas
+    exporter.ts        exportación MP4, PNG y JPG, y mezcla de audio
+    editor-store.ts    estado, deshacer/rehacer, reproducción y guardado
+    persistence.ts     guardado en el navegador (IndexedDB)
+    transfer.ts        envío entre dispositivos (PeerJS)
   features/
-    home/             pantalla inicial (elegir archivos)
-    editor/
-      stage/          canvas + capa de gestos y barras arrastrables
-      panels/         Diseño, Fondo, Sonido y Ajustar (celda)
-      export-dialog/  diálogo de exportación
+    home/              pantalla de inicio
+    editor/            lienzo, paneles, vista previa y exportación
+    send/              pantalla del móvil que envía las fotos
+scripts/
+  env.mjs              lee .env y prepara la clave
+  icons.mjs            genera el favicon, los iconos de la app y la imagen para redes al compilar
+  landing.mjs          tras compilar: portada en español (/) e inglés (/en/), SEO,
+                       sitemap, robots.txt e ilustraciones de ejemplo (docs/)
 ```
 
-## Licencia de PrimeNG (.env)
+**Idiomas:** español en `/` e inglés en `/en/` (`/es/` redirige a `/`). Los textos en inglés están en `src/app/core/i18n-en.ts`.
 
-PrimeNG 22 necesita una clave de PrimeUI. Escríbela en el archivo `.env` de la raíz del proyecto:
+Los paisajes de los ejemplos son ilustraciones generadas por ordenador.
 
-```
-PRIMEUI_LICENSE=tu-clave-aquí
-```
+---
 
-Cuando ejecutas `npm start` o `npm run build`, el script `scripts/env.mjs` lee esa clave y genera `src/app/license.generated.ts`, que es lo que importa `app.config.ts`. Ni `.env` ni el archivo generado se suben a git. También puedes ponerla sin recompilar en `env.json`, junto a `index.html` (dentro de `dist/tesela/browser/`, o en `public/` si estás en desarrollo); esa tiene prioridad. Si las dos están vacías, la web funciona igual, pero PrimeNG muestra el aviso "Invalid PrimeUI License".
-
-**Ojo:** la carpeta `dist/` incluida se compiló sin clave. Para que el aviso desaparezca también ahí, vuelve a compilar con `npm run build` después de poner la clave.
-
-## Publicación (GitHub Pages)
-
-Cada push a `main` compila y publica la web con `.github/workflows/deploy.yml`. Se sirve en **https://tesela.malvioapps.com** (dominio propio en `public/CNAME`).
-
-- En *Settings → Pages*, la opción *Source* tiene que ser **GitHub Actions** y *Custom domain* `tesela.malvioapps.com`.
-- En Cloudflare hay un registro `CNAME tesela → eljorgit.github.io`. Déjalo en "DNS only" (nube gris) hasta que GitHub emita el certificado; después ya puedes activar el proxy (nube naranja) con SSL **Full (strict)**.
-- La clave de PrimeUI se toma del secreto `PRIMEUI_LICENSE` del repositorio. Ten en cuenta que en una web pública la clave queda visible dentro del JavaScript.
+Hecha por Jorge · [MalvioApps](https://malvioapps.com) · [Privacidad y condiciones](https://tesela.malvioapps.com/privacidad.html)

@@ -1,5 +1,5 @@
 import { Injectable, computed, signal } from '@angular/core';
-import { LayoutNode, Preset, cloneLayout, equalize, presetsFor, transpose } from './layout';
+import { LayoutNode, Preset, cloneLayout, equalize, presetsFor, slidePresets, transpose } from './layout';
 import { disposeMedia, isSupportedFile, loadMedia } from './media-loader';
 import {
   DEFAULT_TRANSFORM,
@@ -11,11 +11,36 @@ import {
   MediaItem,
   StorySettings,
   StyleSettings,
+  DEFAULT_FORMAT,
+  Adjust,
+  Format,
+  NO_ADJUST,
+  TEXT_FONTS,
+  TextItem,
+  textFontCss,
+  baseSize,
+  normalizeFormat,
+  slideCount,
 } from './models';
-import { Scene, containScale, sceneGeometry, transformAt } from './render';
+import { Drawable, Scene, containScale, renderScene, sceneGeometry, transformAt } from './render';
 import { FillMode, frameAt, naturalSpan, playbackRate } from './timing';
-import { Template, clearTemplateFromUrl, loadTemplates, saveTemplates, templateFromUrl } from './templates';
-import { askPersistentStorage, clearSession, loadSession, putFile, saveState } from './persistence';
+import { Template, clearTemplateFromUrl, loadTemplates, sameFormat, saveTemplates, templateFromUrl } from './templates';
+import {
+  ProjectSummary,
+  askPersistentStorage,
+  collectFiles,
+  currentProjectId,
+  deleteProject,
+  listProjects,
+  loadProject,
+  putFile,
+  renameProject,
+  saveProject,
+  setCurrentProject,
+  storageUse,
+} from './persistence';
+import { previewDrawable } from './frame-cache';
+import { tr } from './i18n';
 import { CellShape, CreativeKind, CreativeLayout, creativeSupports } from './shapes';
 
 export interface NoticeAction {
@@ -27,6 +52,15 @@ export interface NoticeAction {
 export interface Notice {
   text: string;
   action?: NoticeAction;
+}
+
+function readFormat(): Format {
+  try {
+    const v = localStorage.getItem('tesela.format');
+    return v ? normalizeFormat(JSON.parse(v)) : { ...DEFAULT_FORMAT };
+  } catch {
+    return { ...DEFAULT_FORMAT };
+  }
 }
 
 function readPref(key: string, def: boolean): boolean {
@@ -43,7 +77,7 @@ const KF_SNAP = 0.12;
 /** Fotos por historia al repartir automáticamente. */
 const DEFAULT_PER_STORY = 5;
 
-export type PanelTab = 'layouts' | 'style' | 'audio' | 'cell';
+export type PanelTab = 'layouts' | 'style' | 'text' | 'audio' | 'cell';
 
 /**
  * Estado del editor. Los objetos MediaItem y el árbol de diseño se mutan en sitio
@@ -99,6 +133,7 @@ export class EditorStore {
       layout: JSON.parse(JSON.stringify(this.layout())),
       creative: this.creative() ? { ...this.creative()! } : null,
       style: { ...this.style(), blurSourceId: null },
+      format: { ...this.format() },
       createdAt: Date.now(),
     };
     this.setTemplates([t, ...this.templates()]);
@@ -106,7 +141,7 @@ export class EditorStore {
   }
 
   applyTemplate(t: Template) {
-    if (t.count !== this.media().length) return;
+    if (t.count !== this.media().length || !sameFormat(t.format, this.format())) return;
     this.layout.set(JSON.parse(JSON.stringify(t.layout)));
     this.creative.set(t.creative ? { ...t.creative } : null);
     this.presetId.set('');
@@ -145,7 +180,40 @@ export class EditorStore {
 
   readonly videos = computed(() => this.media().filter((m) => m.kind === 'video'));
   readonly hasVideo = computed(() => this.videos().length > 0);
-  readonly presets = computed<Preset[]>(() => presetsFor(this.media().length));
+  readonly presets = computed<Preset[]>(() => this.presetsOf(this.media().length));
+
+  /** Formato del proyecto: historia, o post (cuadrado/vertical, con carrusel). */
+  readonly format = signal<Format>(readFormat());
+  readonly base = computed(() => baseSize(this.format()));
+  readonly isPost = computed(() => this.format().kind === 'post');
+  readonly slides = computed(() => slideCount(this.format()));
+  /** «historia» o «post», para los textos. */
+  readonly unit = computed(() => (this.isPost() ? 'post' : 'historia'));
+  readonly units = computed(() => (this.isPost() ? 'posts' : 'historias'));
+
+  presetsOf(n: number): Preset[] {
+    const extra = slidePresets(n, this.slides());
+    const seen = new Set(extra.map((p) => p.id.split(':').slice(1).join(':')));
+    return [...extra, ...presetsFor(n).filter((p) => !seen.has(p.id))].slice(0, 26);
+  }
+
+  setFormat(f: Partial<Format>) {
+    const prev = this.format();
+    const next = normalizeFormat({ ...prev, ...f });
+    if (JSON.stringify(prev) === JSON.stringify(next)) return;
+    this.format.set(next);
+    try {
+      localStorage.setItem('tesela.format', JSON.stringify(next));
+    } catch {
+      /* sin almacenamiento */
+    }
+    // Con otro número de diapositivas, el primer diseño de la lista encaja con los cortes.
+    if (this.media().length && !this.creative() && slideCount(prev) !== slideCount(next)) {
+      const p = this.presets()[0];
+      if (p) this.applyPreset(p);
+    }
+    this.touch();
+  }
   // equal: false → cada mutación (version) refresca a quien lo lea, aunque sea el mismo objeto.
   readonly selected = computed(
     () => {
@@ -175,10 +243,110 @@ export class EditorStore {
     return {
       layout: this.layout(),
       creative: this.creative(),
-      items: this.media().map((m) => ({ id: m.id, transform: m.transform, keyframes: m.keyframes, ease: m.ease })),
+      items: this.media().map((m) => ({ id: m.id, transform: m.transform, keyframes: m.keyframes, ease: m.ease, adjust: m.adjust })),
       style: this.style(),
+      format: this.format(),
+      texts: this.texts(),
     };
   });
+
+  // ---- Textos y emojis ----
+
+  readonly texts = signal<TextItem[]>([]);
+  readonly selectedTextId = signal<string | null>(null);
+  readonly selectedText = computed(() => this.texts().find((t) => t.id === this.selectedTextId()) ?? null);
+
+  /** Centro de la diapositiva que se ve (en un carrusel, la primera). */
+  private newTextPos() {
+    const n = this.slides();
+    return { x: n > 1 ? 0.5 / n : 0.5, y: 0.5 };
+  }
+
+  addText(text = tr('Tu texto')) {
+    const t: TextItem = {
+      id: `t${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`,
+      text,
+      ...this.newTextPos(),
+      size: 96,
+      rotation: 0,
+      font: 'sans',
+      color: '#ffffff',
+      style: 'shadow',
+      boxColor: '#000000',
+      align: 'center',
+    };
+    this.texts.update((l) => [...l, t]);
+    this.selectText(t.id);
+    this.ensureFonts();
+    this.touch();
+    return t;
+  }
+
+  addEmoji(e: string) {
+    const t = this.addText(e);
+    this.updateText(t.id, { size: 180, style: 'plain' });
+  }
+
+  selectText(id: string | null) {
+    this.selectedTextId.set(id);
+    if (id) {
+      this.selectedId.set(null);
+      this.tab.set('text');
+    }
+  }
+
+  updateText(id: string, patch: Partial<TextItem>) {
+    this.texts.update((l) => l.map((t) => (t.id === id ? { ...t, ...patch } : t)));
+    if (patch.font || patch.text) this.ensureFonts();
+    this.touch();
+  }
+
+  removeText(id: string) {
+    this.texts.update((l) => l.filter((t) => t.id !== id));
+    if (this.selectedTextId() === id) this.selectedTextId.set(null);
+    this.touch();
+  }
+
+  duplicateText(id: string) {
+    const src = this.texts().find((t) => t.id === id);
+    if (!src) return;
+    const t = { ...src, id: `t${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, x: src.x + 0.03, y: src.y + 0.03 };
+    this.texts.update((l) => [...l, t]);
+    this.selectText(t.id);
+    this.touch();
+  }
+
+  /** Lleva un texto delante o detrás de los demás. */
+  reorderText(id: string, dir: 1 | -1) {
+    const l = [...this.texts()];
+    const i = l.findIndex((t) => t.id === id);
+    const j = i + dir;
+    if (i < 0 || j < 0 || j >= l.length) return;
+    [l[i], l[j]] = [l[j], l[i]];
+    this.texts.set(l);
+    this.touch();
+  }
+
+  /** Carga las fuentes que usan los textos (el lienzo no las pide solo) y repinta. */
+  async ensureFonts() {
+    if (typeof document === 'undefined' || !document.fonts) return;
+    const used = new Set(this.texts().map((t) => t.font));
+    await Promise.all(
+      TEXT_FONTS.filter((f) => used.has(f.id)).map((f) =>
+        document.fonts.load(textFontCss({ font: f.id }, 40), 'AaÁñ').catch(() => undefined),
+      ),
+    );
+    this.version.update((v) => v + 1);
+  }
+
+  // ---- Ajustes de color ----
+
+  setAdjust(id: string, patch: Partial<Adjust>) {
+    const m = this.media().find((x) => x.id === id);
+    if (!m) return;
+    m.adjust = { ...(m.adjust ?? NO_ADJUST), ...patch };
+    this.touch();
+  }
 
   touch() {
     this.version.update((v) => v + 1);
@@ -220,7 +388,9 @@ export class EditorStore {
         fill: m.fill,
         offset: m.offset,
         holds: m.holds,
+        adjust: m.adjust,
       })),
+      texts: this.texts(),
     });
   }
 
@@ -268,36 +438,110 @@ export class EditorStore {
     this.notify('No se ha podido guardar en el navegador (¿falta espacio?). Al recargar podrías perder los cambios.');
   }
 
+  // --- Proyectos (historial de «Recientes») ---
+
+  /** Proyecto abierto (null hasta que se guarda por primera vez). */
+  readonly projectId = signal<string | null>(null);
+  readonly projects = signal<ProjectSummary[]>([]);
+  readonly storage = signal<{ used: number; quota: number } | null>(null);
+
+  async refreshProjects() {
+    try {
+      this.projects.set(await listProjects());
+      this.storage.set(await storageUse());
+    } catch {
+      /* sin IndexedDB */
+    }
+  }
+
+  /** Miniatura de la historia abierta, para la lista de recientes. */
+  private makeThumb(): string {
+    try {
+      const B = this.base();
+      const h = 240;
+      const w = Math.round(Math.min(480, (h * B.w) / B.h));
+      const c = document.createElement('canvas');
+      c.width = w;
+      c.height = Math.round((w * B.h) / B.w);
+      const ctx = c.getContext('2d', { alpha: false })!;
+      const map = new Map<string, Drawable | null>();
+      for (const m of this.media()) map.set(m.id, previewDrawable(m.id, m.el as HTMLImageElement | HTMLVideoElement));
+      renderScene(ctx, c.width, c.height, this.scene(), map, false, this.now());
+      return c.toDataURL('image/jpeg', 0.72);
+    } catch {
+      return '';
+    }
+  }
+
+  private async persist() {
+    if (!this.media().length) return;
+    let id = this.projectId();
+    const now = Date.now();
+    if (!id) {
+      id = `p${now.toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+      this.projectId.set(id);
+    }
+    const ids = this.allIds();
+    const bytes = ids.reduce((a, i) => a + (this.registry.get(i)?.file.size ?? 0), 0);
+    await saveProject({
+      id,
+      name: '',
+      createdAt: now,
+      updatedAt: now,
+      json: this.projectJson(),
+      ids,
+      thumb: this.makeThumb(),
+      kind: this.format().kind,
+      units: Math.max(1, this.stories().length),
+      files: ids.length,
+      bytes,
+    });
+  }
+
   /** Guarda ya (por ejemplo, antes de recargar la página). */
   async saveNow() {
     if (this.saveTimer) clearTimeout(this.saveTimer);
     if (!this.media().length) return;
-    await saveState(this.projectJson(), this.allIds()).catch(() => undefined);
+    await this.persist().catch(() => undefined);
   }
 
   /** Todo el proyecto (todas las historias) para guardarlo en el navegador. */
   private projectJson(): string {
     this.syncCurrent();
-    return JSON.stringify({ v: 2, current: this.current(), stories: this.stories() });
+    return JSON.stringify({ v: 2, current: this.current(), stories: this.stories(), format: this.format() });
   }
 
   private saveSoon() {
     if (this.saveTimer) clearTimeout(this.saveTimer);
     this.saveTimer = setTimeout(() => {
       if (!this.media().length) return;
-      saveState(this.projectJson(), this.allIds()).catch(() => this.warnSave());
+      this.persist().catch(() => this.warnSave());
     }, 600);
   }
 
-  /** Al abrir la página: recupera la última historia guardada. */
+  /** Al abrir la página: vuelve al proyecto que estaba abierto (si lo había). */
   async restoreSession() {
+    try {
+      const id = await currentProjectId();
+      if (id && !this.media().length) await this.openProject(id, true);
+    } catch {
+      /* sin IndexedDB (modo privado, etc.) */
+    }
+    this.refreshProjects();
+  }
+
+  /** Abre un proyecto de «Recientes». */
+  async openProject(id: string, restoring = false) {
+    if (this.projectId() === id && this.media().length) return;
+    if (this.media().length) await this.closeProject();
     this.loading.set(true);
     try {
-      const saved = await loadSession();
-      if (!saved || this.media().length) return;
-      const parsed = JSON.parse(saved.json);
+      const saved = await loadProject(id);
+      if (!saved) return;
+      const json = saved.project.json;
+      const parsed = JSON.parse(json);
       // v2: proyecto con varias historias; antes: una sola historia.
-      const stories: string[] = parsed.v === 2 ? parsed.stories : [saved.json];
+      const stories: string[] = parsed.v === 2 ? parsed.stories : [json];
       const cur = parsed.v === 2 ? Math.min(parsed.current ?? 0, stories.length - 1) : 0;
       const ids: string[] = stories.flatMap((s) => (JSON.parse(s).media as { id: string }[]).map((m) => m.id));
       for (const id of ids) {
@@ -310,15 +554,43 @@ export class EditorStore {
         }
       }
       if (!this.registry.size) return;
+      this.format.set(normalizeFormat(parsed.v === 2 && parsed.format ? parsed.format : { kind: 'story' }));
+      this.projectId.set(id);
       this.stories.set(stories);
       this.current.set(cur);
       this.restore(stories[cur]);
-      this.notify(stories.length > 1 ? `Se han recuperado tus ${stories.length} historias.` : 'Se ha recuperado tu última historia.');
+      this.undoStack.set([]);
+      this.redoStack.set([]);
+      this.committed = this.snapshot();
+      setCurrentProject(id).catch(() => undefined);
+      if (restoring) {
+        this.notify(stories.length > 1 ? `Se han recuperado tus ${stories.length} historias.` : 'Se ha recuperado tu última historia.');
+      }
     } catch {
       /* sin IndexedDB (modo privado, etc.) */
     } finally {
       this.loading.set(false);
     }
+  }
+
+  /** Vuelve a la portada: el proyecto queda guardado en «Recientes». */
+  async closeProject() {
+    await this.saveNow();
+    this.resetEditor();
+    await setCurrentProject(null).catch(() => undefined);
+    await collectFiles().catch(() => undefined);
+    await this.refreshProjects();
+  }
+
+  async renameProject(id: string, name: string) {
+    await renameProject(id, name).catch(() => undefined);
+    await this.refreshProjects();
+  }
+
+  async deleteProject(id: string) {
+    if (this.projectId() === id) this.resetEditor();
+    await deleteProject(id).catch(() => undefined);
+    await this.refreshProjects();
   }
 
   undo() {
@@ -359,6 +631,7 @@ export class EditorStore {
       item.fill = m.fill ?? 'freeze';
       item.offset = m.offset ?? 0;
       item.holds = (m.holds ?? []).map((h: [number, number]) => [...h] as [number, number]);
+      item.adjust = m.adjust ? { ...m.adjust } : undefined;
       items.push(item);
     }
     this.media.set(items);
@@ -367,6 +640,9 @@ export class EditorStore {
     this.creative.set(s.creative ?? null);
     this.style.set(s.style);
     this.story.set(s.story);
+    this.texts.set((s.texts ?? []).map((t: TextItem) => ({ ...t })));
+    if (!this.texts().some((t) => t.id === this.selectedTextId())) this.selectedTextId.set(null);
+    if (this.texts().length) this.ensureFonts();
     if (!items.some((m) => m.id === this.selectedId())) {
       this.selectedId.set(null);
       if (this.tab() === 'cell') this.tab.set('layouts');
@@ -503,7 +779,7 @@ export class EditorStore {
       presetId = prev.presetId;
       creative = prev.creative ?? null;
     } else {
-      const p = presetsFor(n)[0];
+      const p = this.presetsOf(n)[0];
       layout = cloneLayout(p.node);
       presetId = p.id;
     }
@@ -515,6 +791,7 @@ export class EditorStore {
       creative,
       style: { ...(prev?.style ?? base.style), blurSourceId: null },
       story: prev?.story ?? base.story,
+      texts: prev?.texts ?? [],
       media: items.map((m) => {
         let audioRanges = m.audioRanges;
         if (!gaveSound && m.kind === 'video' && m.hasAudio) {
@@ -533,6 +810,7 @@ export class EditorStore {
           fill: m.fill,
           offset: m.offset,
           holds: m.holds,
+          adjust: m.adjust,
         };
       }),
     });
@@ -659,7 +937,15 @@ export class EditorStore {
     if (this.media().length) this.relayout();
   }
 
+  /** Descarta el proyecto abierto (se borra también de «Recientes»). */
   clearAll() {
+    const id = this.projectId();
+    this.resetEditor();
+    if (id) deleteProject(id).then(() => this.refreshProjects()).catch(() => undefined);
+  }
+
+  /** Deja el editor vacío (sin tocar lo guardado). */
+  private resetEditor() {
     this.pause();
     this.registry.forEach(disposeMedia);
     this.registry.clear();
@@ -670,7 +956,9 @@ export class EditorStore {
     this.redoStack.set([]);
     this.committed = null;
     if (this.saveTimer) clearTimeout(this.saveTimer);
-    clearSession().catch(() => undefined);
+    this.projectId.set(null);
+    this.texts.set([]);
+    this.selectedTextId.set(null);
     this.selectedId.set(null);
     this.tab.set('layouts');
     this.setClock(0);
@@ -765,7 +1053,10 @@ export class EditorStore {
 
   select(id: string | null) {
     this.selectedId.set(id);
-    if (id) this.tab.set('cell');
+    if (id) {
+      this.selectedTextId.set(null);
+      this.tab.set('cell');
+    }
   }
 
   // ---- Encuadre (con o sin puntos de movimiento) ----

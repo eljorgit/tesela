@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Privacidad y condiciones · tesela</title>
+    <meta name="description" content="Cómo trata tesela tus fotos y vídeos (no salen de tu dispositivo) y las condiciones de uso." />
+    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+    <link rel="canonical" href="https://tesela.malvioapps.com/privacidad.html" />
+    <meta name="theme-color" content="#09090b" />
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #09090b;
+        --text: #fafafa;
+        --muted: #a1a1aa;
+        --line: #27272a;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font: 15px/1.65 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      }
+      main {
+        max-width: 680px;
+        margin: 0 auto;
+        padding: 40px 22px 64px;
+      }
+      a {
+        color: var(--text);
+      }
+      .top {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        text-decoration: none;
+        font-weight: 600;
+        font-size: 20px;
+        letter-spacing: -0.03em;
+      }
+      .top img {
+        width: 28px;
+        height: 28px;
+      }
+      h1 {
+        font-size: 28px;
+        letter-spacing: -0.03em;
+        margin: 32px 0 4px;
+      }
+      h2 {
+        font-size: 18px;
+        margin: 36px 0 8px;
+        padding-top: 20px;
+        border-top: 1px solid var(--line);
+      }
+      p,
+      li {
+        color: #d4d4d8;
+      }
+      .muted {
+        color: var(--muted);
+        font-size: 13px;
+      }
+      footer {
+        margin-top: 48px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <a class="top" href="./"><img src="favicon.svg" alt="" /> tesela</a>
+
+      <h1>Privacidad y condiciones</h1>
+      <p class="muted">Última actualización: 20 de diciembre de 2026</p>
+
+      <h2 id="privacidad">Privacidad</h2>
+      <p>
+        <b>Tus fotos y vídeos no salen de tu dispositivo.</b> tesela funciona entera en tu navegador: los archivos
+        se abren, se editan y se exportan en tu propio móvil u ordenador. No hay cuentas, ni servidor que reciba tus
+        archivos, ni copias en la nube.
+      </p>
+      <ul>
+        <li>
+          <b>Guardado en tu navegador.</b> Para que no pierdas el trabajo al recargar, el proyecto (archivos y ajustes)
+          se guarda en el almacenamiento local de tu navegador (IndexedDB y localStorage). Solo está en ese dispositivo y
+          se borra al empezar uno nuevo o al borrar los datos del sitio.
+        </li>
+        <li>
+          <b>Pasar fotos desde otro dispositivo.</b> Al usar el QR, los dos dispositivos se conectan directamente entre
+          sí (WebRTC, cifrado de extremo a extremo). Para encontrarse usan el servidor público de PeerJS, que solo ve
+          los datos de conexión, no tus archivos. Si una red no permite la conexión directa, los datos cifrados pueden
+          pasar por un servidor de retransmisión de PeerJS, que no puede leerlos.
+        </li>
+        <li>
+          <b>Plantillas compartidas.</b> El enlace o QR de una plantilla lleva dentro solo el diseño (huecos, colores,
+          formas), nunca tus fotos.
+        </li>
+        <li>
+          <b>Sin cookies ni analítica.</b> tesela no usa cookies, ni publicidad, ni herramientas de seguimiento.
+        </li>
+        <li>
+          <b>Alojamiento.</b> La web se sirve desde GitHub Pages, con el dominio gestionado en Cloudflare. Como cualquier
+          servidor web, pueden registrar datos técnicos de la visita (como la dirección IP) según sus propias políticas
+          de privacidad.
+        </li>
+      </ul>
+
+      <h2 id="condiciones">Condiciones de uso</h2>
+      <ul>
+        <li>tesela es gratuita y se ofrece «tal cual», sin garantías. Guarda copia de tus originales.</li>
+        <li>
+          Eres responsable del contenido que editas y publicas, y de tener los derechos sobre las fotos, vídeos y
+          sonidos que uses.
+        </li>
+        <li>
+          tesela no está afiliada a Instagram ni a Meta. Instagram es una marca de Meta Platforms, Inc.; su interfaz
+          solo se imita como guía visual dentro del editor y no se exporta.
+        </li>
+        <li>
+          El código es abierto y está en
+          <a href="https://github.com/eljorgit/tesela" rel="noopener">GitHub</a>.
+        </li>
+      </ul>
+
+      <h2 id="contacto">Contacto</h2>
+      <p>
+        tesela está hecha por Jorge, de <a href="https://malvioapps.com" rel="noopener">MalvioApps</a>. Para cualquier
+        duda o petición, escribe a través de la web de MalvioApps.
+      </p>
+
+      <footer><a href="./">← Volver a tesela</a></footer>
+    </main>
+  </body>
+</html>

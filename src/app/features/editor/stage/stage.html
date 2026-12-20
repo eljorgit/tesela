@@ -2,7 +2,19 @@
   <canvas #cv></canvas>
 
   <!-- Cómo se verá en Instagram: barra de progreso, perfil y caja de respuesta (no se exporta) -->
-  @if (store.igOverlay()) {
+  @for (x of cuts(); track $index) {
+    <div class="cut" [style.left.px]="x" aria-hidden="true"></div>
+  }
+  @if (store.igOverlay() && gridCrop(); as g) {
+    @if (!g.full) {
+      <div class="grid-slide" [style.width.px]="g.sw" [style.height.px]="g.sh" aria-hidden="true">
+        <div class="grid-crop" [style.left.px]="g.x" [style.top.px]="g.y" [style.width.px]="g.w" [style.height.px]="g.h">
+          <span>Vista en el perfil</span>
+        </div>
+      </div>
+    }
+  }
+  @if (store.igOverlay() && !store.isPost()) {
     <div class="ig" aria-hidden="true">
       <div class="ig-top">
         <div class="ig-bar"><span></span></div>
@@ -80,6 +92,31 @@
         }
       }
     </svg>
+    <!-- Textos y emojis (se dibujan en el lienzo; esto es solo para tocarlos) -->
+    @for (b of textBoxes(); track b.t.id) {
+      <div
+        class="txt"
+        [class.selected]="store.selectedTextId() === b.t.id"
+        [style.left.px]="b.x - b.w / 2"
+        [style.top.px]="b.y - b.h / 2"
+        [style.width.px]="b.w"
+        [style.height.px]="b.h"
+        [style.transform]="'rotate(' + b.deg + 'deg)'"
+        (pointerdown)="onTextDown($event, b.t.id)"
+        (pointermove)="onTextMove($event)"
+        (pointerup)="onTextUp($event)"
+        (pointercancel)="onTextUp($event)"
+        (wheel)="onTextWheel($event, b.t.id)"
+        [attr.aria-label]="'Texto: ' + b.t.text"
+        data-no-tr
+      ></div>
+    }
+    @for (x of guides().v; track $index) {
+      <div class="guide v" [style.left.px]="x"></div>
+    }
+    @for (y of guides().h; track $index) {
+      <div class="guide h" [style.top.px]="y"></div>
+    }
     @for (dv of dividers(); track $index) {
       <div
         class="divider"
@@ -108,15 +145,17 @@
   <div class="drag-label" [style.left.px]="l.x" [style.top.px]="l.y - 44">{{ l.text }}</div>
 }
 
+@if (!store.isPost() || !gridCrop()?.full) {
 <button
   class="ig-toggle"
   [class.on]="store.igOverlay()"
   (pointerdown)="$event.stopPropagation()"
   (click)="store.toggleIgOverlay()"
-  [attr.aria-label]="store.igOverlay() ? 'Ocultar la interfaz de Instagram' : 'Ver la interfaz de Instagram'"
-  [attr.title]="store.igOverlay() ? 'Ocultar la interfaz de Instagram' : 'Ver cómo queda en Instagram'"
+  [attr.aria-label]="store.isPost() ? (store.igOverlay() ? 'Ocultar la vista del perfil' : 'Ver qué se ve en el perfil') : store.igOverlay() ? 'Ocultar la interfaz de Instagram' : 'Ver la interfaz de Instagram'"
+  [attr.title]="store.isPost() ? (store.igOverlay() ? 'Ocultar la vista del perfil' : 'Ver qué se ve en el perfil') : store.igOverlay() ? 'Ocultar la interfaz de Instagram' : 'Ver cómo queda en Instagram'"
 >
-  <i [class]="store.igOverlay() ? 'bi bi-phone-fill' : 'bi bi-phone'"></i>
+  <i [class]="store.isPost() ? (store.igOverlay() ? 'bi bi-grid-3x3-gap-fill' : 'bi bi-grid-3x3-gap') : store.igOverlay() ? 'bi bi-phone-fill' : 'bi bi-phone'"></i>
 </button>
+}
 
 <div #videoHost class="video-host" aria-hidden="true"></div>

@@ -1,6 +1,9 @@
 import { bootstrapApplication } from '@angular/platform-browser';
 import { appConfig } from './app/app.config';
 import { App } from './app/app';
+import { startTranslation } from './app/core/i18n';
+
+startTranslation();
 
 /** env.json (junto a index.html) permite poner la clave sin recompilar. */
 async function runtimeLicense(): Promise<string> {

@@ -106,6 +106,66 @@ function png(w, h, rgba) {
   ]);
 }
 
+/** Imagen para redes (1200×630): el logo a la izquierda y tres collages de colores a la derecha. */
+function og() {
+  const W = 1200;
+  const H = 630;
+  const px = new Uint8Array(W * H * 4);
+  const SS = 2;
+  const logo = { off: 450, k: 300 / 40, y: 165 };
+  const skies = [
+    [[249, 166, 108], [122, 74, 107]],
+    [[91, 164, 230], [47, 84, 64]],
+    [[59, 42, 107], [138, 107, 184]],
+    [[246, 196, 83], [138, 90, 52]],
+    [[239, 123, 123], [82, 41, 58]],
+  ];
+  // Tres "historias" (9:16) con celdas de degradado.
+  const phones = [
+    { x: 70, y: 95, w: 248, h: 440, cells: [[0, 0, 1, 0.5], [0, 0.5, 0.5, 0.5], [0.5, 0.5, 0.5, 0.5]] },
+    { x: 916, y: 135, w: 214, h: 380, cells: [[0, 0, 0.5, 1], [0.5, 0, 0.5, 0.5], [0.5, 0.5, 0.5, 0.5]] },
+  ];
+  const rects = [];
+  let n = 0;
+  for (const p of phones) {
+    for (const c of p.cells) {
+      const g = 6;
+      rects.push({ x: p.x + c[0] * p.w + g, y: p.y + c[1] * p.h + g, w: c[2] * p.w - 2 * g, h: c[3] * p.h - 2 * g, sky: skies[n++ % skies.length] });
+    }
+  }
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      let acc = [0, 0, 0];
+      for (let sy = 0; sy < SS; sy++) {
+        for (let sx = 0; sx < SS; sx++) {
+          const fx = x + (sx + 0.5) / SS;
+          const fy = y + (sy + 0.5) / SS;
+          let col = BG;
+          for (const p of phones) if (inRoundRect(fx, fy, p, 22)) col = [244, 244, 245];
+          for (const r of rects) {
+            if (inRoundRect(fx, fy, r, 12)) {
+              const t = (fy - r.y) / r.h;
+              col = r.sky[0].map((a, i) => a + (r.sky[1][i] - a) * t);
+            }
+          }
+          const lx = (fx - logo.off) / logo.k;
+          const ly = (fy - logo.y) / logo.k;
+          for (const t of TILES) {
+            if (inRoundRect(lx, ly, t, 4)) {
+              col = BG.map((b, i) => b + (FG[i] - b) * t.a);
+              break;
+            }
+          }
+          acc = acc.map((a, i) => a + col[i]);
+        }
+      }
+      const i = (y * W + x) * 4;
+      px.set([...acc.map((a) => Math.round(a / (SS * SS))), 255], i);
+    }
+  }
+  return png(W, H, px);
+}
+
 mkdirSync('public/icons', { recursive: true });
 const out = {
   'public/icons/favicon-32.png': draw(32, { pad: 0.14, round: 0.24 }),
@@ -114,6 +174,7 @@ const out = {
   'public/icons/icon-192.png': draw(192, { pad: 0.22, round: 0.22 }),
   'public/icons/icon-512.png': draw(512, { pad: 0.22, round: 0.22 }),
   'public/icons/maskable-512.png': draw(512, { pad: 0.3, round: 0 }),
+  'public/icons/og.png': og(),
 };
 for (const [file, buf] of Object.entries(out)) writeFileSync(file, buf);
 console.log(`✔ Iconos generados (${Object.keys(out).length})`);

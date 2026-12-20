@@ -1,0 +1,392 @@
+// Después de compilar: genera la portada en español («/») e inglés («/en/») con el texto de la
+// página ya en el HTML (para buscadores y para verse antes de que cargue la app), los datos
+// estructurados, el sitemap, robots.txt, la redirección de «/es/» y las ilustraciones de ejemplo
+// (en docs/, que también usa el README). Todo texto: el repositorio no lleva binarios.
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+
+const DIST = 'dist/tesela/browser';
+const SITE = (process.env.SITE_URL || 'https://tesela.malvioapps.com').replace(/\/$/, '');
+const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
+
+if (!existsSync(`${DIST}/index.html`)) {
+  console.error('✖ No existe la compilación (dist). Ejecuta antes ng build.');
+  process.exit(1);
+}
+const built = readFileSync(`${DIST}/index.html`, 'utf8');
+
+// ---------------------------------------------------------------------------
+// Ilustraciones: paisajes vectoriales dentro de collages (historia y carrusel).
+// ---------------------------------------------------------------------------
+
+function rng(seed) {
+  let s = seed >>> 0;
+  return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+}
+
+const SKIES = [
+  ['#f9a66c', '#f6d6a8', '#7a4a6b', '#4b2f4f'], // atardecer
+  ['#5ba4e6', '#cfe8f7', '#4f7d5a', '#2f5440'], // día
+  ['#3b2a6b', '#8a6bb8', '#3d3566', '#221d3f'], // noche
+  ['#f6c453', '#fdecc0', '#c98b4f', '#8a5a34'], // desierto
+  ['#7fb7c9', '#e3f1f4', '#6b8f9c', '#3e5c66'], // niebla
+  ['#ef7b7b', '#fbd0b0', '#8c4a5a', '#52293a'], // rosa
+];
+
+let gid = 0;
+/** Un paisaje dentro del rectángulo (x, y, w, h), recortado a `clip`. */
+function landscape(x, y, w, h, seed, clip) {
+  const r = rng(seed * 7919 + 13);
+  const [top, bottom, hill, far] = SKIES[seed % SKIES.length];
+  const id = `g${gid++}`;
+  const ridge = (base, amp, color, steps) => {
+    let d = `M${x},${y + h}`;
+    for (let i = 0; i <= steps; i++) {
+      const px = x + (w * i) / steps;
+      const py = y + h * base - amp * h * (0.3 + 0.7 * r()) * (i % 2 ? 1 : 0.55);
+      d += ` L${px.toFixed(1)},${py.toFixed(1)}`;
+    }
+    return `<path d="${d} L${x + w},${y + h} Z" fill="${color}"/>`;
+  };
+  const sunX = x + w * (0.25 + 0.5 * r());
+  const sunY = y + h * (0.22 + 0.2 * r());
+  return (
+    `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${top}"/>` +
+    `<stop offset="1" stop-color="${bottom}"/></linearGradient></defs>` +
+    `<g clip-path="url(#${clip})"><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#${id})"/>` +
+    `<circle cx="${sunX.toFixed(1)}" cy="${sunY.toFixed(1)}" r="${(Math.min(w, h) * 0.09).toFixed(1)}" fill="#fff8e7" opacity=".85"/>` +
+    ridge(0.62, 0.22, far, 7) +
+    ridge(0.8, 0.2, hill, 9) +
+    `</g>`
+  );
+}
+
+/** Collage de rectángulos (x, y, w, h en 0..1) en un lienzo W×H. */
+function collage(W, H, cells, { gap = 0, bg = '#ffffff', seed = 0, round = 0, cuts = 0 } = {}) {
+  gid = 0;
+  let body = `<rect width="${W}" height="${H}" fill="${bg}"/>`;
+  cells.forEach((c, i) => {
+    const x = c[0] * W + gap / 2;
+    const y = c[1] * H + gap / 2;
+    const w = c[2] * W - gap;
+    const h = c[3] * H - gap;
+    const id = `c${seed}_${i}`;
+    const shape = c[4] === 'circle'
+      ? `<circle cx="${x + w / 2}" cy="${y + h / 2}" r="${Math.min(w, h) / 2}"/>`
+      : `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${round}"/>`;
+    body += `<clipPath id="${id}">${shape}</clipPath>` + landscape(x, y, w, h, seed + i, id);
+  });
+  for (let i = 1; i < cuts + 1; i++) {
+    const cx = (W * i) / (cuts + 1);
+    body += `<line x1="${cx}" y1="0" x2="${cx}" y2="${H}" stroke="#fff" stroke-width="3" stroke-dasharray="10 8" opacity=".9"/>`;
+  }
+  return body;
+}
+
+function svg(W, H, inner, radius = 28) {
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">` +
+    `<clipPath id="frame"><rect width="${W}" height="${H}" rx="${radius}"/></clipPath>` +
+    `<g clip-path="url(#frame)">${inner}</g></svg>`
+  );
+}
+
+const ART = {
+  'ejemplo-historia.svg': svg(540, 960, collage(540, 960, [[0, 0, 1, 0.5], [0, 0.5, 0.5, 0.5], [0.5, 0.5, 0.5, 0.5]], { gap: 14, seed: 0 })),
+  'ejemplo-formas.svg': svg(
+    540,
+    960,
+    collage(540, 960, [[0.06, 0.04, 0.88, 0.48, 'circle'], [0.04, 0.55, 0.44, 0.42], [0.52, 0.55, 0.44, 0.42]], { gap: 10, seed: 2, bg: '#1d1b2e', round: 28 }),
+  ),
+  'ejemplo-cuadricula.svg': svg(
+    540,
+    960,
+    collage(540, 960, [[0, 0, 0.5, 1 / 3], [0.5, 0, 0.5, 1 / 3], [0, 1 / 3, 1, 1 / 3], [0, 2 / 3, 0.5, 1 / 3], [0.5, 2 / 3, 0.5, 1 / 3]], { gap: 10, seed: 3, bg: '#f4efe6' }),
+  ),
+  'ejemplo-carrusel.svg': svg(
+    1296,
+    540,
+    collage(1296, 540, [[0, 0, 1, 0.62], [0, 0.62, 1 / 3, 0.38], [1 / 3, 0.62, 1 / 3, 0.38], [2 / 3, 0.62, 1 / 3, 0.38]], { gap: 0, seed: 1, cuts: 2 }),
+    20,
+  ),
+};
+
+mkdirSync(`${DIST}/docs`, { recursive: true });
+for (const [name, content] of Object.entries(ART)) writeFileSync(`${DIST}/docs/${name}`, content);
+
+// ---------------------------------------------------------------------------
+// Textos
+// ---------------------------------------------------------------------------
+
+const T = {
+  es: {
+    path: '/',
+    title: 'tesela · Collages de fotos y vídeos para historias y posts de Instagram',
+    description:
+      'Crea collages de fotos y vídeos para historias y posts de Instagram, carruseles panorámicos incluidos. Gratis, sin registro y sin subir nada: todo se hace en tu móvil, hasta 4K.',
+    h1: 'Collages de fotos y vídeos para Instagram',
+    lead: 'Historias, posts y carruseles panorámicos. Gratis, sin cuenta y sin subir tus fotos a ningún sitio.',
+    cta: 'Empezar ahora',
+    examples: 'Algunos ejemplos',
+    exampleAlts: ['Historia con tres fotos de paisajes', 'Historia con una foto redonda', 'Collage de cinco fotos', 'Carrusel panorámico de tres diapositivas'],
+    featuresTitle: 'Todo lo que necesitas para tus historias',
+    features: [
+      ['bi-grid-1x2', 'Diseños para 1 a 10 fotos', 'Decenas de diseños, barras que arrastras con el dedo y proporciones como 50/50 o 33/67.'],
+      ['bi-heart', 'Formas creativas', 'Círculos, corazones, estrellas, arcos, diagonales, ondas o cristal roto.'],
+      ['bi-film', 'Vídeos con sonido', 'Recorta cada vídeo, elige cuál suena y en qué momentos, y si se congela, se repite o se ajusta su velocidad.'],
+      ['bi-badge-4k', 'Calidad máxima', 'Exporta en la mejor calidad de tus archivos, hasta 4K, sin compresión extra.'],
+      ['bi-layout-three-columns', 'Carruseles panorámicos', 'Posts cuadrados o verticales de varias diapositivas en los que la imagen continúa al deslizar.'],
+      ['bi-collection', 'Varias historias a la vez', 'Elige muchas fotos, repártelas en historias y expórtalas todas juntas.'],
+      ['bi-bezier2', 'Movimiento', 'Zoom y desplazamiento suave dentro de cada foto para dar vida a la historia.'],
+      ['bi-bookmark-star', 'Plantillas', 'Guarda tus diseños favoritos y compártelos con un enlace o un QR.'],
+      ['bi-qr-code', 'Del móvil al ordenador', 'Pasa fotos de un dispositivo a otro escaneando un QR, sin cables ni nubes.'],
+    ],
+    howTitle: 'Cómo funciona',
+    how: [
+      ['Elige', 'Historia o post, y las fotos y vídeos que quieras.'],
+      ['Ajusta', 'Diseño, fondo, zoom, recortes y sonido, con los dedos.'],
+      ['Exporta', 'Descárgalo o compártelo directamente en Instagram.'],
+    ],
+    privacyTitle: 'Tus fotos no salen de tu móvil',
+    privacy:
+      'tesela funciona entera en tu navegador. No hay cuentas ni servidores que reciban tus archivos: se abren, se editan y se exportan en tu propio dispositivo.',
+    privacyLink: 'Privacidad y condiciones',
+    faqTitle: 'Preguntas frecuentes',
+    faq: [
+      ['¿Es gratis?', 'Sí, es gratis, sin anuncios y sin marcas de agua.'],
+      ['¿Se suben mis fotos a algún servidor?', 'No. Todo se procesa en tu dispositivo. Ni siquiera hace falta crear una cuenta.'],
+      ['¿Qué tamaños usa?', 'Las historias son 9:16 (1080×1920 o más, hasta 4K). Los posts pueden ser cuadrados (1:1) o verticales (4:5 y 3:4).'],
+      ['¿Cómo hago un carrusel panorámico?', 'Elige Post, sube el número de diapositivas y coloca una foto que cruce las líneas discontinuas. Al exportar sale una imagen por diapositiva; súbelas juntas y en orden.'],
+      ['¿Funciona en iPhone y Android?', 'Sí, en cualquier navegador moderno. Para exportar vídeo hace falta un navegador actualizado (Safari, Chrome o Edge).'],
+      ['¿Se puede instalar?', 'Sí. Desde el navegador, «Añadir a pantalla de inicio» o «Instalar aplicación», y se abre como una app.'],
+    ],
+    footerBy: 'Hecha por Jorge',
+    other: { lang: 'en', label: 'English', href: 'en/' },
+    ogLocale: 'es_ES',
+    ogAlt: 'Logo de tesela junto a dos collages de fotos de paisajes',
+  },
+  en: {
+    path: '/en/',
+    title: 'tesela · Photo and video collages for Instagram stories and posts',
+    description:
+      'Make photo and video collages for Instagram stories and posts, including panoramic carousels. Free, no sign-up and no uploads: everything happens on your phone, up to 4K.',
+    h1: 'Photo and video collages for Instagram',
+    lead: 'Stories, posts and panoramic carousels. Free, no account, and your photos are never uploaded anywhere.',
+    cta: 'Start now',
+    examples: 'A few examples',
+    exampleAlts: ['Story with three landscape photos', 'Story with a round photo', 'Five-photo collage', 'Three-slide panoramic carousel'],
+    featuresTitle: 'Everything you need for your stories',
+    features: [
+      ['bi-grid-1x2', 'Layouts for 1 to 10 photos', 'Dozens of layouts, bars you drag with your finger and ratios like 50/50 or 33/67.'],
+      ['bi-heart', 'Creative shapes', 'Circles, hearts, stars, arches, diagonals, waves or broken glass.'],
+      ['bi-film', 'Videos with sound', 'Trim each video, choose which one plays sound and when, and whether it freezes, loops or adjusts its speed.'],
+      ['bi-badge-4k', 'Top quality', 'Export at the best quality of your files, up to 4K, with no extra compression.'],
+      ['bi-layout-three-columns', 'Panoramic carousels', 'Square or portrait multi-slide posts where the image continues as you swipe.'],
+      ['bi-collection', 'Many stories at once', 'Pick lots of photos, split them into stories and export them all together.'],
+      ['bi-bezier2', 'Motion', 'Smooth zoom and pan inside each photo to bring your story to life.'],
+      ['bi-bookmark-star', 'Templates', 'Save your favorite layouts and share them with a link or a QR code.'],
+      ['bi-qr-code', 'Phone to computer', 'Send photos from one device to another by scanning a QR code, no cables or cloud.'],
+    ],
+    howTitle: 'How it works',
+    how: [
+      ['Choose', 'Story or post, and the photos and videos you want.'],
+      ['Adjust', 'Layout, background, zoom, trims and sound, with your fingers.'],
+      ['Export', 'Download it or share it straight to Instagram.'],
+    ],
+    privacyTitle: 'Your photos never leave your phone',
+    privacy:
+      'tesela runs entirely in your browser. There are no accounts and no servers that receive your files: they are opened, edited and exported on your own device.',
+    privacyLink: 'Privacy and terms',
+    faqTitle: 'Frequently asked questions',
+    faq: [
+      ['Is it free?', 'Yes, it is free, with no ads and no watermarks.'],
+      ['Are my photos uploaded to a server?', 'No. Everything is processed on your device. You do not even need an account.'],
+      ['What sizes does it use?', 'Stories are 9:16 (1080×1920 or more, up to 4K). Posts can be square (1:1) or portrait (4:5 and 3:4).'],
+      ['How do I make a panoramic carousel?', 'Choose Post, increase the number of slides and place a photo across the dashed lines. Export gives one image per slide; upload them together and in order.'],
+      ['Does it work on iPhone and Android?', 'Yes, in any modern browser. Exporting video needs an up-to-date browser (Safari, Chrome or Edge).'],
+      ['Can I install it?', 'Yes. From your browser, use “Add to Home Screen” or “Install app” and it opens like an app.'],
+    ],
+    footerBy: 'Made by Jorge',
+    other: { lang: 'es', label: 'Español', href: '../' },
+    ogLocale: 'en_US',
+    ogAlt: 'tesela logo next to two collages of landscape photos',
+  },
+};
+
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+function landingHtml(t, prefix) {
+  const ex = ['ejemplo-historia.svg', 'ejemplo-formas.svg', 'ejemplo-cuadricula.svg', 'ejemplo-carrusel.svg'];
+  return `
+<div id="landing">
+  <section class="l-sec">
+    <h2>${esc(t.examples)}</h2>
+    <div class="l-examples">
+      ${ex.map((f, i) => `<img src="${prefix}docs/${f}" alt="${esc(t.exampleAlts[i])}" loading="lazy" class="${f.includes('carrusel') ? 'wide' : ''}">`).join('\n      ')}
+    </div>
+  </section>
+  <section class="l-sec">
+    <h2>${esc(t.featuresTitle)}</h2>
+    <div class="l-grid">
+      ${t.features.map(([icon, h, p]) => `<div class="l-card"><i class="bi ${icon}"></i><h3>${esc(h)}</h3><p>${esc(p)}</p></div>`).join('\n      ')}
+    </div>
+  </section>
+  <section class="l-sec">
+    <h2>${esc(t.howTitle)}</h2>
+    <ol class="l-steps">
+      ${t.how.map(([h, p]) => `<li><h3>${esc(h)}</h3><p>${esc(p)}</p></li>`).join('\n      ')}
+    </ol>
+  </section>
+  <section class="l-sec l-privacy">
+    <i class="bi bi-shield-lock"></i>
+    <h2>${esc(t.privacyTitle)}</h2>
+    <p>${esc(t.privacy)}</p>
+    <a href="${prefix}privacidad.html">${esc(t.privacyLink)}</a>
+  </section>
+  <section class="l-sec">
+    <h2>${esc(t.faqTitle)}</h2>
+    <div class="l-faq">
+      ${t.faq.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('\n      ')}
+    </div>
+  </section>
+  <p class="l-cta"><a href="#top" class="l-btn">${esc(t.cta)}</a></p>
+  <footer class="l-foot">
+    <span>${esc(t.footerBy)} · <a href="https://malvioapps.com" rel="noopener">MalvioApps</a></span>
+    <span><a href="${prefix}privacidad.html">${esc(t.privacyLink)}</a> · <a href="https://github.com/eljorgit/tesela" rel="noopener">GitHub</a> · <a href="${t.other.href}" hreflang="${t.other.lang}">${t.other.label}</a> · v${pkg.version}</span>
+  </footer>
+</div>`;
+}
+
+/** Lo que se ve antes de que arranque la app (y lo que lee un buscador sin JavaScript). */
+function heroFallback(t) {
+  return `<div class="l-hero" id="top"><div class="l-logo"><span></span><span></span><span></span><span></span></div><h1>${esc(t.h1)}</h1><p>${esc(t.lead)}</p></div>`;
+}
+
+const CSS = `
+<style>
+  body.home{overflow:auto;height:auto}
+  body.home app-root{height:auto;min-height:100dvh}
+  #landing{display:none}
+  body.home #landing{display:block}
+  .l-hero{min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;gap:14px}
+  .l-hero h1{margin:0;font-size:30px;letter-spacing:-.03em}
+  .l-hero p{margin:0;color:var(--muted);max-width:420px;line-height:1.5}
+  .l-logo{display:grid;grid-template-columns:22px 14px;grid-template-rows:14px 22px;gap:4px}
+  .l-logo span{background:var(--text);border-radius:4px}
+  .l-logo span:nth-child(2),.l-logo span:nth-child(3){opacity:.45}
+  #landing{max-width:980px;margin:0 auto;padding:8px 22px 40px;line-height:1.55}
+  .l-sec{padding:44px 0;border-top:1px solid var(--line)}
+  .l-sec h2{font-size:24px;letter-spacing:-.02em;margin:0 0 22px;text-align:center}
+  .l-examples{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;align-items:start}
+  .l-examples img{width:100%;height:auto;border-radius:16px;box-shadow:0 10px 40px rgba(0,0,0,.45)}
+  .l-examples img.wide{grid-column:1/-1}
+  .l-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+  .l-card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px}
+  .l-card i{font-size:22px}
+  .l-card h3{margin:10px 0 6px;font-size:16px}
+  .l-card p,.l-steps p,.l-faq p,.l-privacy p{margin:0;color:var(--muted);font-size:14px}
+  .l-steps{list-style:none;counter-reset:s;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+  .l-steps li{counter-increment:s;padding:18px;border:1px solid var(--line);border-radius:16px}
+  .l-steps li::before{content:counter(s);display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--text);color:var(--bg);font-weight:700;font-size:14px}
+  .l-steps h3{margin:10px 0 4px;font-size:16px}
+  .l-privacy{text-align:center}
+  .l-privacy i{font-size:30px}
+  .l-privacy h2{margin-top:10px}
+  .l-privacy p{max-width:560px;margin:0 auto 12px}
+  .l-privacy a,.l-foot a{color:var(--text)}
+  .l-faq{max-width:680px;margin:0 auto;display:flex;flex-direction:column;gap:8px}
+  .l-faq details{border:1px solid var(--line);border-radius:12px;padding:12px 16px}
+  .l-faq summary{cursor:pointer;font-weight:600}
+  .l-faq p{margin-top:8px}
+  .l-cta{text-align:center;margin:20px 0 34px}
+  .l-btn{display:inline-block;background:var(--text);color:var(--bg);padding:12px 22px;border-radius:12px;font-weight:600;text-decoration:none}
+  .l-foot{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:22px}
+  @media (max-width:600px){.l-examples{grid-template-columns:1fr 1fr}.l-examples img:nth-child(3){display:none}}
+</style>`;
+
+function page(lang) {
+  const t = T[lang];
+  const other = T[t.other.lang];
+  const url = SITE + t.path;
+  const prefix = lang === 'es' ? '' : '../';
+  const jsonld = [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'WebApplication',
+      name: 'tesela',
+      url,
+      description: t.description,
+      applicationCategory: 'MultimediaApplication',
+      operatingSystem: 'Web, iOS, Android, Windows, macOS',
+      inLanguage: lang,
+      softwareVersion: pkg.version,
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
+      author: { '@type': 'Organization', name: 'MalvioApps', url: 'https://malvioapps.com' },
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      mainEntity: t.faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })),
+    },
+  ];
+  const head = `
+  <meta name="description" content="${esc(t.description)}">
+  <link rel="canonical" href="${url}">
+  <link rel="alternate" hreflang="es" href="${SITE}/">
+  <link rel="alternate" hreflang="en" href="${SITE}/en/">
+  <link rel="alternate" hreflang="x-default" href="${SITE}/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="tesela">
+  <meta property="og:title" content="${esc(t.title)}">
+  <meta property="og:description" content="${esc(t.description)}">
+  <meta property="og:url" content="${url}">
+  <meta property="og:image" content="${SITE}/icons/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:locale" content="${t.ogLocale}">
+  <meta property="og:locale:alternate" content="${other.ogLocale}">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:alt" content="${esc(t.ogAlt)}">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="${esc(t.title)}">
+  <meta name="twitter:description" content="${esc(t.description)}">
+  <meta name="twitter:image" content="${SITE}/icons/og.png">
+  <meta name="twitter:image:alt" content="${esc(t.ogAlt)}">
+  <script type="application/ld+json">${JSON.stringify(jsonld)}</script>${CSS}
+</head>`;
+
+  let html = built
+    .replace(/<html lang="[^"]*"/, `<html lang="${lang}"`)
+    .replace(/<title>[\s\S]*?<\/title>/, `<title>${esc(t.title)}</title>`)
+    .replace('</head>', head)
+    .replace(/<body([^>]*)>/, (m, a) => `<body${a.includes('class=') ? a.replace('class="', 'class="home ') : `${a} class="home"`}>`)
+    .replace(/<app-root>\s*<\/app-root>/, `<app-root>${heroFallback(t)}</app-root>${landingHtml(t, prefix)}`);
+  if (lang !== 'es') html = html.replace(/<base href="[^"]*">/, '<base href="../">');
+  return html;
+}
+
+writeFileSync(`${DIST}/index.html`, page('es'));
+mkdirSync(`${DIST}/en`, { recursive: true });
+writeFileSync(`${DIST}/en/index.html`, page('en'));
+
+// «/es/» lleva a «/» (una sola dirección por idioma).
+mkdirSync(`${DIST}/es`, { recursive: true });
+writeFileSync(
+  `${DIST}/es/index.html`,
+  `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>tesela</title>` +
+    `<link rel="canonical" href="${SITE}/"><meta http-equiv="refresh" content="0; url=../">` +
+    `<script>location.replace('../' + location.search + location.hash)</script></head>` +
+    `<body><a href="../">tesela</a></body></html>`,
+);
+
+const today = new Date().toISOString().slice(0, 10);
+const alt = `<xhtml:link rel="alternate" hreflang="es" href="${SITE}/"/><xhtml:link rel="alternate" hreflang="en" href="${SITE}/en/"/>`;
+writeFileSync(
+  `${DIST}/sitemap.xml`,
+  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n` +
+    `<url><loc>${SITE}/</loc><lastmod>${today}</lastmod>${alt}</url>\n` +
+    `<url><loc>${SITE}/en/</loc><lastmod>${today}</lastmod>${alt}</url>\n` +
+    `<url><loc>${SITE}/privacidad.html</loc><lastmod>${today}</lastmod></url>\n</urlset>\n`,
+);
+writeFileSync(`${DIST}/robots.txt`, `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`);
+
+console.log(`✔ Portada en español e inglés, sitemap, robots.txt e ilustraciones (${Object.keys(ART).length})`);
