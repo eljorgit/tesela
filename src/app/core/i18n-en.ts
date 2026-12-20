@@ -373,6 +373,11 @@ export const EN: Record<string, string> = {
     'Connected. Choose the photos and videos (up to 10) and they will appear on the other device.',
   'Enviando {} de {} · {}% · {}': 'Sending {} of {} · {}% · {}',
   'No cierres esta pantalla hasta que termine.': 'Do not close this screen until it finishes.',
+  'Mantén esta pantalla abierta hasta que termine. Si sales de la app el envío se pausa y sigue al volver.': 'Keep this screen open until it finishes. If you leave the app, sending pauses and resumes when you come back.',
+  'Ya han llegado {} de {}. Tu selección se guarda: al seguir se envía solo lo que falta.': '{} of {} have already arrived. Your selection is kept: when you continue, only what is missing is sent.',
+  'Seguir enviando': 'Continue sending',
+  'Descartar': 'Discard',
+  'Se ha pausado al salir de la app.': 'Sending paused when you left the app.',
   'Enviado. Ya puedes seguir en el otro dispositivo.': 'Sent. You can continue on the other device.',
   'Crear una historia en este dispositivo': 'Create a story on this device',
 

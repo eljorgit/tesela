@@ -87,7 +87,9 @@ export const UNAVAILABLE =
 type Ctrl =
   | { t: 'file'; name: string; mime: string; size: number; index: number; total: number; before: number; totalBytes: number }
   | { t: 'end' }
-  | { t: 'done' };
+  | { t: 'done' }
+  /** El receptor confirma cada archivo recibido entero (para seguir donde se cortó). */
+  | { t: 'got'; index: number };
 
 async function createPeer(id?: string): Promise<PeerT> {
   if (typeof RTCPeerConnection === 'undefined') throw new Error('Este navegador no permite conexiones directas entre dispositivos.');
@@ -119,7 +121,7 @@ function shortId() {
 }
 
 /** Recibe archivos por una conexión abierta (mismo protocolo en los dos sentidos). */
-function receiveOn(conn: DataConnection, ev: ReceiverEvents) {
+function receiveOn(conn: DataConnection, ev: ReceiverEvents, carry: File[] = []) {
   const eta = new Eta();
   let current: { meta: Extract<Ctrl, { t: 'file' }>; parts: BlobPart[]; got: number } | null = null;
   let batch: File[] = [];
@@ -133,9 +135,14 @@ function receiveOn(conn: DataConnection, ev: ReceiverEvents) {
         ev.onProgress(msg.index, msg.total, msg.totalBytes ? Math.round((msg.before / msg.totalBytes) * 100) : 0, msg.name, eta.update(msg.before, msg.totalBytes));
       } else if (msg.t === 'end' && current) {
         batch.push(new File(current.parts, current.meta.name, { type: current.meta.mime }));
+        try {
+          conn.send(JSON.stringify({ t: 'got', index: current.meta.index } satisfies Ctrl));
+        } catch {
+          /* el emisor ya no está */
+        }
         current = null;
       } else if (msg.t === 'done') {
-        ev.onFiles(batch);
+        ev.onFiles([...carry.splice(0), ...batch]);
         batch = [];
       }
       return;
@@ -151,25 +158,40 @@ function receiveOn(conn: DataConnection, ev: ReceiverEvents) {
       ev.onProgress(m.index, m.total, pct, m.name, eta.update(m.before + current.got, m.totalBytes));
     }
   });
-  conn.on('error', () => ev.onError('Se ha cortado la conexión con el otro dispositivo.'));
+  // Si se corta a medias, lo que ya llegó entero no se pierde (el emisor sigue desde ahí).
+  const flush = () => {
+    current = null;
+    // Un proyecto llega entero o nada: sus archivos se guardan hasta que el emisor termine.
+    if (batch.some((f) => f.name.includes('~~'))) carry.push(...batch);
+    else if (batch.length) ev.onFiles(batch);
+    batch = [];
+  };
+  conn.on('close', flush);
+  conn.on('error', () => {
+    flush();
+    ev.onError('Se ha cortado la conexión con el otro dispositivo.');
+  });
 }
 
 type SendProgress = (index: number, total: number, pct: number, name: string, eta: number | null) => void;
 
 /** Envía archivos por una conexión abierta, a trozos y sin desbordar el canal. */
-async function sendOver(conn: DataConnection, files: File[], onProgress: SendProgress) {
-  const drain = async () => {
+async function sendOver(conn: DataConnection, files: File[], onProgress: SendProgress, from = 0) {
+  const CUT = 'Se ha cortado la conexión.';
+  const channel = () => {
     const ch = conn.dataChannel;
-    while (ch.bufferedAmount > HIGH_WATER) {
-      await new Promise((r) => setTimeout(r, 30));
-      if (!conn.open) throw new Error('Se ha cortado la conexión.');
-    }
+    if (!conn.open || !ch || ch.readyState !== 'open') throw new Error(CUT);
+    return ch;
+  };
+  const drain = async () => {
+    while (channel().bufferedAmount > HIGH_WATER) await new Promise((r) => setTimeout(r, 30));
   };
   const eta = new Eta();
   const totalBytes = files.reduce((a, f) => a + f.size, 0) || 1;
-  let before = 0;
-  for (let i = 0; i < files.length; i++) {
+  let before = files.slice(0, from).reduce((a, f) => a + f.size, 0);
+  for (let i = from; i < files.length; i++) {
     const f = files[i];
+    channel();
     conn.send(JSON.stringify({ t: 'file', name: f.name, mime: f.type, size: f.size, index: i, total: files.length, before, totalBytes } satisfies Ctrl));
     for (let off = 0; off < f.size; off += CHUNK) {
       await drain();
@@ -214,8 +236,11 @@ export class Receiver {
     return `${homeUrl()}?${param('enviar', 'send')}=${this.id}`;
   }
 
+  /** Archivos de un proyecto que llegaron antes de un corte (se juntan con el resto). */
+  private carry: File[] = [];
+
   private accept(conn: DataConnection, ev: ReceiverEvents) {
-    receiveOn(conn, ev);
+    receiveOn(conn, ev, this.carry);
   }
 
   stop() {
@@ -242,6 +267,15 @@ export class Sender {
         clearTimeout(timer);
         resolve(conn);
       });
+      conn.on('data', (d) => {
+        if (typeof d !== 'string') return;
+        try {
+          const m = JSON.parse(d) as Ctrl;
+          if (m.t === 'got') s.acked = Math.max(s.acked, m.index + 1);
+        } catch {
+          /* nada */
+        }
+      });
       s.peer!.on('error', (e) => {
         clearTimeout(timer);
         reject(
@@ -264,8 +298,13 @@ export class Sender {
     this.conn?.on('close', cb);
   }
 
-  async send(files: File[], onProgress: SendProgress) {
-    await sendOver(this.conn!, files, onProgress);
+  /** Archivos que el otro dispositivo ya ha recibido enteros. */
+  acked = 0;
+
+  /** Envía `files` empezando por el número `from` (para seguir tras un corte). */
+  async send(files: File[], onProgress: SendProgress, from = 0) {
+    this.acked = from;
+    await sendOver(this.conn!, files, onProgress, from);
   }
 
   stop() {
