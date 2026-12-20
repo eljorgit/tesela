@@ -1,0 +1,101 @@
+<p-dialog
+  header="Exportar historia"
+  [(visible)]="visible"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [dismissableMask]="!busy()"
+  [closable]="!busy()"
+  [style]="{ width: 'min(440px, 94vw)' }"
+  (onShow)="onShow()"
+>
+  <div class="body">
+    <div class="field">
+      <label>Resolución</label>
+      <p-select
+        [options]="resOptions()"
+        optionLabel="label"
+        optionValue="value"
+        [ngModel]="resChoice()"
+        (ngModelChange)="resChoice.set($event)"
+        [disabled]="busy()"
+        appendTo="body"
+        class="w-full"
+      />
+    </div>
+
+    @if (store.hasVideo()) {
+      <div class="field">
+        <label>Fotogramas</label>
+        <p-selectbutton
+          [options]="fpsOptions"
+          optionLabel="label"
+          optionValue="value"
+          [allowEmpty]="false"
+          [ngModel]="fps()"
+          (ngModelChange)="fps.set($event)"
+          [disabled]="busy()"
+          size="small"
+        />
+      </div>
+      <p class="note">
+        MP4 · H.264 · {{ bitrateLabel() }} · audio AAC 256 kbps. Duración {{ store.duration().toFixed(1) }} s.
+        @if (store.duration() > 59.9) {
+          Instagram corta las historias de más de 60 s.
+        }
+      </p>
+    } @else {
+      <div class="field">
+        <label>Formato</label>
+        <p-selectbutton
+          [options]="formatOptions"
+          optionLabel="label"
+          optionValue="value"
+          [allowEmpty]="false"
+          [ngModel]="imageFormat()"
+          (ngModelChange)="imageFormat.set($event)"
+          [disabled]="busy()"
+          size="small"
+        />
+      </div>
+    }
+
+    @if (busy()) {
+      <div class="progress">
+        <p-progressbar [value]="progress()" [showValue]="false" />
+        <div class="stage">{{ stage() }} · {{ progress() }}%</div>
+      </div>
+    }
+
+    @if (error(); as e) {
+      <div class="error"><i class="bi bi-exclamation-triangle"></i> {{ e }}</div>
+    }
+
+    @if (result(); as r) {
+      <div class="result">
+        <div class="ok"><i class="bi bi-check-circle-fill"></i> Listo</div>
+        <div class="info">{{ r.info }}</div>
+        @for (w of r.warnings; track $index) {
+          <div class="warn">{{ w }}</div>
+        }
+        <div class="result-actions">
+          <a class="p-button p-component download" [href]="r.url" [download]="r.name">
+            <i class="bi bi-download"></i>&nbsp; Descargar
+          </a>
+          @if (canShare()) {
+            <p-button label="Compartir" icon="bi bi-share" severity="secondary" [outlined]="true" (onClick)="share()" />
+          }
+        </div>
+      </div>
+    }
+  </div>
+
+  <ng-template #footer>
+    @if (busy()) {
+      <p-button label="Cancelar" severity="secondary" [text]="true" (onClick)="cancel()" />
+    } @else {
+      <p-button label="Cerrar" severity="secondary" [text]="true" (onClick)="close()" />
+      <p-button [label]="result() ? 'Exportar de nuevo' : 'Exportar'" icon="bi bi-lightning-charge" (onClick)="start()" />
+    }
+  </ng-template>
+</p-dialog>

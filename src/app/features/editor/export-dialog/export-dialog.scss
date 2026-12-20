@@ -1,0 +1,77 @@
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  label {
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+}
+
+.w-full {
+  width: 100%;
+}
+
+.note {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.progress {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  .stage {
+    font-size: 12px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.error {
+  font-size: 13px;
+  color: #ff7b7b;
+}
+
+.result {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+
+  .ok {
+    font-weight: 600;
+  }
+  .info {
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .warn {
+    font-size: 12px;
+    color: #ffc46b;
+  }
+}
+
+.result-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.download {
+  text-decoration: none;
+}
