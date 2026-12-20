@@ -148,6 +148,8 @@ const T = {
       ['bi-images', 'Fotos repetidas y parecidas', 'tesela encuentra las duplicadas y junta las parecidas para que elijas más rápido.'],
       ['bi-bookmark-star', 'Plantillas', 'Guarda tus diseños favoritos y compártelos con un enlace o un QR.'],
       ['bi-qr-code', 'Entre tus dispositivos', 'Pasa fotos o un proyecto empezado del móvil al ordenador con un QR, sin cables ni nubes.'],
+      ['bi-sliders', 'Filtros y ajustes', 'Brillo, contraste, calidez, blanco y negro y filtros en cada foto, y fondos de color o desenfocados.'],
+      ['bi-magic', 'Encuadre inteligente', 'Centra las caras y lo importante de cada foto con un toque.'],
     ],
     featuresMore: 'Ver todas las funciones',
     howTitle: 'Cómo funciona',
@@ -172,6 +174,7 @@ const T = {
       ['¿Se puede instalar? ¿Funciona sin internet?', 'Sí. Desde el navegador, «Añadir a pantalla de inicio» o «Instalar aplicación», y se abre como una app. Una vez abierta con conexión, funciona sin internet; solo pasar archivos entre dispositivos necesita red.'],
     ],
     footerBy: 'Hecha por Jorge',
+    footerTag: 'Collages de fotos y vídeos que se hacen en tu propio dispositivo.',
     photosCredit: 'Fotos de los ejemplos:',
     other: { lang: 'en', label: 'English', href: 'en/' },
     ogLocale: 'es_ES',
@@ -199,6 +202,8 @@ const T = {
       ['bi-images', 'Duplicate and similar photos', 'tesela finds duplicates and groups similar ones so you can choose faster.'],
       ['bi-bookmark-star', 'Templates', 'Save your favorite layouts and share them with a link or a QR code.'],
       ['bi-qr-code', 'Across your devices', 'Send photos or a project in progress from your phone to your computer with a QR code, no cables or cloud.'],
+      ['bi-sliders', 'Filters and adjustments', 'Brightness, contrast, warmth, black and white and filters on each photo, and solid or blurred backgrounds.'],
+      ['bi-magic', 'Smart framing', 'Centre faces and what matters in each photo with one tap.'],
     ],
     featuresMore: 'See all features',
     howTitle: 'How it works',
@@ -223,6 +228,7 @@ const T = {
       ['Can I install it? Does it work offline?', 'Yes. From your browser, use “Add to Home Screen” or “Install app” and it opens like an app. Once opened online, it works without internet; only sending files between devices needs a connection.'],
     ],
     footerBy: 'Made by Jorge',
+    footerTag: 'Photo and video collages made on your own device.',
     photosCredit: 'Example photos:',
     other: { lang: 'es', label: 'Español', href: '../' },
     ogLocale: 'en_US',
@@ -278,10 +284,18 @@ function landingHtml(t, prefix) {
   </section>
   <p class="l-cta"><a href="#top" class="l-btn" onclick="event.preventDefault();window.scrollTo({top:0,behavior:'smooth'})">${esc(t.cta)}</a></p>
   <footer class="l-foot">
-    <span>${esc(t.footerBy)} · <a href="https://malvioapps.com" rel="noopener">MalvioApps</a></span>
-    ${realPhotos ? `<span>${esc(t.photosCredit)} <a href="https://wordpress.org/photos/" rel="noopener">WordPress Photo Directory</a> (CC0)</span>` : ''}
-    <span class="l-langs">${langLinks(prefix)}</span>
-    <span><a href="${prefix}${t.privacyPath}">${esc(t.privacyLink)}</a> · <a href="https://github.com/eljorgit/tesela" rel="noopener">GitHub</a> · v${pkg.version}</span>
+    <div class="l-foot-brand">
+      <div class="l-foot-name"><div class="l-logo sm"><span></span><span></span><span></span><span></span></div> tesela</div>
+      <p>${esc(t.footerTag)}</p>
+      <p class="l-foot-by">${esc(t.footerBy)} · <a href="https://malvioapps.com" rel="noopener">MalvioApps</a></p>
+    </div>
+    <div class="l-foot-side">
+      <nav class="l-foot-links">
+        <a href="${prefix}${t.privacyPath}"><i class="bi bi-shield-lock"></i> ${esc(t.privacyLink)}</a>
+        <a href="https://github.com/eljorgit/tesela" rel="noopener"><i class="bi bi-github"></i> GitHub</a>
+      </nav>
+      <p class="l-foot-meta">v${pkg.version}${realPhotos ? ` · ${esc(t.photosCredit)} <a href="https://wordpress.org/photos/" rel="noopener">WordPress Photo Directory</a> (CC0)` : ''}</p>
+    </div>
   </footer>
 </div>`;
 }
@@ -351,7 +365,8 @@ const CSS = `
   .l-more summary{list-style:none;cursor:pointer;text-align:center;font-weight:600;padding:10px;color:var(--text)}
   .l-more summary::-webkit-details-marker{display:none}
   .l-more[open] summary{display:none}
-  .l-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+  .l-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+  @media (max-width:760px){.l-grid{grid-template-columns:1fr 1fr}}
   .l-card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px}
   .l-card i{font-size:22px}
   .l-card h3{margin:10px 0 6px;font-size:16px}
@@ -373,7 +388,18 @@ const CSS = `
   .l-btn{display:inline-block;background:var(--text);color:var(--bg);padding:12px 22px;border-radius:12px;font-weight:600;text-decoration:none}
   .l-langs a{display:inline-flex;align-items:center;gap:6px}
   .l-langs svg{border-radius:2px}
-  .l-foot{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:22px}
+  .l-foot{display:flex;flex-direction:column;align-items:center;text-align:center;gap:18px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:28px}
+  .l-foot p{margin:0}
+  .l-foot-name{display:flex;align-items:center;justify-content:center;gap:10px;color:var(--text);font-weight:700;font-size:17px;margin-bottom:6px}
+  .l-logo.sm{grid-template-columns:11px 7px;grid-template-rows:7px 11px;gap:2px}
+  .l-logo.sm span{border-radius:2px}
+  .l-foot-by{margin-top:4px}
+  .l-foot-links{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+  .l-foot-links a{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border:1px solid var(--line);border-radius:999px;text-decoration:none;color:var(--text);font-size:13px}
+  .l-foot-links a:hover{background:var(--surface)}
+  .l-foot-meta{margin-top:10px;font-size:12px}
+  .l-foot-meta a,.l-foot-by a{color:var(--muted)}
+  @media (min-width:760px){.l-foot{flex-direction:row;justify-content:space-between;align-items:flex-start;text-align:left}.l-foot-name{justify-content:flex-start}.l-foot-side{text-align:right}.l-foot-links{justify-content:flex-end}}
   @media (max-width:600px){.l-examples img{height:360px}.l-ex-nav{display:none}.l-grid{grid-template-columns:1fr 1fr;gap:10px}.l-card{padding:14px}.l-card h3{font-size:14.5px}.l-card p{font-size:12.5px}}
 </style>`;
 

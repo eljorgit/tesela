@@ -239,31 +239,118 @@ export function presetsFor(n: number): Preset[] {
 }
 
 /**
- * Diseños para un carrusel de `slides` diapositivas: reparte las fotos en columnas que
- * coinciden con cada diapositiva, y una variante con una foto panorámica que cruza todas.
+ * Diseños para un carrusel de `slides` diapositivas. Se piensan por diapositiva (cada una
+ * con su propio reparto) y con piezas que cruzan el corte: una foto que ocupa una
+ * diapositiva y media o dos, o una panorámica arriba que recorre varias.
  */
 export function slidePresets(n: number, slides: number): Preset[] {
   if (slides <= 1 || n < 1) return [];
+  const S = slides;
   const out: Preset[] = [];
-  if (n >= slides) {
-    const counts = Array.from({ length: slides }, (_, i) => Math.floor(n / slides) + (i < n % slides ? 1 : 0));
-    // Columnas: una por diapositiva, cada una con sus fotos apiladas.
-    const cols = grid(counts, 'h');
-    out.push({ id: `S${slides}:${signature(cols)}`, node: cols });
-    // Fotos en fila dentro de cada diapositiva.
-    let slot = 0;
-    const side = split(
-      'h',
-      counts.map((c) => (c === 1 ? leaf(slot++) : split('h', Array.from({ length: c }, () => leaf(slot++))))),
-    );
-    out.push({ id: `S${slides}r:${signature(side)}`, node: side });
+  const seen = new Set<string>();
+  let slot = 0;
+
+  /** Un tramo de `k` fotos (para un ancho de `wu` diapositivas), con variantes. */
+  const block = (k: number, wu: number, variant: number): LayoutNode => {
+    const L = () => leaf(slot++);
+    if (k === 1) return L();
+    const tall = wu <= 1.01; // un tramo de una diapositiva vertical: mejor apilar
+    if (k === 2) return tall ? split('v', [L(), L()], variant % 2 ? [1.5, 1] : [1, 1]) : split('h', [L(), L()], variant % 2 ? [1.4, 1] : [1, 1]);
+    if (k === 3) {
+      if (variant % 3 === 0) return split('v', [L(), split('h', [L(), L()])], [1.3, 1]);
+      if (variant % 3 === 1) return split('v', [split('h', [L(), L()]), L()], [1, 1.3]);
+      return tall ? split('v', [L(), L(), L()]) : split('h', [L(), split('v', [L(), L()])], [1.3, 1]);
+    }
+    if (k === 4) return variant % 2 ? split('v', [L(), split('h', [L(), L(), L()])], [1.6, 1]) : split('v', [split('h', [L(), L()]), split('h', [L(), L()])]);
+    if (k === 5) return split('v', [split('h', [L(), L()]), L(), split('h', [L(), L()])], [1, 1.2, 1]);
+    // 6 o más: filas de dos (o de tres si el tramo es ancho).
+    const per = wu >= 1.5 ? 3 : 2;
+    const rows: LayoutNode[] = [];
+    for (let left = k; left > 0; ) {
+      const c = Math.min(per, left);
+      rows.push(c === 1 ? L() : split('h', Array.from({ length: c }, L)));
+      left -= c;
+    }
+    return split('v', rows);
+  };
+
+  const add = (make: () => LayoutNode) => {
+    slot = 0;
+    const node = make();
+    if (slot !== n) return;
+    const key = visualKey(node);
+    if (seen.has(key)) return;
+    seen.add(key);
+    out.push({ id: `S${S}:${signature(node)}`, node });
+  };
+
+  /** Reparte `n` fotos en tramos de anchos `widths`; `fixed` fija cuántas van en algunos. */
+  const spread = (widths: number[], fixed: (number | null)[] = []) => {
+    const counts = widths.map((_, i) => fixed[i] ?? 0);
+    let left = n - counts.reduce((a, b) => a + b, 0);
+    const free = widths.map((_, i) => i).filter((i) => fixed[i] == null);
+    if (left < free.length || !free.length) return null;
+    free.forEach((i) => (counts[i] = 1));
+    left -= free.length;
+    // Lo que sobra, en los tramos libres por turnos (primero los más anchos).
+    const order = [...free].sort((a, b) => widths[b] - widths[a]);
+    for (let i = 0; left > 0; i++, left--) counts[order[i % order.length]]++;
+    return counts;
+  };
+  const row = (widths: number[], counts: number[], variant = 0) => () =>
+    widths.length === 1 ? block(counts[0], widths[0], variant) : split('h', widths.map((w, i) => block(counts[i], w, variant + i)), widths);
+
+  const uni = Array.from({ length: S }, () => 1);
+  const patterns: { w: number[]; fixed?: (number | null)[] }[] = [
+    { w: uni },
+    // Una foto grande que ocupa una diapositiva y media o dos.
+    // (los tramos de media diapositiva completan la que se cruza, así el resto sigue alineado)
+    ...(S >= 2 ? [{ w: [1.5, 0.5, ...Array(S - 2).fill(1)], fixed: [1] as (number | null)[] }] : []),
+    ...(S >= 3 ? [{ w: [2, ...Array(S - 2).fill(1)], fixed: [1] as (number | null)[] }] : []),
+    ...(S >= 3 ? [{ w: [...Array(S - 2).fill(1), 2], fixed: [...Array(S - 2).fill(null), 1] as (number | null)[] }] : []),
+    ...(S >= 4 ? [{ w: [1, 2, ...Array(S - 3).fill(1)], fixed: [null, 1] as (number | null)[] }] : []),
+    ...(S >= 3 ? [{ w: [1, 1.5, 0.5, ...Array(S - 3).fill(1)], fixed: [null, 1] as (number | null)[] }] : []),
+    ...(S >= 4 ? [{ w: [1, 0.5, 1.5, ...Array(S - 3).fill(1)], fixed: [null, null, 1] as (number | null)[] }] : []),
+    ...(S === 2 ? [{ w: [0.5, 1.5], fixed: [null, 1] as (number | null)[] }] : []),
+  ];
+  // Ritmo: una diapositiva con una sola foto y la siguiente con varias, alternando.
+  const alternate = () => {
+    const fixed = uni.map((_, i) => (i % 2 === 0 ? 1 : null));
+    return spread(uni, fixed);
+  };
+
+  for (let v = 0; v < 3; v++) {
+    for (const p of patterns) {
+      const c = spread(p.w, p.fixed ?? []);
+      if (c) add(row(p.w, c, v));
+    }
+    const alt = alternate();
+    if (alt) add(row(uni, alt, v));
   }
+
+  // Menos fotos que diapositivas: tramos que cruzan varias.
+  if (n < S) {
+    const w = Array.from({ length: n }, () => S / n);
+    add(() => split('h', w.map(() => leaf(slot++)), w));
+    if (n >= 2) {
+      const w2 = [S - (n - 1), ...Array(n - 1).fill(1)];
+      add(() => split('h', w2.map(() => leaf(slot++)), w2));
+    }
+  }
+
+  // Panorámica arriba que recorre el carrusel y el resto, por diapositivas, debajo.
   if (n >= 2) {
-    // Una foto panorámica arriba que cruza todas las diapositivas, y el resto debajo.
     const rest = n - 1;
-    const below = rest === 1 ? leaf(1) : split('h', Array.from({ length: rest }, (_, i) => leaf(i + 1)));
-    const pano = split('v', [leaf(0), below], [0.6, 0.4]);
-    out.push({ id: `S${slides}p:${signature(pano)}`, node: pano });
+    for (const h of [0.55, 0.4]) {
+      add(() => {
+        const top = leaf(slot++);
+        const c = rest >= S ? uni.map((_, i) => Math.floor(rest / S) + (i < rest % S ? 1 : 0)) : null;
+        let below: LayoutNode;
+        if (c && c.every((x) => x >= 1)) below = split('h', uni.map((_, i) => block(c[i], 1, i)), uni);
+        else below = rest === 1 ? leaf(slot++) : split('h', Array.from({ length: rest }, () => leaf(slot++)));
+        return split('v', [top, below], [h, 1 - h]);
+      });
+    }
   }
   return out;
 }

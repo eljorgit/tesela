@@ -32,6 +32,17 @@
   padding: 2px 2px 8px;
 }
 
+.presets.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(var(--min, 78px), 100%), 1fr));
+  overflow: visible;
+  gap: 8px;
+}
+.presets.grid .preset svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
 .preset {
   flex: none;
   padding: 6px;

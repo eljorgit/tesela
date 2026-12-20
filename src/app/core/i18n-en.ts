@@ -90,6 +90,8 @@ export const EN: Record<string, string> = {
   'Un post · {} archivos': 'One post · {} files',
   'Dividir en historias': 'Split into stories',
   'Dividir en posts': 'Split into posts',
+  'Dividir en varias publicaciones': 'Split into several posts',
+  'Historia 9:16': 'Story 9:16',
   'Historia {}': 'Story {}',
   'Post {}': 'Post {}',
   'Mover a la izquierda': 'Move left',

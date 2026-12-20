@@ -209,6 +209,8 @@ export class EditorStore {
 
   presetsOf(n: number): Preset[] {
     const extra = slidePresets(n, this.slides());
+    // En un carrusel, los diseños pensados para una sola imagen no encajan con los cortes.
+    if (extra.length) return extra.slice(0, 40);
     const seen = new Set(extra.map((p) => visualKey(p.node)));
     return [...extra, ...presetsFor(n).filter((p) => !seen.has(visualKey(p.node)))].slice(0, 30);
   }
