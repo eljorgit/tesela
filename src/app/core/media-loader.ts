@@ -19,7 +19,7 @@ function makeThumb(source: CanvasImageSource, w: number, h: number): string {
   return c.toDataURL('image/jpeg', 0.7);
 }
 
-async function loadImage(file: File, url: string): Promise<MediaItem> {
+async function loadImage(file: File, url: string, id: string): Promise<MediaItem> {
   const img = new Image();
   img.decoding = 'async';
   img.src = url;
@@ -29,7 +29,7 @@ async function loadImage(file: File, url: string): Promise<MediaItem> {
     throw new Error(`No se puede abrir «${file.name}». Si es HEIC, conviértela a JPG.`);
   }
   return {
-    id: uid(),
+    id,
     kind: 'image',
     file,
     name: file.name,
@@ -75,7 +75,7 @@ async function probeAudio(file: File): Promise<boolean> {
   }
 }
 
-async function loadVideo(file: File, url: string): Promise<MediaItem> {
+async function loadVideo(file: File, url: string, id: string): Promise<MediaItem> {
   const v = document.createElement('video');
   v.muted = true;
   v.playsInline = true;
@@ -98,7 +98,7 @@ async function loadVideo(file: File, url: string): Promise<MediaItem> {
   const hasAudio = await probeAudio(file);
   const duration = isFinite(v.duration) ? v.duration : 0;
   return {
-    id: uid(),
+    id,
     kind: 'video',
     file,
     name: file.name,
@@ -119,11 +119,11 @@ async function loadVideo(file: File, url: string): Promise<MediaItem> {
   };
 }
 
-export async function loadMedia(file: File): Promise<MediaItem> {
+export async function loadMedia(file: File, id = uid()): Promise<MediaItem> {
   const url = URL.createObjectURL(file);
   const isVideo = file.type.startsWith('video/') || /\.(mov|mp4|m4v|webm)$/i.test(file.name);
   try {
-    return isVideo ? await loadVideo(file, url) : await loadImage(file, url);
+    return isVideo ? await loadVideo(file, url, id) : await loadImage(file, url, id);
   } catch (e) {
     URL.revokeObjectURL(url);
     throw e;

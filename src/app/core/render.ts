@@ -1,5 +1,6 @@
 import { BASE_H, BASE_W, CellTransform, Ease, Keyframe, StyleSettings } from './models';
 import { CellRect, LayoutNode, computeLayout } from './layout';
+import { CellGeom, CreativeLayout, creativeCells, maskPoly, polyBBox } from './shapes';
 
 type Ctx2D = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 
@@ -42,6 +43,8 @@ export function transformAt(item: SceneItem, t: number): CellTransform {
 
 export interface Scene {
   layout: LayoutNode;
+  /** Si hay diseño creativo, sustituye al árbol de diseño. */
+  creative?: CreativeLayout | null;
   /** En el orden de los huecos (slot 0, 1, 2…). */
   items: SceneItem[];
   style: StyleSettings;
@@ -68,6 +71,18 @@ export function elementDrawable(el: HTMLImageElement | HTMLVideoElement | ImageB
 /** Rectángulos de las celdas en la base 1080×1920. */
 export function sceneCells(scene: Scene): CellRect[] {
   return layoutAtBase(scene.layout, scene.style).cells;
+}
+
+/** Geometría final de cada celda (rectángulo o polígono) en la base 1080×1920. */
+export function sceneGeometry(scene: Scene): CellGeom[] {
+  const s = scene.style;
+  const p = s.padding;
+  const area = { x: p, y: p, w: BASE_W - 2 * p, h: BASE_H - 2 * p };
+  if (scene.creative) return creativeCells(scene.creative, scene.items.length, area, s.gap);
+  return sceneCells(scene).map((c) => {
+    const poly = maskPoly(s.shape ?? 'rect', c);
+    return poly ? { slot: c.slot, poly, ...polyBBox(poly) } : c;
+  });
 }
 
 export function layoutAtBase(layout: LayoutNode, style: StyleSettings) {
@@ -117,6 +132,19 @@ function drawBackground(ctx: Ctx2D, W: number, H: number, style: StyleSettings, 
     ctx.restore();
     return;
   }
+  if (style.background === 'gradient') {
+    const g = style.gradient ?? { from: '#ff4d6d', to: '#4361ee', angle: 180 };
+    const a = (g.angle * Math.PI) / 180;
+    const dx = Math.sin(a);
+    const dy = -Math.cos(a);
+    const half = (Math.abs(W * dx) + Math.abs(H * dy)) / 2;
+    const lg = ctx.createLinearGradient(W / 2 - dx * half, H / 2 - dy * half, W / 2 + dx * half, H / 2 + dy * half);
+    lg.addColorStop(0, g.from);
+    lg.addColorStop(1, g.to);
+    ctx.fillStyle = lg;
+    ctx.fillRect(0, 0, W, H);
+    return;
+  }
   ctx.fillStyle =
     style.background === 'white' ? '#ffffff' : style.background === 'color' ? style.color : '#000000';
   ctx.fillRect(0, 0, W, H);
@@ -154,7 +182,17 @@ export function renderScene(
   const blurId = style.blurSourceId ?? scene.items[0]?.id;
   drawBackground(ctx, W, H, style, blurId ? (drawables.get(blurId) ?? null) : null);
 
-  const cells = sceneCells(scene);
+  const masked = !scene.creative && (style.shape ?? 'rect') !== 'rect';
+  if (style.gapColor && !masked) {
+    // Color de la separación: rellena la zona de las fotos; los huecos lo dejan ver.
+    const p = style.padding * k;
+    ctx.fillStyle = style.gapColor;
+    ctx.beginPath();
+    roundRectPath(ctx, p, p, W - 2 * p, H - 2 * p, p > 0 ? style.radius * k : 0);
+    ctx.fill();
+  }
+
+  const cells = sceneGeometry(scene);
   for (const cell of cells) {
     const item = scene.items[cell.slot];
     const x = cell.x * k;
@@ -163,7 +201,13 @@ export function renderScene(
     const h = cell.h * k;
     if (w < 1 || h < 1) continue;
     ctx.save();
-    roundRectPath(ctx, x, y, w, h, style.radius * k);
+    if (cell.poly) {
+      ctx.beginPath();
+      cell.poly.forEach(([px, py], i) => (i ? ctx.lineTo(px * k, py * k) : ctx.moveTo(px * k, py * k)));
+      ctx.closePath();
+    } else {
+      roundRectPath(ctx, x, y, w, h, style.radius * k);
+    }
     ctx.clip();
     const d = item ? drawables.get(item.id) : null;
     if (!d) {
