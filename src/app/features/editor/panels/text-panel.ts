@@ -2,7 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { SelectButton } from 'primeng/selectbutton';
-import { Slider } from 'primeng/slider';
+import { AppSlider } from '../../../shared/slider';
 import { EditorStore } from '../../../core/editor-store';
 import { TEXT_FONTS, TextStyle } from '../../../core/models';
 import { ColorField } from '../../../shared/color-field';
@@ -16,7 +16,7 @@ const EMOJIS = [
 
 @Component({
   selector: 'app-text-panel',
-  imports: [FormsModule, Slider, SelectButton, ColorField, DecimalPipe],
+  imports: [FormsModule, AppSlider, SelectButton, ColorField, DecimalPipe],
   template: `
     <div class="tools two">
       <button class="tool row" (click)="store.addText()"><i class="bi bi-fonts"></i><span>Añadir texto</span></button>
@@ -71,7 +71,7 @@ const EMOJIS = [
 
       <div class="slider-row">
         <span>Tamaño</span>
-        <p-slider [min]="16" [max]="600" [ngModel]="t.size" (ngModelChange)="store.updateText(t.id, { size: $event })" />
+        <app-slider [min]="16" [max]="600" [ngModel]="t.size" (ngModelChange)="store.updateText(t.id, { size: $event })" />
         <b>{{ t.size | number: '1.0-0' }}</b>
         <button class="reset" [disabled]="t.size === 96" (click)="store.updateText(t.id, { size: 96 })" aria-label="Restablecer">
           <i class="bi bi-arrow-counterclockwise"></i>
@@ -79,7 +79,7 @@ const EMOJIS = [
       </div>
       <div class="slider-row">
         <span>Giro</span>
-        <p-slider [min]="-180" [max]="180" [ngModel]="deg()" (ngModelChange)="store.updateText(t.id, { rotation: ($event * Math.PI) / 180 })" />
+        <app-slider [min]="-180" [max]="180" [ngModel]="deg()" (ngModelChange)="store.updateText(t.id, { rotation: ($event * Math.PI) / 180 })" />
         <b>{{ deg() }}°</b>
         <button class="reset" [disabled]="deg() === 0" (click)="store.updateText(t.id, { rotation: 0 })" aria-label="Restablecer">
           <i class="bi bi-arrow-counterclockwise"></i>
