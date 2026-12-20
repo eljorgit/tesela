@@ -659,10 +659,13 @@
   text-align: center;
 }
 .preset svg line.cut {
-  stroke: currentColor;
-  stroke-width: 0.6;
-  stroke-dasharray: 2 1.5;
-  opacity: 0.7;
+  stroke: #fafafa;
+  stroke-width: 1.8;
+  stroke-dasharray: 6 5;
+  opacity: 0.9;
+}
+.preset.active svg line.cut {
+  stroke: #09090b;
 }
 
 .emoji-grid {

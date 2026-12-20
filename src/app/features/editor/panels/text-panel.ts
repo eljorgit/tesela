@@ -503,7 +503,11 @@ export class TextPanel {
     return !!(id && holderDef(id)?.shine);
   }
 
-  readonly holders = HOLDERS.map((h) => ({ id: h.id, label: h.label, thumb: holderThumb(h) }));
+  /** Primero los marcos realistas (las cámaras delante), luego los dibujados. */
+  readonly holders = [...HOLDERS]
+    .map((h, i) => ({ h, i, rank: h.img ? (/camera|compact|mirrorless|film/.test(h.id) ? 0 : 1) : 2 }))
+    .sort((a, b) => a.rank - b.rank || a.i - b.i)
+    .map(({ h }) => ({ id: h.id, label: h.label, thumb: holderThumb(h) }));
   readonly hasPhotos = computed(() => this.store.stickers().some((s) => !s.kind || s.kind === 'photo'));
   readonly projectPhotos = computed(() => {
     this.store.version();

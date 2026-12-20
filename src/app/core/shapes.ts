@@ -8,7 +8,9 @@ import { Rect } from './layout';
 
 export type Pt = [number, number];
 export type CellShape = 'rect' | 'circle' | 'heart' | 'star' | 'hexagon' | 'arch';
-export type CreativeKind = 'diagonal' | 'waves' | 'glass' | 'fan' | 'zigzag' | 'rainbow' | 'spiral' | 'diamond' | 'cross';
+export type CreativeKind =
+  | 'diagonal' | 'waves' | 'glass' | 'fan' | 'zigzag' | 'rainbow' | 'spiral' | 'diamond' | 'cross'
+  | 'mosaic' | 'tilted' | 'chevron' | 'triangles' | 'rays' | 'diagonalV' | 'wavesV';
 
 export interface CreativeLayout {
   kind: CreativeKind;
@@ -22,13 +24,20 @@ export interface CellGeom extends Rect {
 }
 
 export const CREATIVE_RANGE: Record<CreativeKind, [number, number]> = {
-  diagonal: [2, 6],
-  waves: [2, 6],
-  glass: [3, 10],
-  fan: [2, 7],
-  zigzag: [2, 6],
-  rainbow: [2, 5],
-  spiral: [2, 8],
+  diagonal: [2, 10],
+  waves: [2, 10],
+  glass: [3, 12],
+  fan: [2, 10],
+  zigzag: [2, 10],
+  rainbow: [2, 7],
+  spiral: [2, 10],
+  mosaic: [3, 12],
+  tilted: [3, 12],
+  chevron: [2, 10],
+  triangles: [2, 12],
+  rays: [3, 12],
+  diagonalV: [2, 8],
+  wavesV: [2, 8],
   diamond: [5, 5],
   cross: [4, 4],
 };
@@ -137,6 +146,20 @@ export function creativeCells(c: CreativeLayout, n: number, r: Rect, gap: number
       return diamond(r, d, c.seed);
     case 'cross':
       return cross(r, d, c.seed);
+    case 'mosaic':
+      return mosaic(n, r, d, c.seed);
+    case 'tilted':
+      return tilted(n, r, d, c.seed);
+    case 'chevron':
+      return waves(n, r, d, c.seed, false, true);
+    case 'triangles':
+      return triangles(n, r, d, c.seed);
+    case 'rays':
+      return rays(n, r, d, c.seed);
+    case 'diagonalV':
+      return flipped(r, (q) => diagonal(n, q, d, c.seed));
+    case 'wavesV':
+      return flipped(r, (q) => waves(n, q, d, c.seed));
   }
 }
 
@@ -319,14 +342,15 @@ function diagonal(n: number, r: Rect, d: number, seed: number): CellGeom[] {
   return polys.map((poly, slot) => ({ slot, poly, ...polyBBox(poly) }));
 }
 
-function waves(n: number, r: Rect, d: number, seed: number, zig = false): CellGeom[] {
-  const A = Math.min((r.h / n) * 0.2, 70);
+function waves(n: number, r: Rect, d: number, seed: number, zig = false, chevron = false): CellGeom[] {
+  const A = chevron ? Math.min((r.h / n) * 0.55, 260) : Math.min((r.h / n) * 0.2, 70);
   const lambda = r.w * (0.75 + 0.15 * (seed % 3));
-  const steps = zig ? 120 : 48;
+  const steps = zig || chevron ? 120 : 48;
   // Ondas suaves o en zigzag (onda triangular).
   const tri = (t: number) => (2 / Math.PI) * Math.asin(Math.sin(t));
+  const vee = (x: number) => (seed % 2 ? 1 : -1) * (Math.abs((2 * (x - r.x)) / r.w - 1) - 0.5) * 2;
   const boundary = (k: number, x: number) =>
-    r.y + (r.h * k) / n + A * (zig ? tri : Math.sin)((2 * Math.PI * (x - r.x)) / (zig ? lambda * 0.45 : lambda) + seed * 1.3 + k * (zig ? 0 : 1.7));
+    chevron ? r.y + (r.h * k) / n + A * vee(x) : r.y + (r.h * k) / n + A * (zig ? tri : Math.sin)((2 * Math.PI * (x - r.x)) / (zig ? lambda * 0.45 : lambda) + seed * 1.3 + k * (zig ? 0 : 1.7));
   const polys: Pt[][] = [];
   for (let i = 0; i < n; i++) {
     const top: Pt[] = [];
@@ -362,6 +386,143 @@ function glass(n: number, r: Rect, d: number, seed: number): CellGeom[] {
     polys.push(p);
   }
   return toCells(polys);
+}
+
+
+// ---- Más diseños creativos (valen para muchas fotos) ----
+
+function centroid(p: Pt[]): Pt {
+  let a = 0, cx = 0, cy = 0;
+  for (let i = 0; i < p.length; i++) {
+    const [x1, y1] = p[i];
+    const [x2, y2] = p[(i + 1) % p.length];
+    const f = x1 * y2 - x2 * y1;
+    a += f;
+    cx += (x1 + x2) * f;
+    cy += (y1 + y2) * f;
+  }
+  if (Math.abs(a) < 1e-9) return p[0];
+  return [cx / (3 * a), cy / (3 * a)];
+}
+
+/** Mosaico: teselas irregulares (diagrama de Voronoi relajado para que sean parecidas). */
+function mosaic(n: number, r: Rect, d: number, seed: number): CellGeom[] {
+  const rand = rng(seed + 19);
+  let pts: Pt[] = Array.from({ length: n }, () => [r.x + r.w * (0.08 + 0.84 * rand()), r.y + r.h * (0.08 + 0.84 * rand())]);
+  const cells = (gap: number) =>
+    pts.map((pi, i) => {
+      let poly = rectPoly(r);
+      pts.forEach((pj, j) => {
+        if (i === j) return;
+        const vx = pj[0] - pi[0];
+        const vy = pj[1] - pi[1];
+        const len = Math.hypot(vx, vy) || 1;
+        const c = (pj[0] * pj[0] + pj[1] * pj[1] - pi[0] * pi[0] - pi[1] * pi[1]) / 2;
+        poly = clipHalf(poly, -vx, -vy, c - gap * len);
+      });
+      return poly;
+    });
+  for (let it = 0; it < 6; it++) pts = cells(0).map((p, i) => (p.length >= 3 ? centroid(p) : pts[i]));
+  return toCells(cells(d));
+}
+
+/** Filas inclinadas: cada fila partida en dos por una línea en diagonal (en zigzag). */
+function tilted(n: number, r: Rect, d: number, seed: number): CellGeom[] {
+  const rows = Math.ceil(n / 2);
+  const t = r.h / rows;
+  const slope = (seed % 2 ? 1 : -1) * Math.min(0.28, (t * 0.5) / r.w);
+  const polys: Pt[][] = [];
+  let left = n;
+  for (let k = 0; k < rows; k++) {
+    let p = rectPoly(r);
+    // Bordes de la fila: líneas inclinadas que pasan por el centro (y alternan el sentido).
+    const sl = (j: number) => (j % 2 ? -slope : slope);
+    const mid = r.x + r.w / 2;
+    if (k > 0) {
+      const s0 = sl(k);
+      const y0 = r.y + t * k;
+      p = clipHalf(p, -s0, 1, -(y0 - s0 * mid) - d);
+    }
+    if (k < rows - 1) {
+      const s1 = sl(k + 1);
+      const y1 = r.y + t * (k + 1);
+      p = clipHalf(p, s1, -1, y1 - s1 * mid - d);
+    }
+    const two = left > rows - k;
+    left -= two ? 2 : 1;
+    if (!two) {
+      polys.push(p);
+      continue;
+    }
+    // Corte casi vertical, inclinado, cerca del centro.
+    const cx = r.x + r.w * (0.42 + 0.16 * ((k + seed) % 3) / 2);
+    const lean = (k % 2 ? 1 : -1) * t * 0.22;
+    const ax = cx - lean / 2;
+    const bx = cx + lean / 2;
+    const ay = r.y + t * k;
+    const by = r.y + t * (k + 1);
+    const nx = by - ay;
+    const ny = -(bx - ax);
+    const len = Math.hypot(nx, ny);
+    const c0 = -(nx * ax + ny * ay) / len;
+    polys.push(clipHalf(p, -nx / len, -ny / len, -c0 - d));
+    polys.push(clipHalf(p, nx / len, ny / len, c0 - d));
+  }
+  return polys.map((poly, slot) => ({ slot, poly, ...polyBBox(poly) }));
+}
+
+/** Triángulos: filas de rectángulos partidos en diagonal, alternando el sentido. */
+function triangles(n: number, r: Rect, d: number, seed: number): CellGeom[] {
+  const rows = Math.ceil(n / 2);
+  const t = r.h / rows;
+  const polys: Pt[][] = [];
+  let left = n;
+  for (let k = 0; k < rows; k++) {
+    const row: Rect = { x: r.x, y: r.y + t * k + (k ? d : 0), w: r.w, h: t - (k ? d : 0) - (k < rows - 1 ? d : 0) };
+    const two = left > rows - k;
+    left -= two ? 2 : 1;
+    if (!two) {
+      polys.push(rectPoly(row));
+      continue;
+    }
+    const down = (k + seed) % 2 === 0;
+    const a: Pt = down ? [row.x, row.y] : [row.x, row.y + row.h];
+    const b: Pt = down ? [row.x + row.w, row.y + row.h] : [row.x + row.w, row.y];
+    const nx = b[1] - a[1];
+    const ny = -(b[0] - a[0]);
+    const len = Math.hypot(nx, ny);
+    const c0 = -(nx * a[0] + ny * a[1]) / len;
+    polys.push(clipHalf(rectPoly(row), nx / len, ny / len, c0 - d));
+    polys.push(clipHalf(rectPoly(row), -nx / len, -ny / len, -c0 - d));
+  }
+  return polys.map((poly, slot) => ({ slot, poly, ...polyBBox(poly) }));
+}
+
+/** Rayos: porciones iguales alrededor del centro, como un sol. */
+function rays(n: number, r: Rect, d: number, seed: number): CellGeom[] {
+  const P: Pt = [r.x + r.w / 2, r.y + r.h / 2];
+  const start = -Math.PI / 2 + (seed % 4) * (Math.PI / (2 * n));
+  const polys: Pt[][] = [];
+  for (let i = 0; i < n; i++) {
+    const a1 = start + (i * 2 * Math.PI) / n;
+    const a2 = start + ((i + 1) * 2 * Math.PI) / n;
+    const u1: Pt = [Math.cos(a1), Math.sin(a1)];
+    const u2: Pt = [Math.cos(a2), Math.sin(a2)];
+    let p = rectPoly(r);
+    p = clipHalf(p, -u1[1], u1[0], u1[1] * P[0] - u1[0] * P[1] - d);
+    p = clipHalf(p, u2[1], -u2[0], -(u2[1] * P[0] - u2[0] * P[1]) - d);
+    polys.push(p);
+  }
+  return polys.map((poly, slot) => ({ slot, poly, ...polyBBox(poly) }));
+}
+
+/** El mismo diseño girado: se calcula con x e y intercambiadas. */
+function flipped(r: Rect, make: (q: Rect) => CellGeom[]): CellGeom[] {
+  const q: Rect = { x: r.y, y: r.x, w: r.h, h: r.w };
+  return make(q).map((c) => {
+    const poly = (c.poly ?? rectPoly(c)).map(([x, y]) => [y, x] as Pt);
+    return { slot: c.slot, poly, ...polyBBox(poly) };
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -433,6 +594,13 @@ export const CREATIVE: { kind: CreativeKind; label: string }[] = [
   { kind: 'spiral', label: 'Espiral' },
   { kind: 'diamond', label: 'Diamante' },
   { kind: 'cross', label: 'Aspa' },
+  { kind: 'mosaic', label: 'Mosaico' },
+  { kind: 'tilted', label: 'Inclinado' },
+  { kind: 'chevron', label: 'Uves' },
+  { kind: 'triangles', label: 'Triángulos' },
+  { kind: 'rays', label: 'Rayos' },
+  { kind: 'diagonalV', label: 'Diagonal vertical' },
+  { kind: 'wavesV', label: 'Ondas verticales' },
 ];
 
 export function polyToSvg(poly: Pt[], ox = 0, oy = 0, k = 1): string {

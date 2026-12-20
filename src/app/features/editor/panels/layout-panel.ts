@@ -99,11 +99,12 @@ const TH = 64;
           [attr.aria-label]="'Diseño ' + ($index + 1)"
         >
           <svg [attr.viewBox]="'0 0 ' + box().w + ' ' + box().h">
-            @for (x of box().cuts; track $index) {
-              <line class="cut" [attr.x1]="x" [attr.x2]="x" y1="0" [attr.y2]="box().h" />
-            }
             @for (r of p.rects; track $index) {
               <rect [attr.x]="r.x" [attr.y]="r.y" [attr.width]="r.w" [attr.height]="r.h" rx="3" />
+            }
+            <!-- Los cortes de las diapositivas, por encima de las celdas -->
+            @for (x of box().cuts; track $index) {
+              <line class="cut" [attr.x1]="x" [attr.x2]="x" y1="0" [attr.y2]="box().h" />
             }
           </svg>
         </button>
