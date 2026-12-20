@@ -40,6 +40,8 @@ export function autoResolution(media: MediaItem[]): Resolution {
   if (longSide >= 3000) return RESOLUTIONS[0];
   if (longSide >= 2200) return RESOLUTIONS[1];
   if (longSide >= 1600) return RESOLUTIONS[2];
+  // Con solo fotos, nunca por debajo del tamaño estándar de Instagram (1080×1920).
+  if (!videos.length) return RESOLUTIONS[2];
   return longSide > 0 ? RESOLUTIONS[3] : RESOLUTIONS[2];
 }
 

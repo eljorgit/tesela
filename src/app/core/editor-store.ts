@@ -4,6 +4,7 @@ import { disposeMedia, isSupportedFile, loadMedia } from './media-loader';
 import {
   DEFAULT_TRANSFORM,
   MAX_MEDIA,
+  MAX_TOTAL,
   MAX_STORY_SECONDS,
   CellTransform,
   Ease,
@@ -13,6 +14,7 @@ import {
 } from './models';
 import { Scene, containScale, sceneGeometry, transformAt } from './render';
 import { FillMode, frameAt, naturalSpan, playbackRate } from './timing';
+import { Template, clearTemplateFromUrl, loadTemplates, saveTemplates, templateFromUrl } from './templates';
 import { askPersistentStorage, clearSession, loadSession, putFile, saveState } from './persistence';
 import { CellShape, CreativeKind, CreativeLayout, creativeSupports } from './shapes';
 
@@ -38,6 +40,8 @@ function readPref(key: string, def: boolean): boolean {
 
 /** Distancia (s) para considerar que el tiempo actual está sobre un punto. */
 const KF_SNAP = 0.12;
+/** Fotos por historia al repartir automáticamente. */
+const DEFAULT_PER_STORY = 5;
 
 export type PanelTab = 'layouts' | 'style' | 'audio' | 'cell';
 
@@ -74,6 +78,58 @@ export class EditorStore {
     } catch {
       /* sin almacenamiento */
     }
+  }
+
+  // -------------------------------------------------------------------------
+  // Plantillas propias
+  // -------------------------------------------------------------------------
+
+  readonly templates = signal<Template[]>(loadTemplates());
+
+  private setTemplates(list: Template[]) {
+    this.templates.set(list);
+    saveTemplates(list);
+  }
+
+  saveTemplate(name: string) {
+    const t: Template = {
+      id: `t${Date.now().toString(36)}`,
+      name: name.trim() || `Plantilla ${this.templates().length + 1}`,
+      count: this.media().length,
+      layout: JSON.parse(JSON.stringify(this.layout())),
+      creative: this.creative() ? { ...this.creative()! } : null,
+      style: { ...this.style(), blurSourceId: null },
+      createdAt: Date.now(),
+    };
+    this.setTemplates([t, ...this.templates()]);
+    this.notify(`Plantilla «${t.name}» guardada.`);
+  }
+
+  applyTemplate(t: Template) {
+    if (t.count !== this.media().length) return;
+    this.layout.set(JSON.parse(JSON.stringify(t.layout)));
+    this.creative.set(t.creative ? { ...t.creative } : null);
+    this.presetId.set('');
+    this.style.set({ ...t.style, blurSourceId: null });
+    this.touch();
+  }
+
+  deleteTemplate(id: string) {
+    this.setTemplates(this.templates().filter((t) => t.id !== id));
+  }
+
+  renameTemplate(id: string, name: string) {
+    this.setTemplates(this.templates().map((t) => (t.id === id ? { ...t, name: name.trim() || t.name } : t)));
+  }
+
+  /** Si la página se abrió con un enlace de plantilla, la guarda aquí. */
+  importTemplateFromUrl() {
+    const t = templateFromUrl();
+    if (!t) return;
+    clearTemplateFromUrl();
+    const exists = this.templates().some((x) => JSON.stringify(x.layout) === JSON.stringify(t.layout) && x.name === t.name);
+    if (!exists) this.setTemplates([{ ...t, id: `t${Date.now().toString(36)}`, createdAt: Date.now() }, ...this.templates()]);
+    this.notify(`Plantilla «${t.name}» añadida a tus plantillas (para ${t.count} foto${t.count === 1 ? '' : 's'}).`);
   }
 
   /** Vista previa a pantalla completa. */
@@ -216,14 +272,20 @@ export class EditorStore {
   async saveNow() {
     if (this.saveTimer) clearTimeout(this.saveTimer);
     if (!this.media().length) return;
-    await saveState(this.snapshot(), this.media().map((m) => m.id)).catch(() => undefined);
+    await saveState(this.projectJson(), this.allIds()).catch(() => undefined);
+  }
+
+  /** Todo el proyecto (todas las historias) para guardarlo en el navegador. */
+  private projectJson(): string {
+    this.syncCurrent();
+    return JSON.stringify({ v: 2, current: this.current(), stories: this.stories() });
   }
 
   private saveSoon() {
     if (this.saveTimer) clearTimeout(this.saveTimer);
     this.saveTimer = setTimeout(() => {
       if (!this.media().length) return;
-      saveState(this.snapshot(), this.media().map((m) => m.id)).catch(() => this.warnSave());
+      saveState(this.projectJson(), this.allIds()).catch(() => this.warnSave());
     }, 600);
   }
 
@@ -233,7 +295,11 @@ export class EditorStore {
     try {
       const saved = await loadSession();
       if (!saved || this.media().length) return;
-      const ids: string[] = JSON.parse(saved.json).media.map((m: { id: string }) => m.id);
+      const parsed = JSON.parse(saved.json);
+      // v2: proyecto con varias historias; antes: una sola historia.
+      const stories: string[] = parsed.v === 2 ? parsed.stories : [saved.json];
+      const cur = parsed.v === 2 ? Math.min(parsed.current ?? 0, stories.length - 1) : 0;
+      const ids: string[] = stories.flatMap((s) => (JSON.parse(s).media as { id: string }[]).map((m) => m.id));
       for (const id of ids) {
         const f = saved.files.find((x) => x.id === id);
         if (!f) continue;
@@ -244,8 +310,10 @@ export class EditorStore {
         }
       }
       if (!this.registry.size) return;
-      this.restore(saved.json);
-      this.notify('Se ha recuperado tu última historia.');
+      this.stories.set(stories);
+      this.current.set(cur);
+      this.restore(stories[cur]);
+      this.notify(stories.length > 1 ? `Se han recuperado tus ${stories.length} historias.` : 'Se ha recuperado tu última historia.');
     } catch {
       /* sin IndexedDB (modo privado, etc.) */
     } finally {
@@ -320,8 +388,9 @@ export class EditorStore {
 
   async addFiles(files: FileList | File[]) {
     const list = Array.from(files).filter(isSupportedFile);
-    const room = MAX_MEDIA - this.media().length;
-    if (list.length > room) this.notify(`Máximo ${MAX_MEDIA} archivos: se han añadido ${Math.max(0, room)}.`);
+    const total = this.allIds().length;
+    const room = MAX_TOTAL - total;
+    if (list.length > room) this.notify(`Máximo ${MAX_TOTAL} archivos en total: se han añadido ${Math.max(0, room)}.`);
     const take = list.slice(0, Math.max(0, room));
     if (!take.length) return;
     this.loading.set(true);
@@ -339,9 +408,216 @@ export class EditorStore {
     this.loading.set(false);
     if (!added.length) return;
     this.pause();
-    this.media.update((m) => [...m, ...added]);
-    this.ensureDefaultAudio();
-    this.relayout();
+    const roomHere = MAX_MEDIA - this.media().length;
+    if (added.length <= roomHere) {
+      this.media.update((m) => [...m, ...added]);
+      this.ensureDefaultAudio();
+      this.relayout();
+      return;
+    }
+    // No caben en esta historia: se reparten en historias nuevas y se abre el organizador.
+    const fresh = this.media().length === 0;
+    this.syncCurrent();
+    const chunks: MediaItem[][] = [];
+    for (let i = 0; i < added.length; i += DEFAULT_PER_STORY) chunks.push(added.slice(i, i + DEFAULT_PER_STORY));
+    const base = { style: this.style(), story: this.story() };
+    const jsons = chunks.map((c) => this.storyJson(c, base));
+    if (fresh) {
+      this.stories.set(jsons);
+      this.current.set(0);
+      this.restore(jsons[0]);
+    } else {
+      this.stories.update((s) => [...s, ...jsons]);
+      this.touch();
+    }
+    this.organizerOpen.set(true);
+  }
+
+  // -------------------------------------------------------------------------
+  // Varias historias en un mismo proyecto
+  // Cada historia se guarda como una "foto" de su estado (el mismo formato que deshacer);
+  // la historia que se edita está en las señales de siempre.
+  // -------------------------------------------------------------------------
+
+  readonly stories = signal<string[]>([]);
+  readonly current = signal(0);
+  readonly organizerOpen = signal(false);
+  readonly organizerPreselect = signal<string | null>(null);
+
+  openOrganizer(preselect: string | null = null) {
+    this.pause();
+    this.organizerPreselect.set(preselect);
+    this.organizerOpen.set(true);
+  }
+
+  /** Datos para la tira de historias (miniatura y número de fotos). */
+  readonly storyList = computed(() => {
+    this.version();
+    const cur = this.current();
+    const list = this.stories().length ? this.stories() : [''];
+    return list.map((json, i) => {
+      const ids = i === cur ? this.media().map((m) => m.id) : (JSON.parse(json).media as { id: string }[]).map((m) => m.id);
+      return { index: i, count: ids.length, thumb: this.registry.get(ids[0])?.thumb ?? '' };
+    });
+  });
+
+  /** Guarda el estado de la historia actual en la lista. */
+  private syncCurrent() {
+    if (!this.media().length) return;
+    const list = [...this.stories()];
+    if (!list.length) list.push('');
+    list[this.current()] = this.snapshot();
+    this.stories.set(list);
+  }
+
+  /** Todas las fotos y vídeos del proyecto, con la historia a la que pertenecen. */
+  allItems(): { item: MediaItem; story: number }[] {
+    this.syncCurrent();
+    const out: { item: MediaItem; story: number }[] = [];
+    this.stories().forEach((json, s) => {
+      for (const m of JSON.parse(json).media as { id: string }[]) {
+        const item = this.registry.get(m.id);
+        if (item) out.push({ item, story: s });
+      }
+    });
+    return out;
+  }
+
+  private allIds(): string[] {
+    if (!this.stories().length) return this.media().map((m) => m.id);
+    const cur = this.current();
+    return this.stories().flatMap((json, i) =>
+      i === cur ? this.media().map((m) => m.id) : (JSON.parse(json).media as { id: string }[]).map((m) => m.id),
+    );
+  }
+
+  /** Historia nueva (en formato guardado) para unos archivos, con el primer diseño y el estilo dado. */
+  private storyJson(items: MediaItem[], base: { style: StyleSettings; story: StorySettings }, keep?: string): string {
+    const prev = keep ? JSON.parse(keep) : null;
+    const n = items.length;
+    let layout: LayoutNode;
+    let presetId: string;
+    let creative = null;
+    if (prev && prev.media.length === n) {
+      layout = prev.layout;
+      presetId = prev.presetId;
+      creative = prev.creative ?? null;
+    } else {
+      const p = presetsFor(n)[0];
+      layout = cloneLayout(p.node);
+      presetId = p.id;
+    }
+    const hasSound = items.some((m) => m.audioRanges.length);
+    let gaveSound = hasSound;
+    return JSON.stringify({
+      layout,
+      presetId,
+      creative,
+      style: { ...(prev?.style ?? base.style), blurSourceId: null },
+      story: prev?.story ?? base.story,
+      media: items.map((m) => {
+        let audioRanges = m.audioRanges;
+        if (!gaveSound && m.kind === 'video' && m.hasAudio) {
+          audioRanges = [[0, MAX_STORY_SECONDS]];
+          gaveSound = true;
+        }
+        return {
+          id: m.id,
+          transform: m.transform,
+          trimStart: m.trimStart,
+          trimEnd: m.trimEnd,
+          volume: m.volume,
+          audioRanges,
+          keyframes: m.keyframes,
+          ease: m.ease,
+          fill: m.fill,
+          offset: m.offset,
+          holds: m.holds,
+        };
+      }),
+    });
+  }
+
+  switchStory(i: number) {
+    if (i === this.current() || i < 0 || i >= this.stories().length) return;
+    this.pause();
+    this.flushCommit();
+    this.syncCurrent();
+    this.current.set(i);
+    this.selectedId.set(null);
+    this.restore(this.stories()[i]);
+    // Deshacer/rehacer es de cada historia: al cambiar se empieza de cero.
+    this.undoStack.set([]);
+    this.redoStack.set([]);
+    this.committed = this.snapshot();
+    this.seek(0);
+    this.saveSoon();
+  }
+
+  moveStory(i: number, dir: -1 | 1) {
+    const j = i + dir;
+    const list = [...this.stories()];
+    if (j < 0 || j >= list.length) return;
+    this.syncCurrent();
+    const l = [...this.stories()];
+    [l[i], l[j]] = [l[j], l[i]];
+    this.stories.set(l);
+    const cur = this.current();
+    if (cur === i) this.current.set(j);
+    else if (cur === j) this.current.set(i);
+    this.touch();
+  }
+
+  deleteStory(i: number) {
+    if (this.stories().length <= 1) return this.clearAll();
+    this.syncCurrent();
+    const l = this.stories().filter((_, k) => k !== i);
+    const cur = this.current();
+    this.stories.set(l);
+    if (i === cur) {
+      const next = Math.max(0, i - 1);
+      this.current.set(next);
+      this.selectedId.set(null);
+      this.restore(l[next]);
+      this.undoStack.set([]);
+      this.redoStack.set([]);
+      this.committed = this.snapshot();
+    } else if (i < cur) {
+      this.current.set(cur - 1);
+    }
+    this.touch();
+  }
+
+  /**
+   * Aplica el reparto del organizador: `groups[k]` son los ids de la historia k, en orden.
+   * Las historias que no cambian conservan su diseño; las demás estrenan uno.
+   */
+  applyOrganization(groups: string[][]) {
+    this.pause();
+    this.syncCurrent();
+    const old = this.stories();
+    const base = { style: this.style(), story: this.story() };
+    const jsons: string[] = [];
+    groups
+      .filter((g) => g.length)
+      .forEach((g, k) => {
+        const items = g.map((id) => this.registry.get(id)).filter((x): x is MediaItem => !!x);
+        const prev = old[k];
+        const prevIds = prev ? (JSON.parse(prev).media as { id: string }[]).map((m) => m.id) : [];
+        const same = prev && prevIds.length === g.length && prevIds.every((id, i) => id === g[i]);
+        jsons.push(same ? prev : this.storyJson(items, base, prev));
+      });
+    if (!jsons.length) return this.clearAll();
+    this.stories.set(jsons);
+    const cur = Math.min(this.current(), jsons.length - 1);
+    this.current.set(cur);
+    this.selectedId.set(null);
+    this.restore(jsons[cur]);
+    this.undoStack.set([]);
+    this.redoStack.set([]);
+    this.committed = this.snapshot();
+    this.seek(0);
+    this.saveSoon();
   }
 
   async replaceMedia(id: string, file: File) {
@@ -370,7 +646,7 @@ export class EditorStore {
   removeMedia(id: string) {
     const m = this.media().find((x) => x.id === id);
     if (!m) return;
-    if (this.media().length === 1) return this.clearAll();
+    if (this.media().length === 1) return this.stories().length > 1 ? this.deleteStory(this.current()) : this.clearAll();
     this.pause();
     if (m.el instanceof HTMLVideoElement) m.el.pause();
     this.media.update((list) => list.filter((x) => x.id !== id));
@@ -388,6 +664,8 @@ export class EditorStore {
     this.registry.forEach(disposeMedia);
     this.registry.clear();
     this.media.set([]);
+    this.stories.set([]);
+    this.current.set(0);
     this.undoStack.set([]);
     this.redoStack.set([]);
     this.committed = null;

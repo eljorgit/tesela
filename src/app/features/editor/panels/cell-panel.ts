@@ -179,6 +179,9 @@ import { FillMode, cleanHolds, playSegments, playbackRate } from '../../../core/
         </button>
       </div>
       <p class="hint">También puedes mantener pulsada la celda y arrastrarla encima de otra.</p>
+      <button class="tool row" (click)="store.openOrganizer(m.id)">
+        <i class="bi bi-grid-3x3-gap"></i><span>Pasar a otra historia…</span>
+      </button>
 
       <div class="label">Archivo</div>
       <div class="tools two">

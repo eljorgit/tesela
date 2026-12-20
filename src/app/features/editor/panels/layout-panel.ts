@@ -1,5 +1,6 @@
 import { Component, computed, inject } from '@angular/core';
 import { Button } from 'primeng/button';
+import { TemplatesSection } from './templates-section';
 import { EditorStore } from '../../../core/editor-store';
 import { Preset, computeLayout } from '../../../core/layout';
 import { CREATIVE, SHAPES, creativeCells, creativeSupports, maskPoly, polyToSvg } from '../../../core/shapes';
@@ -9,7 +10,7 @@ const TH = 64;
 
 @Component({
   selector: 'app-layout-panel',
-  imports: [Button],
+  imports: [Button, TemplatesSection],
   template: `
     <div class="presets">
       @for (p of thumbs(); track p.preset.id) {
@@ -93,6 +94,8 @@ const TH = 64;
       />
     </div>
     }
+    <app-templates-section />
+
     <p class="hint">
       Arrastra las barras blancas para cambiar el tamaño. Pellizca una foto para ampliarla o girarla. Mantén pulsada una celda y arrástrala encima de otra para
       intercambiarlas; tócala para ver sus opciones.
