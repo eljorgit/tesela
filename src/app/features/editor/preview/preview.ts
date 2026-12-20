@@ -113,8 +113,18 @@ export class Preview implements AfterViewInit, OnDestroy {
     document.documentElement.requestFullscreen?.().catch(() => undefined);
     this.store.seek(0);
     this.store.play();
+    let last = '';
     const loop = () => {
-      this.draw();
+      // Solo se repinta cuando hay un fotograma nuevo de algún vídeo (o cambia el tiempo).
+      const sig =
+        this.store
+          .videos()
+          .map((m) => (m.el as HTMLVideoElement).currentTime.toFixed(3))
+          .join('|') + '@' + this.store.now().toFixed(2);
+      if (sig !== last) {
+        last = sig;
+        this.draw();
+      }
       this.raf = requestAnimationFrame(loop);
     };
     this.raf = requestAnimationFrame(loop);
@@ -143,7 +153,7 @@ export class Preview implements AfterViewInit, OnDestroy {
     this.w.set(Math.floor(w));
     this.h.set(Math.floor(h));
     const cv = this.cv().nativeElement;
-    const dpr = Math.min(window.devicePixelRatio || 1, 3);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const pw = Math.min(BASE_W, Math.round(w * dpr));
     cv.width = pw;
     cv.height = Math.round((pw * BASE_H) / BASE_W);
@@ -155,6 +165,6 @@ export class Preview implements AfterViewInit, OnDestroy {
     if (!ctx) return;
     const drawables = new Map<string, Drawable | null>();
     for (const m of this.store.media()) drawables.set(m.id, previewDrawable(m.id, m.el));
-    renderScene(ctx, cv.width, cv.height, this.store.scene(), drawables, false, this.store.time());
+    renderScene(ctx, cv.width, cv.height, this.store.scene(), drawables, false, this.store.now());
   }
 }

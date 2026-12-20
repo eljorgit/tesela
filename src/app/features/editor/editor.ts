@@ -1,6 +1,7 @@
 import { Component, HostListener, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Button } from 'primeng/button';
+import { Dialog } from 'primeng/dialog';
 import { Slider } from 'primeng/slider';
 import { EditorStore, PanelTab } from '../../core/editor-store';
 import { fmtTime } from '../../core/format';
@@ -16,7 +17,7 @@ import { Stage } from './stage/stage';
 
 @Component({
   selector: 'app-editor',
-  imports: [FormsModule, Button, Slider, Stage, LayoutPanel, StylePanel, AudioPanel, CellPanel, ExportDialog, Preview, ReceiveDialog],
+  imports: [FormsModule, Button, Dialog, Slider, Stage, LayoutPanel, StylePanel, AudioPanel, CellPanel, ExportDialog, Preview, ReceiveDialog],
   templateUrl: './editor.html',
   styleUrl: './editor.scss',
 })
@@ -24,6 +25,7 @@ export class Editor {
   readonly store = inject(EditorStore);
   readonly exportOpen = signal(false);
   readonly receiveOpen = signal(false);
+  readonly confirmBack = signal(false);
   readonly fmt = fmtTime;
   readonly max = MAX_MEDIA;
 
@@ -69,6 +71,7 @@ export class Editor {
   }
 
   back() {
+    this.confirmBack.set(false);
     this.store.clearAll();
   }
 }

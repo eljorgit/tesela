@@ -53,8 +53,6 @@ export class EditorStore {
   // Reproducción
   readonly playing = signal(false);
   readonly time = signal(0);
-  private playStartPerf = 0;
-  private playStartTime = 0;
 
   readonly videos = computed(() => this.media().filter((m) => m.kind === 'video'));
   readonly hasVideo = computed(() => this.videos().length > 0);
@@ -261,7 +259,7 @@ export class EditorStore {
     this.version.update((v) => v + 1);
     this.committed = json;
     this.restoring = false;
-    this.seek(Math.min(this.time(), this.duration()));
+    this.seek(Math.min(this.clock, this.duration()));
   }
 
   notify(msg: string) {
@@ -349,7 +347,7 @@ export class EditorStore {
     clearSession().catch(() => undefined);
     this.selectedId.set(null);
     this.tab.set('layouts');
-    this.time.set(0);
+    this.setClock(0);
   }
 
   /** Intercambia los huecos de dos medios (arrastrar y soltar). */
@@ -432,7 +430,7 @@ export class EditorStore {
   setStory(patch: Partial<StorySettings>) {
     this.story.update((s) => ({ ...s, ...patch }));
     this.scheduleCommit();
-    if (this.time() > this.duration()) this.seek(0);
+    if (this.clock > this.duration()) this.seek(0);
   }
 
   // -------------------------------------------------------------------------
@@ -448,7 +446,7 @@ export class EditorStore {
 
   /** Encuadre visible ahora mismo (interpolado si hay puntos). */
   currentTransform(m: MediaItem): CellTransform {
-    return { ...transformAt(m, this.time()) };
+    return { ...transformAt(m, this.clock) };
   }
 
   /**
@@ -459,7 +457,7 @@ export class EditorStore {
     if (!m.keyframes.length) {
       m.transform = { ...t };
     } else {
-      const now = this.time();
+      const now = this.clock;
       const k = m.keyframes.find((x) => Math.abs(x.t - now) < KF_SNAP);
       if (k) k.transform = { ...t };
       else m.keyframes = [...m.keyframes, { t: now, transform: { ...t } }].sort((a, b) => a.t - b.t);
@@ -468,7 +466,7 @@ export class EditorStore {
   }
 
   keyframeAtNow(m: MediaItem) {
-    const now = this.time();
+    const now = this.clock;
     return m.keyframes.find((x) => Math.abs(x.t - now) < KF_SNAP) ?? null;
   }
 
@@ -477,7 +475,7 @@ export class EditorStore {
     if (!m) return;
     this.pause();
     const t = this.currentTransform(m);
-    if (!m.keyframes.length) m.keyframes = [{ t: this.time(), transform: t }];
+    if (!m.keyframes.length) m.keyframes = [{ t: this.clock, transform: t }];
     else this.applyTransform(m, t);
     this.touch();
   }
@@ -511,7 +509,7 @@ export class EditorStore {
     const m = this.find(id);
     if (!m || !m.keyframes.length) return;
     this.pause();
-    const now = this.time();
+    const now = this.clock;
     const list = dir > 0 ? m.keyframes.filter((k) => k.t > now + KF_SNAP) : m.keyframes.filter((k) => k.t < now - KF_SNAP).reverse();
     if (list[0]) this.seek(list[0].t);
   }
@@ -614,11 +612,29 @@ export class EditorStore {
   // Reproducción (vista previa)
   // -------------------------------------------------------------------------
 
+  /**
+   * Reloj de la vista previa. `clock` es el tiempo exacto (lo usan el lienzo y los vídeos);
+   * la señal `time` se actualiza unas 10 veces por segundo, lo justo para la interfaz, así
+   * Angular no tiene que redibujar los paneles en cada fotograma.
+   */
+  private clock = 0;
+  private lastTick = 0;
+  private lastUi = 0;
+
+  /** Tiempo exacto de la historia en este momento. */
+  now() {
+    return this.clock;
+  }
+
+  private setClock(t: number, ui = true) {
+    this.clock = t;
+    if (ui) this.time.set(t);
+  }
+
   play() {
     if (!this.hasVideo()) return;
-    if (this.time() >= this.duration() - 0.05) this.time.set(0);
-    this.playStartPerf = performance.now();
-    this.playStartTime = this.time();
+    if (this.clock >= this.duration() - 0.05) this.setClock(0);
+    this.lastTick = performance.now();
     this.playing.set(true);
     this.syncVideos(true);
   }
@@ -626,6 +642,7 @@ export class EditorStore {
   pause() {
     this.playing.set(false);
     for (const v of this.videos()) (v.el as HTMLVideoElement).pause();
+    this.time.set(this.clock);
   }
 
   toggle() {
@@ -633,9 +650,8 @@ export class EditorStore {
   }
 
   seek(t: number) {
-    this.time.set(Math.max(0, Math.min(t, this.duration())));
-    this.playStartPerf = performance.now();
-    this.playStartTime = this.time();
+    this.setClock(Math.max(0, Math.min(t, this.duration())));
+    this.lastTick = performance.now();
     this.syncVideos(true);
   }
 
@@ -646,19 +662,39 @@ export class EditorStore {
     if (m && m.el instanceof HTMLVideoElement) m.el.currentTime = sourceTime;
   }
 
+  /** ¿Algún vídeo que debería estar sonando aún no tiene datos? Entonces el reloj espera. */
+  private waitingForVideo(t: number) {
+    const loop = this.story().loopVideos;
+    return this.videos().some((m) => {
+      const el = m.el as HTMLVideoElement;
+      const len = m.trimEnd - m.trimStart;
+      if (!loop && t >= len) return false;
+      return el.seeking || el.readyState < 3;
+    });
+  }
+
   /** Llamado en cada fotograma de animación. */
   tick(now: number) {
-    if (this.playing()) {
-      const d = this.duration();
-      let t = this.playStartTime + (now - this.playStartPerf) / 1000;
-      if (t >= d) {
-        t = 0;
-        this.playStartPerf = now;
-        this.playStartTime = 0;
-      }
-      this.time.set(t);
-      this.syncVideos(false);
+    if (!this.playing()) {
+      this.lastTick = now;
+      return;
     }
+    const dt = Math.min(0.1, Math.max(0, (now - this.lastTick) / 1000));
+    this.lastTick = now;
+    let t = this.clock;
+    // Si un vídeo se queda sin datos (está cargando o buscando), la historia espera en vez
+    // de adelantarse: así no hay tirones ni saltos para alcanzarla.
+    if (!this.waitingForVideo(t)) t += dt;
+    const d = this.duration();
+    let wrapped = false;
+    if (t >= d) {
+      t = 0;
+      wrapped = true;
+    }
+    const ui = wrapped || now - this.lastUi > 100;
+    if (ui) this.lastUi = now;
+    this.setClock(t, ui);
+    this.syncVideos(wrapped);
   }
 
   inRange(m: MediaItem, t: number) {
@@ -666,7 +702,7 @@ export class EditorStore {
   }
 
   private syncVideos(force: boolean) {
-    const t = this.time();
+    const t = this.clock;
     const loop = this.story().loopVideos;
     const playing = this.playing();
     for (const m of this.videos()) {
@@ -674,26 +710,28 @@ export class EditorStore {
       const len = Math.max(0.05, m.trimEnd - m.trimStart);
       const ended = !loop && t >= len;
       const target = m.trimStart + (loop ? t % len : Math.min(t, len - 0.04));
-      // Diferencia con signo; si es grande (salto, bucle o recorte) se busca el punto,
-      // si es pequeña se corrige acelerando/frenando un poco: así no hay saltos ni parpadeos.
       const diff = target - el.currentTime;
       const shouldPlay = playing && !ended;
-      if (force || (Math.abs(diff) > 0.75 && !el.seeking)) {
+      if (force || (Math.abs(diff) > 0.5 && !el.seeking)) {
+        // Salto real (inicio, bucle, recorte o mucho desfase): se busca el punto.
         el.currentTime = target;
-        el.playbackRate = 1;
+        if (el.playbackRate !== 1) el.playbackRate = 1;
       } else if (shouldPlay && !el.seeking) {
-        const rate = Math.abs(diff) < 0.03 ? 1 : Math.max(0.85, Math.min(1.15, 1 + diff * 0.6));
-        if (Math.abs(el.playbackRate - rate) > 0.01) el.playbackRate = rate;
+        // Desfase pequeño: se corrige con suavidad (±5 %) sin que se note.
+        const rate = Math.abs(diff) < 0.08 ? 1 : diff > 0 ? 1.05 : 0.95;
+        if (el.playbackRate !== rate) el.playbackRate = rate;
       }
       const audible = playing && m.hasAudio && m.volume > 0 && this.inRange(m, t);
-      el.muted = !audible;
-      try {
-        el.volume = m.volume;
-      } catch {
-        /* iOS: volumen de solo lectura */
+      if (el.muted === audible) el.muted = !audible;
+      if (Math.abs(el.volume - m.volume) > 0.001) {
+        try {
+          el.volume = m.volume;
+        } catch {
+          /* iOS: volumen de solo lectura */
+        }
       }
-      if (playing && !ended && el.paused) el.play().catch(() => undefined);
-      if ((!playing || ended) && !el.paused) el.pause();
+      if (shouldPlay && el.paused) el.play().catch(() => undefined);
+      if (!shouldPlay && !el.paused) el.pause();
     }
   }
 

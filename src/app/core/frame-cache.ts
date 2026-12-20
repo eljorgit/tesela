@@ -11,7 +11,7 @@ export function previewDrawable(id: string, el: HTMLImageElement | HTMLVideoElem
   if (!(el instanceof HTMLVideoElement)) return live;
   let c = cache.get(id);
   if (live && !el.seeking) {
-    const s = Math.min(1, 640 / Math.max(live.w, live.h));
+    const s = Math.min(1, 360 / Math.max(live.w, live.h));
     const w = Math.max(1, Math.round(live.w * s));
     const h = Math.max(1, Math.round(live.h * s));
     if (!c) {

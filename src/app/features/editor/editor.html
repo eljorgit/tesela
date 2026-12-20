@@ -1,6 +1,9 @@
 <header class="topbar">
-  <p-button icon="bi bi-chevron-left" [text]="true" [rounded]="true" severity="secondary" (onClick)="back()" ariaLabel="Empezar de nuevo" />
-  <div class="brand">tesela</div>
+  <p-button icon="bi bi-chevron-left" [text]="true" [rounded]="true" severity="secondary" (onClick)="confirmBack.set(true)" ariaLabel="Empezar de nuevo" />
+  <div class="brand">
+    <span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+    tesela
+  </div>
   <div class="spacer"></div>
   <p-button
     icon="bi bi-arrow-counterclockwise"
@@ -106,6 +109,22 @@
 
 <app-export-dialog [(visible)]="exportOpen" />
 <app-receive-dialog [(visible)]="receiveOpen" />
+
+<p-dialog
+  header="¿Empezar una historia nueva?"
+  [(visible)]="confirmBack"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [dismissableMask]="true"
+  [style]="{ width: 'min(380px, 92vw)' }"
+>
+  <p class="confirm-text">Se quitarán todas las fotos y vídeos de esta historia y se perderán los cambios. No se puede deshacer.</p>
+  <ng-template #footer>
+    <p-button label="Cancelar" severity="secondary" [text]="true" (onClick)="confirmBack.set(false)" />
+    <p-button label="Empezar de nuevo" icon="bi bi-trash3" severity="danger" (onClick)="back()" />
+  </ng-template>
+</p-dialog>
 
 @if (store.previewing()) {
   <app-preview />

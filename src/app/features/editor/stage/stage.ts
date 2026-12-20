@@ -125,7 +125,8 @@ export class Stage implements AfterViewInit, OnDestroy {
     this.fit();
     const loop = (now: number) => {
       this.store.tick(now);
-      if (this.dirty || this.store.playing()) this.draw();
+      // Con la vista previa a pantalla completa abierta, el lienzo de edición no se pinta.
+      if (!this.store.previewing() && (this.dirty || this.framesChanged())) this.draw();
       this.raf = requestAnimationFrame(loop);
     };
     this.raf = requestAnimationFrame(loop);
@@ -147,11 +148,25 @@ export class Stage implements AfterViewInit, OnDestroy {
     this.w.set(Math.floor(w));
     this.h.set(Math.floor(h));
     const cv = this.canvasRef().nativeElement;
-    const dpr = Math.min(window.devicePixelRatio || 1, 3);
+    // Vista previa: hasta 2x de densidad (más no se aprecia y cuesta mucho en el móvil).
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const pw = Math.min(BASE_W, Math.round(Math.floor(w) * dpr));
     cv.width = pw;
     cv.height = Math.round((pw * BASE_H) / BASE_W);
     this.dirty = true;
+  }
+
+  /** Solo se repinta si algún vídeo tiene un fotograma nuevo (no a cada refresco de pantalla). */
+  private lastFrames = '';
+  private framesChanged() {
+    if (!this.store.playing()) return false;
+    const sig = this.store
+      .videos()
+      .map((m) => (m.el as HTMLVideoElement).currentTime.toFixed(3))
+      .join('|') + '@' + this.store.now().toFixed(2);
+    if (sig === this.lastFrames) return false;
+    this.lastFrames = sig;
+    return true;
   }
 
   private draw() {
@@ -161,7 +176,7 @@ export class Stage implements AfterViewInit, OnDestroy {
     if (!ctx) return;
     const drawables = new Map<string, Drawable | null>();
     for (const m of this.store.media()) drawables.set(m.id, previewDrawable(m.id, m.el));
-    renderScene(ctx, cv.width, cv.height, this.store.scene(), drawables, true, this.store.time());
+    renderScene(ctx, cv.width, cv.height, this.store.scene(), drawables, true, this.store.now());
   }
 
   // -------------------------------------------------------------------------
