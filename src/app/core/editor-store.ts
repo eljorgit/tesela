@@ -11,7 +11,9 @@ import {
   StorySettings,
   StyleSettings,
 } from './models';
-import { Scene, containScale, layoutAtBase, transformAt } from './render';
+import { Scene, containScale, sceneGeometry, transformAt } from './render';
+import { askPersistentStorage, clearSession, loadSession, putFile, saveState } from './persistence';
+import { CellShape, CreativeKind, CreativeLayout, creativeSupports } from './shapes';
 
 /** Distancia (s) para considerar que el tiempo actual está sobre un punto. */
 const KF_SNAP = 0.12;
@@ -27,6 +29,7 @@ export class EditorStore {
   readonly media = signal<MediaItem[]>([]);
   readonly layout = signal<LayoutNode>({ kind: 'leaf', slot: 0 });
   readonly presetId = signal<string>('L');
+  readonly creative = signal<CreativeLayout | null>(null);
   readonly style = signal<StyleSettings>({
     background: 'white',
     color: '#111111',
@@ -34,6 +37,7 @@ export class EditorStore {
     gap: 12,
     padding: 0,
     radius: 0,
+    shape: 'rect',
   });
   readonly story = signal<StorySettings>({ durationMode: 'auto', manualDuration: 15, loopVideos: true });
   readonly selectedId = signal<string | null>(null);
@@ -82,6 +86,7 @@ export class EditorStore {
     this.version();
     return {
       layout: this.layout(),
+      creative: this.creative(),
       items: this.media().map((m) => ({ id: m.id, transform: m.transform, keyframes: m.keyframes, ease: m.ease })),
       style: this.style(),
     };
@@ -112,6 +117,7 @@ export class EditorStore {
     return JSON.stringify({
       layout: this.layout(),
       presetId: this.presetId(),
+      creative: this.creative(),
       style: this.style(),
       story: this.story(),
       media: this.media().map((m) => ({
@@ -132,6 +138,7 @@ export class EditorStore {
     if (this.committed === null) {
       // Primer estado tras cargar: es la base, no un paso.
       this.committed = this.snapshot();
+      this.saveSoon();
       return;
     }
     this.pendingCommit.set(true);
@@ -149,6 +156,59 @@ export class EditorStore {
       this.redoStack.set([]);
     }
     this.committed = now;
+    this.saveSoon();
+  }
+
+  // -------------------------------------------------------------------------
+  // Guardado automático en el navegador
+  // -------------------------------------------------------------------------
+
+  private saveTimer: ReturnType<typeof setTimeout> | null = null;
+  private saveWarned = false;
+
+  private persistFile(m: MediaItem) {
+    askPersistentStorage();
+    putFile(m.id, m.file).catch(() => this.warnSave());
+  }
+
+  private warnSave() {
+    if (this.saveWarned) return;
+    this.saveWarned = true;
+    this.notify('No se ha podido guardar en el navegador (¿falta espacio?). Al recargar podrías perder los cambios.');
+  }
+
+  private saveSoon() {
+    if (this.saveTimer) clearTimeout(this.saveTimer);
+    this.saveTimer = setTimeout(() => {
+      if (!this.media().length) return;
+      saveState(this.snapshot(), this.media().map((m) => m.id)).catch(() => this.warnSave());
+    }, 600);
+  }
+
+  /** Al abrir la página: recupera la última historia guardada. */
+  async restoreSession() {
+    this.loading.set(true);
+    try {
+      const saved = await loadSession();
+      if (!saved || this.media().length) return;
+      const ids: string[] = JSON.parse(saved.json).media.map((m: { id: string }) => m.id);
+      for (const id of ids) {
+        const f = saved.files.find((x) => x.id === id);
+        if (!f) continue;
+        try {
+          this.registry.set(id, await loadMedia(f.file, id));
+        } catch {
+          /* archivo dañado: se omite */
+        }
+      }
+      if (!this.registry.size) return;
+      this.restore(saved.json);
+      this.notify('Se ha recuperado tu última historia.');
+    } catch {
+      /* sin IndexedDB (modo privado, etc.) */
+    } finally {
+      this.loading.set(false);
+    }
   }
 
   undo() {
@@ -191,6 +251,7 @@ export class EditorStore {
     this.media.set(items);
     this.layout.set(s.layout);
     this.presetId.set(s.presetId);
+    this.creative.set(s.creative ?? null);
     this.style.set(s.style);
     this.story.set(s.story);
     if (!items.some((m) => m.id === this.selectedId())) {
@@ -223,6 +284,7 @@ export class EditorStore {
       try {
         const item = await loadMedia(f);
         this.registry.set(item.id, item);
+        this.persistFile(item);
         added.push(item);
       } catch (e) {
         this.notify((e as Error).message);
@@ -233,7 +295,7 @@ export class EditorStore {
     this.pause();
     this.media.update((m) => [...m, ...added]);
     this.ensureDefaultAudio();
-    this.applyPreset(this.presets()[0]);
+    this.relayout();
   }
 
   async replaceMedia(id: string, file: File) {
@@ -243,6 +305,7 @@ export class EditorStore {
     try {
       const fresh = await loadMedia(file);
       this.registry.set(fresh.id, fresh);
+      this.persistFile(fresh);
       this.pause();
       const old = this.media()[idx];
       if (old.el instanceof HTMLVideoElement) old.el.pause();
@@ -271,7 +334,7 @@ export class EditorStore {
     }
     if (this.style().blurSourceId === id) this.style.update((s) => ({ ...s, blurSourceId: null }));
     this.ensureDefaultAudio();
-    if (this.media().length) this.applyPreset(this.presets()[0]);
+    if (this.media().length) this.relayout();
   }
 
   clearAll() {
@@ -282,6 +345,8 @@ export class EditorStore {
     this.undoStack.set([]);
     this.redoStack.set([]);
     this.committed = null;
+    if (this.saveTimer) clearTimeout(this.saveTimer);
+    clearSession().catch(() => undefined);
     this.selectedId.set(null);
     this.tab.set('layouts');
     this.time.set(0);
@@ -313,8 +378,29 @@ export class EditorStore {
   // Diseño
   // -------------------------------------------------------------------------
 
+  /** Tras cambiar el número de archivos: mantiene el diseño creativo si sirve; si no, el primer preset. */
+  private relayout() {
+    const c = this.creative();
+    if (c && creativeSupports(c.kind, this.media().length)) return this.touch();
+    this.applyPreset(this.presets()[0]);
+  }
+
+  applyCreative(kind: CreativeKind) {
+    const c = this.creative();
+    // Pulsar otra vez el mismo genera una variación.
+    this.creative.set({ kind, seed: c?.kind === kind ? c.seed + 1 : 1 });
+    this.presetId.set('');
+    this.touch();
+  }
+
+  setShape(shape: CellShape) {
+    this.style.update((s) => ({ ...s, shape }));
+    this.touch();
+  }
+
   applyPreset(p: Preset | undefined) {
     if (!p) return;
+    this.creative.set(null);
     this.layout.set(cloneLayout(p.node));
     this.presetId.set(p.id);
     this.touch();
@@ -449,7 +535,7 @@ export class EditorStore {
     const m = this.find(id);
     if (!m) return;
     const slot = this.media().indexOf(m);
-    const cell = layoutAtBase(this.layout(), this.style()).cells.find((c) => c.slot === slot);
+    const cell = sceneGeometry(this.scene()).find((c) => c.slot === slot);
     if (!cell) return;
     const t = this.currentTransform(m);
     this.applyTransform(m, { ...t, scale: containScale(cell, m, t.rotation), x: 0, y: 0 });
