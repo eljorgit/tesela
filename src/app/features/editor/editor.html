@@ -54,7 +54,7 @@
   />
   <p-button
     label="Exportar"
-    [icon]="store.hasVideo() ? 'bi bi-film' : 'bi bi-image'"
+    [icon]="store.isVideo() ? 'bi bi-film' : 'bi bi-image'"
     size="small"
     styleClass="export-btn"
     (onClick)="exportOpen.set(true)"
@@ -72,7 +72,7 @@
   </section>
 
   <aside class="side">
-    @if (store.hasVideo()) {
+    @if (store.isVideo()) {
       <div class="transport">
         <p-button
           [icon]="store.playing() ? 'bi bi-pause-fill' : 'bi bi-play-fill'"
