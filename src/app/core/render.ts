@@ -84,6 +84,11 @@ export interface Scene {
     /** Marco con hueco: la foto o el vídeo (mediaId) va dentro de esta forma, debajo del dibujo. */
     mediaId?: string;
     holder?: { path: string; vw: number; vh: number; x: number; y: number; w: number; h: number };
+    inner?: { x: number; y: number; z: number } | null;
+    /** Huecos 2.º en adelante, con su foto. */
+    more?: { path: string; x: number; y: number; w: number; h: number; mediaId?: string; inner?: { x: number; y: number; z: number } | null }[];
+    /** Marco aún sin foto: en el editor se ve «+ foto» (no se exporta). */
+    empty?: boolean;
   }[];
 }
 
@@ -745,16 +750,31 @@ export function renderScene(
     ctx.save();
     ctx.translate(s.x * W, s.y * H);
     ctx.rotate(s.rotation);
-    const hm = s.holder && s.mediaId ? drawables.get(s.mediaId) : null;
-    if (s.holder && hm) {
-      const hk = w / s.holder.vw;
-      const ho = s.holder;
+    const slots = s.holder ? [{ ...s.holder, mediaId: s.mediaId, inner: s.inner }, ...(s.more ?? [])] : [];
+    for (const ho of slots) {
+      const hm = ho.mediaId ? drawables.get(ho.mediaId) : null;
+      if (!hm && !(s.empty && placeholder)) continue;
+      const hk = w / s.holder!.vw;
       ctx.save();
       ctx.translate(-w / 2, -h / 2);
       ctx.scale(hk, hk);
       ctx.clip(holePath2D(ho.path));
-      const sc = Math.max(ho.w / hm.w, ho.h / hm.h);
-      hm.draw(ctx, ho.x + (ho.w - hm.w * sc) / 2, ho.y + (ho.h - hm.h * sc) / 2, hm.w * sc, hm.h * sc);
+      if (hm) {
+        // Cubre el hueco; con zoom y desplazamiento elegidos (x, y de -1 a 1 = de borde a borde).
+        const inn = ho.inner ?? { x: 0, y: 0, z: 1 };
+        const sc = Math.max(ho.w / hm.w, ho.h / hm.h) * Math.max(1, inn.z);
+        const dw = hm.w * sc;
+        const dh = hm.h * sc;
+        hm.draw(ctx, ho.x + (ho.w - dw) / 2 + (inn.x * (dw - ho.w)) / 2, ho.y + (ho.h - dh) / 2 + (inn.y * (dh - ho.h)) / 2, dw, dh);
+      } else {
+        ctx.fillStyle = 'rgba(63,63,70,0.85)';
+        ctx.fillRect(ho.x, ho.y, ho.w, ho.h);
+        ctx.fillStyle = '#d4d4d8';
+        ctx.font = `600 ${Math.min(ho.w, ho.h) * 0.09}px Inter, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('+ foto', ho.x + ho.w / 2, ho.y + ho.h / 2);
+      }
       ctx.restore();
     }
     if (s.shadow) {

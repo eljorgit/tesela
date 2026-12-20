@@ -42,7 +42,7 @@
     (pointerup)="onPointerUp($event)"
     (pointercancel)="onPointerUp($event)"
     (wheel)="onWheel($event)"
-    (contextmenu)="$event.preventDefault()"
+    (contextmenu)="onContext($event)"
   >
     @for (c of cells(); track c.slot) {
       <div
@@ -108,7 +108,11 @@
         (pointercancel)="onTextUp($event)"
         (wheel)="onTextWheel($event, b.s.id, 'sticker')"
         aria-label="Foto encima"
-      ></div>
+      >
+        @if (store.selectedStickerId() === b.s.id) {
+          <span class="rot" title="Girar (o Mayús + rueda)" (pointerdown)="onRotDown($event, b.s.id, 'sticker')"><i class="bi bi-arrow-clockwise"></i></span>
+        }
+      </div>
     }
     <!-- Textos y emojis (se dibujan en el lienzo; esto es solo para tocarlos) -->
     @for (b of textBoxes(); track b.t.id) {
@@ -127,7 +131,11 @@
         (wheel)="onTextWheel($event, b.t.id)"
         [attr.aria-label]="'Texto: ' + b.t.text"
         data-no-tr
-      ></div>
+      >
+        @if (store.selectedTextId() === b.t.id) {
+          <span class="rot" title="Girar (o Mayús + rueda)" (pointerdown)="onRotDown($event, b.t.id, 'text')"><i class="bi bi-arrow-clockwise"></i></span>
+        }
+      </div>
     }
     @for (x of guides().v; track $index) {
       <div class="guide v" [style.left.px]="x"></div>
@@ -184,3 +192,15 @@
 }
 
 <div #videoHost class="video-host" aria-hidden="true"></div>
+@if (menu(); as mn) {
+  <div class="ctx-backdrop" (pointerdown)="menu.set(null)" (contextmenu)="$event.preventDefault(); menu.set(null)"></div>
+  <div class="ctx-menu" role="menu" [style.left.px]="mn.x" [style.top.px]="mn.y">
+    @for (it of mn.items; track it.label) {
+      @if (it.sep) {
+        <hr />
+      } @else {
+        <button role="menuitem" [class.danger]="it.danger" (click)="menu.set(null); it.run?.()"><i [class]="'bi ' + it.icon"></i>{{ it.label }}</button>
+      }
+    }
+  </div>
+}

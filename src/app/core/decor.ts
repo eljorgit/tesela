@@ -122,6 +122,8 @@ export interface DecorOptions {
   color?: string | null;
   color2?: string | null;
   texts?: (string | null)[] | null;
+  /** Sin brillo, reflejo ni sombras. */
+  plain?: boolean;
 }
 
 function applyOptions(svg: string, texts: SvgText[], o: DecorOptions) {
@@ -199,9 +201,20 @@ export function holderCanvas(id: string, o: DecorOptions, empty: boolean): Promi
   const def = HOLDERS.find((h) => h.id === id);
   if (!def) return Promise.reject(new Error('marco'));
   return cached('h|' + id + '|' + empty + '|' + JSON.stringify(o), async () => {
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${def.w} ${def.h}">${def.body}</svg>`;
-    const { art: raw, texts: rawT } = splitTexts(svg);
-    const { art, texts } = applyOptions(raw, rawT, o);
+    if (def.img) {
+      const im = new Image();
+      im.src = new URL(def.img, document.baseURI).href;
+      await im.decode();
+      const c = document.createElement('canvas');
+      c.width = def.w;
+      c.height = def.h;
+      c.getContext('2d')!.drawImage(im, 0, 0, def.w, def.h);
+      return c;
+    }
+    const body = o.plain ? def.body.replace(/<g class="fx">[\s\S]*$/, '') : def.body;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${def.w} ${def.h}">${body}</svg>`;
+    const split = splitTexts(svg);
+    const { art, texts } = applyOptions(split.art, split.texts, o);
     await loadFonts(texts);
     const k = 1400 / Math.max(def.w, def.h);
     const c = document.createElement('canvas');
@@ -242,6 +255,7 @@ export function thumbUrl(svg: string) {
   return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
 }
 export function holderThumb(h: HolderDef) {
+  if (h.img) return h.img;
   return thumbUrl(
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-8 -8 ${h.w + 16} ${h.h + 16}"><path d="${holePath(h.hole)}" fill="#71717a"/>${h.body}</svg>`,
   );

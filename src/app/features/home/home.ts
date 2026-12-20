@@ -1,4 +1,5 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, afterNextRender, computed, inject, signal, viewChild } from '@angular/core';
+import { IS_IOS, canPrompt, installed, iosHelpOpen, promptInstall } from '../../core/install';
 import { Button } from 'primeng/button';
 import { Dialog } from 'primeng/dialog';
 import { EditorStore } from '../../core/editor-store';
@@ -20,16 +21,22 @@ import { APP_BUILD, APP_VERSION } from '../../license.generated';
       (dragleave)="over.set(false)"
       (drop)="onDrop($event)"
     >
+      <!-- Barra fija arriba: instalar, empezar (cuando ya no se ven los botones) e idioma -->
       <header class="top">
-        <span class="brand"><span class="logo"><span></span><span></span><span></span><span></span></span>tesela</span>
-        <nav>
-          @if (store.projects().length) {
-            <button class="ghost" (click)="recentsOpen.set(true)">
-              <i class="bi bi-clock-history"></i><span>Recientes</span><b>{{ store.projects().length }}</b>
-            </button>
-          }
-          <app-lang-switch />
-        </nav>
+        <div class="top-in">
+          <a class="brand" href="#top" (click)="$event.preventDefault(); toTop()"><span class="logo"><span></span><span></span><span></span><span></span></span>tesela</a>
+          <nav>
+            @if (canInstall()) {
+              <button class="ghost" (click)="install()" title="Instalar tesela como app">
+                <i class="bi bi-download"></i><span class="lbl">Instalar</span>
+              </button>
+            }
+            @if (!ctaVisible()) {
+              <button class="start" (click)="toTop()"><i class="bi bi-images"></i><span>Empezar</span></button>
+            }
+            <app-lang-switch />
+          </nav>
+        </div>
       </header>
 
       <section class="hero">
@@ -82,9 +89,19 @@ import { APP_BUILD, APP_VERSION } from '../../license.generated';
             </div>
           }
 
-          <div class="cta">
+          <div class="cta" #cta>
             <p-button label="Elegir fotos y vídeos" icon="bi bi-images" size="large" [loading]="store.loading()" (onClick)="input.click()" />
             <p-button label="Desde otro dispositivo" icon="bi bi-qr-code" severity="secondary" [outlined]="true" size="large" (onClick)="receiveOpen.set(true)" />
+            @if (store.projects().length) {
+              <p-button
+                [label]="'Recientes (' + store.projects().length + ')'"
+                icon="bi bi-clock-history"
+                severity="secondary"
+                [text]="true"
+                size="large"
+                (onClick)="recentsOpen.set(true)"
+              />
+            }
           </div>
           <input #input type="file" accept="image/*,video/*" multiple hidden (change)="onPick(input)" />
           <p class="trust">
@@ -129,7 +146,7 @@ import { APP_BUILD, APP_VERSION } from '../../license.generated';
       min-height: 100dvh;
       display: flex;
       flex-direction: column;
-      padding: 16px 22px 20px;
+      padding: 72px 22px 20px;
       max-width: 1120px;
       margin: 0 auto;
       transition: background 0.15s;
@@ -141,12 +158,57 @@ import { APP_BUILD, APP_VERSION } from '../../license.generated';
       border-radius: 20px;
     }
     .top {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 30;
+      background: rgba(9, 9, 11, 0.82);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(39, 39, 42, 0.7);
+    }
+    .top-in {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 10px 22px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 10px;
+    }
+    .start {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--bg);
+      background: var(--text);
+      border: 0;
+      border-radius: 999px;
+      padding: 7px 14px;
+      cursor: pointer;
+      animation: pop 0.2s ease;
+    }
+    @keyframes pop {
+      from {
+        opacity: 0;
+        transform: scale(0.9);
+      }
+    }
+    @media (max-width: 480px) {
+      .top-in {
+        padding: 8px 14px;
+      }
+      .ghost .lbl {
+        display: none;
+      }
     }
     .brand {
+      color: var(--text);
+      text-decoration: none;
       display: flex;
       align-items: center;
       gap: 10px;
@@ -402,6 +464,31 @@ import { APP_BUILD, APP_VERSION } from '../../license.generated';
   `,
 })
 export class Home {
+  readonly canInstall = computed(() => !installed() && (canPrompt() || IS_IOS));
+  /** ¿Se ven los botones de empezar? Si no, la barra de arriba muestra «Empezar». */
+  readonly ctaVisible = signal(true);
+  private readonly ctaRef = viewChild<ElementRef<HTMLElement>>('cta');
+  private io?: IntersectionObserver;
+
+  constructor() {
+    afterNextRender(() => {
+      const el = this.ctaRef()?.nativeElement;
+      if (!el || typeof IntersectionObserver === 'undefined') return;
+      this.io = new IntersectionObserver(([e]) => this.ctaVisible.set(e.isIntersecting), { rootMargin: '-60px 0px 0px 0px' });
+      this.io.observe(el);
+    });
+    inject(DestroyRef).onDestroy(() => this.io?.disconnect());
+  }
+
+  async install() {
+    if (canPrompt()) await promptInstall();
+    else iosHelpOpen.set(true);
+  }
+
+  toTop() {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
   readonly store = inject(EditorStore);
   readonly over = signal(false);
   readonly receiveOpen = signal(false);

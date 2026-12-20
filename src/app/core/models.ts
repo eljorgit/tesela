@@ -310,7 +310,14 @@ export interface Sticker {
   color?: string | null;
   color2?: string | null;
   texts?: (string | null)[] | null;
+  /** Marco con hueco sin brillo, reflejo ni sombras. */
+  plain?: boolean;
   /** Foto suelta: trozo elegido (fracciones de la foto) y forma. */
   crop?: { x: number; y: number; w: number; h: number } | null;
   shape?: 'rect' | 'rounded' | 'circle' | 'heart' | 'star';
+  /** Marco con hueco: encuadre de la foto de dentro (x, y de -1 a 1; z = zoom) y hueco transparente. */
+  inner?: { x: number; y: number; z: number } | null;
+  clear?: boolean;
+  /** Marcos con varios huecos (tiras de fotomatón): foto y encuadre de los huecos 2.º en adelante. */
+  extra?: { mediaId: string; inner?: { x: number; y: number; z: number } | null }[];
 }

@@ -47,10 +47,26 @@ function splitEmojis(s: string): string[] {
         </div>
       </div>
       @if (s.kind === 'holder') {
+        @if (holderShine(s.decoId)) {
+          <label class="switch-row">
+            <input type="checkbox" [checked]="!s.plain" (change)="store.updateSticker(s.id, { plain: !$any($event.target).checked })" />
+            <span>Brillo y sombras</span>
+          </label>
+        }
         <div class="sub-label">Foto o vídeo de dentro</div>
+        @if (slotCount(s) > 1) {
+          <div class="chips slot-chips">
+            @for (n of slotList(s); track n) {
+              <button class="chip" [class.active]="curSlot(s) === n" (click)="slot.set(n)">Hueco {{ n + 1 }}</button>
+            }
+          </div>
+        }
         <div class="stk-list">
+          <button class="stk-thumb clear" [class.active]="!slotMedia(s) && s.clear" (click)="store.setHolderClear(s.id)" title="Transparente" aria-label="Transparente">
+            <i class="bi bi-transparency"></i>
+          </button>
           @for (m of projectPhotos(); track m.id) {
-            <button class="stk-thumb" [class.active]="s.mediaId === m.id" (click)="store.setHolderMedia(s.id, m.id)" aria-label="Usar esta foto">
+            <button class="stk-thumb" [class.active]="slotMedia(s) === m.id" (click)="store.setHolderMedia(s.id, m.id, curSlot(s))" aria-label="Usar esta foto">
               <img [src]="m.thumb" alt="" style="object-fit: cover" />
               @if (m.kind === 'video') {
                 <i class="bi bi-camera-video-fill stk-vid"></i>
@@ -59,6 +75,28 @@ function splitEmojis(s: string): string[] {
           }
           <button class="stk-thumb add" (click)="holderTarget = s.id; holderInput.click()" aria-label="Otra foto"><i class="bi bi-plus-lg"></i></button>
         </div>
+        @if (!slotMedia(s)) {
+          <p class="hint">{{ s.clear ? 'El hueco es transparente: se ve lo que hay debajo.' : 'Toca una de tus fotos, o «+» para poner otra.' }}</p>
+        } @else {
+          <div class="slider-row">
+            <span>Zoom</span>
+            <app-slider [min]="100" [max]="400" [step]="5" [ngModel]="Math.round((slotInner(s)?.z ?? 1) * 100)" (ngModelChange)="setInner(s, { z: $event / 100 })" />
+            <b>{{ Math.round((slotInner(s)?.z ?? 1) * 100) }}%</b>
+          </div>
+          <div class="slider-row">
+            <span>Horizontal</span>
+            <app-slider [min]="-100" [max]="100" [step]="1" [ngModel]="Math.round((slotInner(s)?.x ?? 0) * 100)" (ngModelChange)="setInner(s, { x: $event / 100 })" />
+            <b>{{ Math.round((slotInner(s)?.x ?? 0) * 100) }}</b>
+          </div>
+          <div class="slider-row">
+            <span>Vertical</span>
+            <app-slider [min]="-100" [max]="100" [step]="1" [ngModel]="Math.round((slotInner(s)?.y ?? 0) * 100)" (ngModelChange)="setInner(s, { y: $event / 100 })" />
+            <b>{{ Math.round((slotInner(s)?.y ?? 0) * 100) }}</b>
+            <button class="reset" [disabled]="!slotInner(s)" (click)="resetInner(s)" aria-label="Restablecer">
+              <i class="bi bi-arrow-counterclockwise"></i>
+            </button>
+          </div>
+        }
       }
       @if (s.kind === 'deco' || s.kind === 'holder') {
         @if (decoInfo(s); as info) {
@@ -102,11 +140,17 @@ function splitEmojis(s: string): string[] {
         <span>Tamaño</span>
         <app-slider [min]="60" [max]="2400" [step]="10" [ngModel]="s.w" (ngModelChange)="store.updateSticker(s.id, { w: $event })" />
         <b>{{ Math.round((s.w / 1080) * 100) }}%</b>
+        <button class="reset" [disabled]="s.w === defaultW(s)" (click)="store.updateSticker(s.id, { w: defaultW(s) })" aria-label="Restablecer">
+          <i class="bi bi-arrow-counterclockwise"></i>
+        </button>
       </div>
       <div class="slider-row">
         <span>Giro</span>
         <app-slider [min]="-180" [max]="180" [step]="1" [ngModel]="stkDeg()" (ngModelChange)="store.updateSticker(s.id, { rotation: ($event * Math.PI) / 180 })" />
         <b>{{ stkDeg() }}°</b>
+        <button class="reset" [disabled]="stkDeg() === 0" (click)="store.updateSticker(s.id, { rotation: 0 })" aria-label="Restablecer">
+          <i class="bi bi-arrow-counterclockwise"></i>
+        </button>
       </div>
       <div class="chips">
         @if (s.kind !== 'deco') {
@@ -398,11 +442,65 @@ export class TextPanel {
   /** 'layer': solo los ajustes de lo elegido encima (en la pestaña Selección). */
   readonly mode = input<'all' | 'layer'>('all');
   readonly cropOpen = signal(false);
+  /** Lo que pide el menú contextual (clic derecho): abrir recortar o quitar fondo. */
+  private readonly onRequest = effect(() => {
+    const r = this.store.openRequest();
+    if (!r || this.mode() !== 'layer') return;
+    const s = untracked(() => this.store.selectedSticker());
+    if (!s || s.id !== r.id) return;
+    untracked(() => {
+      if (r.what === 'crop') this.cropOpen.set(true);
+      else this.openCut(s.mediaId);
+      this.store.openRequest.set(null);
+    });
+  });
+  /** Hueco elegido en marcos con varios huecos. */
+  readonly slot = signal(0);
+  slotCount(s: Sticker) {
+    return 1 + (holderDef(s.decoId!)?.holes?.length ?? 0);
+  }
+  slotList(s: Sticker) {
+    return Array.from({ length: this.slotCount(s) }, (_, i) => i);
+  }
+  curSlot(s: Sticker) {
+    return Math.min(this.slot(), this.slotCount(s) - 1);
+  }
+  slotMedia(s: Sticker) {
+    const i = this.curSlot(s);
+    return i ? (s.extra?.[i - 1]?.mediaId ?? '') : s.mediaId;
+  }
+  slotInner(s: Sticker) {
+    const i = this.curSlot(s);
+    return i ? s.extra?.[i - 1]?.inner : s.inner;
+  }
+  resetInner(s: Sticker) {
+    const i = this.curSlot(s);
+    if (i) this.store.setSlot(s.id, i, { inner: null });
+    else this.store.updateSticker(s.id, { inner: null });
+  }
+  setInner(s: Sticker, p: Partial<{ x: number; y: number; z: number }>) {
+    const i = this.curSlot(s);
+    const inner = { x: 0, y: 0, z: 1, ...(this.slotInner(s) ?? {}), ...p };
+    if (i) return this.store.setSlot(s.id, i, { inner });
+    this.store.updateSticker(s.id, { inner });
+  }
+  /** Tamaño con el que se pone cada cosa encima. */
+  defaultW(s: Sticker) {
+    return s.kind === 'deco' ? 300 : s.kind === 'holder' ? 620 : Math.round(Math.min(720, 600 * Math.min(1.4, this.aspectOf(s))));
+  }
+  private aspectOf(s: Sticker) {
+    const m = this.store.mediaById(s.mediaId);
+    return m ? m.width / m.height : 1;
+  }
   readonly shapes = LAYER_SHAPES;
   readonly stickerGroups = [...new Set(STICKERS.map((s) => s.group))];
   readonly decoGroup = signal(this.stickerGroups[0]);
   private readonly stickerItems = STICKERS.map((s) => ({ ...s, thumb: thumbUrl(s.svg) }));
   readonly groupStickers = computed(() => this.stickerItems.filter((s) => s.group === this.decoGroup()));
+  holderShine(id?: string) {
+    return !!(id && holderDef(id)?.shine);
+  }
+
   readonly holders = HOLDERS.map((h) => ({ id: h.id, label: h.label, thumb: holderThumb(h) }));
   readonly hasPhotos = computed(() => this.store.stickers().some((s) => !s.kind || s.kind === 'photo'));
   readonly projectPhotos = computed(() => {
@@ -445,7 +543,8 @@ export class TextPanel {
     const input = e.target as HTMLInputElement;
     const f = input.files?.[0];
     const target = this.holderTarget || this.store.selectedStickerId();
-    if (f && target) this.store.setHolderFile(target, f);
+    const st = this.store.stickers().find((x) => x.id === target);
+    if (f && target) this.store.setHolderFile(target, f, st ? this.curSlot(st) : 0);
     input.value = '';
   }
 

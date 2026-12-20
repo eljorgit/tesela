@@ -1,7 +1,7 @@
 import { Component, computed, signal } from '@angular/core';
 import { Button } from 'primeng/button';
 import { Dialog } from 'primeng/dialog';
-import { IS_IOS, canPrompt, dismissInstall, dismissedRecently, installed, promptInstall } from '../core/install';
+import { IS_IOS, canPrompt, dismissInstall, dismissedRecently, installed, iosHelpOpen, promptInstall } from '../core/install';
 
 /** Aviso para instalar tesela como app (abajo, en la portada). */
 @Component({
@@ -99,7 +99,7 @@ import { IS_IOS, canPrompt, dismissInstall, dismissedRecently, installed, prompt
 })
 export class InstallBanner {
   private readonly closed = signal(dismissedRecently());
-  readonly iosHelp = signal(false);
+  readonly iosHelp = iosHelpOpen;
   /** Sale si el navegador permite instalar, o en iPhone/iPad (donde hay que hacerlo a mano). */
   readonly show = computed(() => !installed() && !this.closed() && (canPrompt() || IS_IOS));
 
