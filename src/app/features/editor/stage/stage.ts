@@ -83,6 +83,7 @@ export class Stage implements AfterViewInit, OnDestroy {
   /** Arrastre para intercambiar celdas (tras mantener pulsado). */
   readonly swapDrag = signal<{ fromId: string; thumb: string; x: number; y: number; overId: string | null } | null>(null);
   private longPress: ReturnType<typeof setTimeout> | null = null;
+  private lastTap: { id: string; t: number } | null = null;
 
   readonly geometry = computed(() => {
     this.store.version();
@@ -375,6 +376,15 @@ export class Stage implements AfterViewInit, OnDestroy {
       this.guides.set({ v: [], h: [] });
       if (!g.moved && performance.now() - g.t0 < 400) {
         this.store.select(g.mediaId);
+        // Doble toque en la misma foto: rellenar / encajar.
+        const now = performance.now();
+        const last = this.lastTap;
+        if (last && last.id === g.mediaId && now - last.t < 320) {
+          this.store.toggleFill(g.mediaId);
+          this.lastTap = null;
+        } else {
+          this.lastTap = { id: g.mediaId, t: now };
+        }
       }
       this.gesture = null;
     } else {
