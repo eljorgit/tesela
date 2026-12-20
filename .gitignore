@@ -48,3 +48,6 @@ Thumbs.db
 src/app/license.generated.ts
 public/env.json
 public/icons/
+
+# Fotos de ejemplo descargadas al compilar
+/.cache
