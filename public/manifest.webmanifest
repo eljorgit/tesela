@@ -1,7 +1,7 @@
 {
-  "name": "tesela · collages para historias y posts",
+  "name": "tesela · collages de fotos y vídeos",
   "short_name": "tesela",
-  "description": "Collages de fotos y vídeos para historias y posts de Instagram. Todo se procesa en tu dispositivo.",
+  "description": "Collages de fotos y vídeos para historias, posts y carruseles: Instagram, TikTok, WhatsApp, Facebook… Todo se procesa en tu dispositivo.",
   "lang": "es",
   "start_url": "./",
   "scope": "./",
