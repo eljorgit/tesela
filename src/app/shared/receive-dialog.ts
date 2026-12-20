@@ -169,7 +169,9 @@ export class ReceiveDialog {
       });
       const link = this.rx.link();
       this.link.set(link);
-      const QR = await import('qrcode');
+      // qrcode es CommonJS: según el empaquetado la API está en default o en el propio módulo.
+      const mod = (await import('qrcode')) as unknown as { default?: typeof import('qrcode') } & typeof import('qrcode');
+      const QR = mod.default ?? mod;
       this.qr.set(await QR.toDataURL(link, { margin: 1, width: 480, errorCorrectionLevel: 'M' }));
       this.state.set('ready');
     } catch (e) {
