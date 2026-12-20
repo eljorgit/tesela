@@ -1,0 +1,75 @@
+/** Tamaño de diseño de una historia de Instagram (9:16). Todo se calcula en esta base y se escala al exportar. */
+export const BASE_W = 1080;
+export const BASE_H = 1920;
+export const MAX_MEDIA = 10;
+export const MAX_STORY_SECONDS = 60;
+
+export type MediaKind = 'image' | 'video';
+
+/** Transformación de un medio dentro de su celda (zoom, giro y desplazamiento). */
+export interface CellTransform {
+  /** 1 = rellena la celda (cover). <1 deja ver el fondo, >1 amplía. */
+  scale: number;
+  /** Radianes. */
+  rotation: number;
+  /** Desplazamiento en fracciones del ancho/alto de la celda. */
+  x: number;
+  y: number;
+}
+
+/** Punto de movimiento: encuadre en un instante de la historia (segundos). */
+export interface Keyframe {
+  t: number;
+  transform: CellTransform;
+}
+
+export type Ease = 'smooth' | 'linear';
+
+export interface MediaItem {
+  id: string;
+  kind: MediaKind;
+  file: File;
+  name: string;
+  url: string;
+  /** Dimensiones visibles (ya con la rotación del archivo aplicada). */
+  width: number;
+  height: number;
+  /** Elemento usado para la vista previa. */
+  el: HTMLImageElement | HTMLVideoElement;
+  thumb: string;
+  transform: CellTransform;
+  /** Si hay puntos, el encuadre se anima entre ellos (y `transform` se ignora). */
+  keyframes: Keyframe[];
+  ease: Ease;
+
+  // --- solo vídeo ---
+  duration: number;
+  trimStart: number;
+  trimEnd: number;
+  hasAudio: boolean;
+  /** 0..1 */
+  volume: number;
+  /** Franjas (en segundos de la historia) en las que suena este vídeo. */
+  audioRanges: [number, number][];
+}
+
+export type BackgroundMode = 'white' | 'black' | 'blur' | 'color';
+
+export interface StyleSettings {
+  background: BackgroundMode;
+  color: string;
+  /** id del medio usado para el fondo desenfocado (null = el primero). */
+  blurSourceId: string | null;
+  /** Medidas en píxeles de la base 1080×1920. */
+  gap: number;
+  padding: number;
+  radius: number;
+}
+
+export interface StorySettings {
+  durationMode: 'auto' | 'manual';
+  manualDuration: number;
+  loopVideos: boolean;
+}
+
+export const DEFAULT_TRANSFORM: CellTransform = { scale: 1, rotation: 0, x: 0, y: 0 };
