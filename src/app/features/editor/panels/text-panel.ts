@@ -109,7 +109,7 @@ function splitEmojis(s: string): string[] {
         <button class="chip" [class.active]="s.shadow" (click)="store.updateSticker(s.id, { shadow: !s.shadow })"><i class="bi bi-shadows"></i> Sombra</button>
         <button class="chip" (click)="centerSticker(s.id)"><i class="bi bi-align-center"></i> Centrar</button>
       </div>
-      <p class="hint">Arrástrala por donde quieras, incluso entre diapositivas de un carrusel. Péllizcala para cambiar el tamaño o girarla.</p>
+      <p class="hint">Arrástrala por donde quieras, incluso entre diapositivas de un carrusel. Pellízcala para cambiar el tamaño o girarla.</p>
     }
 
     @if (store.texts().length > 1) {
@@ -203,7 +203,7 @@ function splitEmojis(s: string): string[] {
         <button class="chip" (click)="center(t.id)"><i class="bi bi-align-center"></i> Centrar en el lienzo</button>
       </div>
 
-      <p class="hint">Arrastra el texto en el lienzo para moverlo y péllizcalo para cambiar el tamaño o girarlo. Se pega al centro.</p>
+      <p class="hint">Arrastra el texto en el lienzo para moverlo y pellízcalo para cambiar el tamaño o girarlo. Se pega al centro.</p>
     } @else if (store.selectedSticker()) {
       <!-- foto elegida: sus controles van arriba -->
     } @else if (!store.texts().length && !store.stickers().length) {
