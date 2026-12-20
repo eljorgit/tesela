@@ -31,6 +31,14 @@
             ],
             "styles": [
               "node_modules/bootstrap-icons/font/bootstrap-icons.css",
+              "@fontsource/inter/latin-400.css",
+              "@fontsource/inter/latin-700.css",
+              "@fontsource/playfair-display/latin-400.css",
+              "@fontsource/playfair-display/latin-700.css",
+              "@fontsource/bebas-neue/latin-400.css",
+              "@fontsource/caveat/latin-400.css",
+              "@fontsource/caveat/latin-700.css",
+              "@fontsource/pacifico/latin-400.css",
               "src/styles.scss"
             ],
             "allowedCommonJsDependencies": [
