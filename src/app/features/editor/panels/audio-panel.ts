@@ -1,7 +1,7 @@
+import { ChipSelect } from '../../../shared/chip-select';
 import { Component, computed, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Button } from 'primeng/button';
-import { SelectButton } from 'primeng/selectbutton';
 import { AppSlider } from '../../../shared/slider';
 import { EditorStore } from '../../../core/editor-store';
 import { mergeRanges } from '../../../core/exporter';
@@ -10,22 +10,14 @@ import { MAX_STORY_SECONDS, MediaItem } from '../../../core/models';
 
 @Component({
   selector: 'app-audio-panel',
-  imports: [FormsModule, Button, SelectButton, AppSlider],
+  imports: [ChipSelect, FormsModule, Button, AppSlider],
   template: `
     @if (!store.isVideo()) {
       <p class="hint">Añade algún vídeo para elegir duración y sonido. Con solo fotos se exporta una imagen.</p>
     } @else {
       <div class="label">Duración · {{ fmt(store.duration()) }}</div>
       @if (store.hasVideo()) {
-      <p-selectbutton
-        [options]="modes"
-        optionLabel="label"
-        optionValue="value"
-        [allowEmpty]="false"
-        [ngModel]="store.story().durationMode"
-        (ngModelChange)="store.setStory({ durationMode: $event })"
-        size="small"
-      />
+      <app-chips [options]="modes" [value]="store.story().durationMode" (valueChange)="store.setStory({ durationMode: $event })" />
       }
       @if (store.story().durationMode === 'manual' || !store.hasVideo()) {
         <div class="slider-row">
