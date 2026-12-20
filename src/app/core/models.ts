@@ -51,6 +51,12 @@ export interface MediaItem {
   smart?: boolean;
   /** Vídeos: false para no seguir al sujeto (se queda fijo en su posición media). */
   follow?: boolean;
+  /** Foto sin fondo (PNG con transparencia) y si se está usando. */
+  cutout?: File | null;
+  cutoutEl?: HTMLImageElement | null;
+  bgRemoved?: boolean;
+  /** Dónde se tocó para recortar (null: personas, automático). */
+  cutPoint?: { x: number; y: number } | null;
 
   // --- solo vídeo ---
   duration: number;
@@ -201,7 +207,7 @@ export const ADJUST_PRESETS: { id: string; label: string; adjust: Adjust }[] = [
 // Textos y emojis encima del collage
 // ---------------------------------------------------------------------------
 
-export type TextFont = 'sans' | 'serif' | 'display' | 'hand' | 'script';
+export type TextFont = 'sans' | 'serif' | 'display' | 'hand' | 'script' | 'montserrat' | 'oswald' | 'anton' | 'archivo' | 'syne' | 'righteous' | 'fredoka' | 'comfortaa' | 'lora' | 'dmserif' | 'abril' | 'cinzel' | 'lobster' | 'dancing' | 'greatvibes' | 'satisfy' | 'marker' | 'shadows' | 'amatic' | 'bangers' | 'mono' | 'pixel' | 'monoton';
 export type TextStyle = 'plain' | 'shadow' | 'box' | 'outline';
 export type TextAlign = 'left' | 'center' | 'right';
 
@@ -229,6 +235,29 @@ export const TEXT_FONTS: { id: TextFont; label: string; css: string; weight: num
   { id: 'display', label: 'Titular', css: '"Bebas Neue"', weight: 400 },
   { id: 'hand', label: 'A mano', css: 'Caveat', weight: 700 },
   { id: 'script', label: 'Caligrafía', css: 'Pacifico', weight: 400 },
+  { id: 'montserrat', label: 'Geométrica', css: 'Montserrat', weight: 700 },
+  { id: 'oswald', label: 'Estrecha', css: 'Oswald', weight: 700 },
+  { id: 'anton', label: 'Impacto', css: 'Anton', weight: 400 },
+  { id: 'archivo', label: 'Gruesa', css: '"Archivo Black"', weight: 400 },
+  { id: 'syne', label: 'Moderna ancha', css: 'Syne', weight: 700 },
+  { id: 'righteous', label: 'Retro', css: 'Righteous', weight: 400 },
+  { id: 'fredoka', label: 'Redonda', css: 'Fredoka', weight: 700 },
+  { id: 'comfortaa', label: 'Suave', css: 'Comfortaa', weight: 700 },
+  { id: 'lora', label: 'Libro', css: 'Lora', weight: 700 },
+  { id: 'dmserif', label: 'Revista', css: '"DM Serif Display"', weight: 400 },
+  { id: 'abril', label: 'Portada', css: '"Abril Fatface"', weight: 400 },
+  { id: 'cinzel', label: 'Clásica', css: 'Cinzel', weight: 700 },
+  { id: 'lobster', label: 'Lobster', css: 'Lobster', weight: 400 },
+  { id: 'dancing', label: 'Bailarina', css: '"Dancing Script"', weight: 700 },
+  { id: 'greatvibes', label: 'Boda', css: '"Great Vibes"', weight: 400 },
+  { id: 'satisfy', label: 'Firma', css: 'Satisfy', weight: 400 },
+  { id: 'marker', label: 'Rotulador', css: '"Permanent Marker"', weight: 400 },
+  { id: 'shadows', label: 'Libreta', css: '"Shadows Into Light"', weight: 400 },
+  { id: 'amatic', label: 'Tiza', css: '"Amatic SC"', weight: 700 },
+  { id: 'bangers', label: 'Cómic', css: 'Bangers', weight: 400 },
+  { id: 'mono', label: 'Máquina', css: '"Space Mono"', weight: 700 },
+  { id: 'pixel', label: 'Píxel', css: '"Press Start 2P"', weight: 400 },
+  { id: 'monoton', label: 'Neón', css: 'Monoton', weight: 400 },
 ];
 
 export const EMOJI_FALLBACK = '"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
@@ -236,4 +265,28 @@ export const EMOJI_FALLBACK = '"Apple Color Emoji", "Segoe UI Emoji", "Noto Colo
 export function textFontCss(t: Pick<TextItem, 'font'>, px: number): string {
   const f = TEXT_FONTS.find((x) => x.id === t.font) ?? TEXT_FONTS[0];
   return `${f.weight} ${px.toFixed(1)}px ${f.css}, ${EMOJI_FALLBACK}`;
+}
+
+/** Lo que se pinta de una foto: la versión sin fondo si está activada, o la original. */
+export function sourceEl(m: MediaItem): HTMLImageElement | HTMLVideoElement {
+  return (m.bgRemoved && m.cutoutEl ? m.cutoutEl : m.el) as HTMLImageElement | HTMLVideoElement;
+}
+
+// ---------------------------------------------------------------------------
+// Capas de foto: fotos libres encima del collage (con o sin fondo)
+// ---------------------------------------------------------------------------
+
+export interface Sticker {
+  id: string;
+  /** Foto que se pinta (puede ser la de una celda o una añadida solo para esto). */
+  mediaId: string;
+  /** Centro, en fracción del lienzo completo (puede cruzar diapositivas). */
+  x: number;
+  y: number;
+  /** Ancho en px de la base. */
+  w: number;
+  rotation: number;
+  shadow: boolean;
+  /** Sin fondo (usa el recorte de la foto). */
+  cut: boolean;
 }
