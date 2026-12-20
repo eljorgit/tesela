@@ -505,4 +505,4 @@ export function containScale(cell: { w: number; h: number }, media: { width: num
   return contain / cover;
 }
 
-export const BASE_SIZE = { w: BASE_H === 0 ? 0 : BASE_W, h: BASE_H };
+export const BASE_SIZE = { w: BASE_W, h: BASE_H };
