@@ -4,6 +4,7 @@
 // Si alguna no se puede descargar, se usa la ilustración vectorial de siempre, pasada a JPG.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import sharp from 'sharp';
+import ts from 'typescript';
 
 /** Fotos CC0 de https://wordpress.org/photos/ (página de cada una en `page`). */
 export const PHOTOS = {
@@ -62,6 +63,63 @@ async function collage(W, H, bg, cells, photos, overlaySvg = '') {
     const w = Math.round(fw * W - gap);
     const h = Math.round(fh * H - gap);
     layers.push({ input: await cell(photos[name], w, h, opts), left: x, top: y });
+  }
+  if (overlaySvg) layers.push({ input: Buffer.from(`<svg width="${W}" height="${H}">${overlaySvg}</svg>`), left: 0, top: 0 });
+  const base = typeof bg === 'string' ? sharp({ create: { width: W, height: H, channels: 3, background: bg } }) : sharp(bg);
+  return base.composite(layers).jpeg({ quality: 84, mozjpeg: true }).toBuffer();
+}
+
+
+/** Pegatinas de la app (core/stickers.ts) para los ejemplos, con su borde blanco troquelado. */
+let stickerList = null;
+async function stickers() {
+  if (stickerList) return stickerList;
+  const src = readFileSync('src/app/core/stickers.ts', 'utf8');
+  const js = ts.transpileModule(src, { compilerOptions: { module: ts.ModuleKind.ES2022, target: ts.ScriptTarget.ES2022 } }).outputText;
+  mkdirSync('.cache', { recursive: true });
+  writeFileSync('.cache/stickers.mjs', js);
+  stickerList = (await import(`${process.cwd()}/.cache/stickers.mjs?${Date.now()}`)).STICKERS;
+  return stickerList;
+}
+async function sticker(id, size, rotate = 0) {
+  const def = (await stickers()).find((s) => s.id === id);
+  const inner = def.svg.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-14 -14 228 228" width="${size}" height="${size}"><defs><filter id="o" x="-10%" y="-10%" width="120%" height="120%"><feMorphology in="SourceAlpha" operator="dilate" radius="9" result="d"/><feFlood flood-color="#fff"/><feComposite in2="d" operator="in" result="w"/><feGaussianBlur in="d" stdDeviation="5" result="b"/><feFlood flood-color="#000" flood-opacity=".25"/><feComposite in2="b" operator="in" result="s"/><feOffset in="s" dy="4" result="so"/><feMerge><feMergeNode in="so"/><feMergeNode in="w"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><g filter="url(#o)">${inner}</g></svg>`;
+  let img = sharp(Buffer.from(svg)).png();
+  if (rotate) img = sharp(await img.toBuffer()).rotate(rotate, { background: { r: 0, g: 0, b: 0, alpha: 0 } });
+  return img.toBuffer();
+}
+
+/** Marco con hueco (public/frames) con una o varias fotos dentro, a `width` px y girado. */
+async function framed(file, holes, names, photos, width, rotate = 0) {
+  const frame = sharp(`public/frames/${file}`);
+  const meta = await frame.metadata();
+  const layers = [];
+  for (let i = 0; i < holes.length; i++) {
+    const [x, y, w, h] = holes[i].map(Math.round);
+    layers.push({ input: await sharp(photos[names[i % names.length]]).rotate().resize(w, h, { fit: 'cover', position: 'attention' }).toBuffer(), left: x, top: y });
+  }
+  layers.push({ input: await frame.png().toBuffer(), left: 0, top: 0 });
+  const full = await sharp({ create: { width: meta.width, height: meta.height, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
+    .composite(layers)
+    .png()
+    .toBuffer();
+  // Recorta lo que no es marco (lo de fuera del dibujo queda transparente).
+  const mask = await sharp(`public/frames/${file}`).extractChannel(3).toBuffer();
+  const holeMask = Buffer.from(`<svg width="${meta.width}" height="${meta.height}">${holes.map(([x, y, w, h]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#fff"/>`).join('')}</svg>`);
+  const alpha = await sharp(mask).composite([{ input: await sharp(holeMask).greyscale().toBuffer(), blend: 'lighten' }]).toColourspace('b-w').raw().toBuffer();
+  let out = sharp(await sharp(full).removeAlpha().joinChannel(alpha, { raw: { width: meta.width, height: meta.height, channels: 1 } }).png().toBuffer()).resize(Math.round(width));
+  out = sharp(await out.png().toBuffer());
+  if (rotate) out = out.rotate(rotate, { background: { r: 0, g: 0, b: 0, alpha: 0 } });
+  return out.png().toBuffer();
+}
+
+/** Coloca capas (buffer PNG) centradas en (cx, cy) sobre un fondo. */
+async function scene(W, H, bg, items, overlaySvg = '') {
+  const layers = [];
+  for (const [buf, cx, cy] of items) {
+    const m = await sharp(buf).metadata();
+    layers.push({ input: buf, left: Math.round(cx * W - m.width / 2), top: Math.round(cy * H - m.height / 2) });
   }
   if (overlaySvg) layers.push({ input: Buffer.from(`<svg width="${W}" height="${H}">${overlaySvg}</svg>`), left: 0, top: 0 });
   const base = typeof bg === 'string' ? sharp({ create: { width: W, height: H, channels: 3, background: bg } }) : sharp(bg);
@@ -138,6 +196,44 @@ export async function buildExamples(outDir, fallbackSvgs) {
       [1 / 3, 0.62, 1 / 3, 0.38, 'dog'],
       [2 / 3, 0.62, 1 / 3, 0.38, 'flowers'],
     ], photos, cuts),
+  );
+  // Con marcos y pegatinas (los marcos con hueco de la app, con fotos dentro).
+  const blur = (name, b = 0.75) => sharp(photos[name]).rotate().resize(W, H, { fit: 'cover' }).blur(30).modulate({ brightness: b }).toBuffer();
+  const title = (txt, y, size = 64, color = '#fff') =>
+    `<text x="${W / 2}" y="${y}" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-size="${size}" fill="${color}" style="paint-order:stroke" stroke="rgba(0,0,0,.25)" stroke-width="2">${txt}</text>`;
+  writeFileSync(
+    `${outDir}/ejemplo-camara.jpg`,
+    await scene(W, H, await blur('lake'), [
+      [await framed('camara-retro.webp', [[164.2, 300.3, 732, 496.6]], ['lake'], photos, 500, -4), 0.5, 0.44],
+      [await sticker('plane', 130, 12), 0.8, 0.16],
+      [await sticker('sparkle', 100), 0.17, 0.66],
+      [await sticker('heart', 110, -12), 0.82, 0.68],
+    ], title('de viaje', 850, 72)),
+  );
+  writeFileSync(
+    `${outDir}/ejemplo-fotomaton.jpg`,
+    await scene(W, H, '#f6d6dc', [
+      [await framed('fotomaton-3.webp', [[38.9, 51.9, 561.8, 424.6], [42.6, 517.3, 559.9, 422.7], [42.6, 982.6, 559.9, 420.9]], ['dog', 'cat', 'beach'], photos, 300, 5), 0.52, 0.5],
+      [await sticker('love', 150, -14), 0.2, 0.14],
+      [await sticker('star', 110, 10), 0.84, 0.86],
+      [await sticker('paw', 96, -8), 0.14, 0.82],
+    ]),
+  );
+  writeFileSync(
+    `${outDir}/ejemplo-avion.jpg`,
+    await scene(W, H, '#e9e5dd', [
+      [await framed('ventanilla.webp', [[348.6, 456.2, 508.2, 700.7]], ['dawn'], photos, 540), 0.5, 0.5],
+      [await sticker('hola', 150, -10), 0.24, 0.12],
+      [await sticker('sun', 110), 0.82, 0.88],
+    ]),
+  );
+  writeFileSync(
+    `${outDir}/ejemplo-tele.jpg`,
+    await scene(W, H, await blur('flowers', 0.55), [
+      [await framed('tele-tubo.webp', [[137.7, 130.2, 906.5, 702.5]], ['palace'], photos, 500, 3), 0.5, 0.42],
+      [await framed('album.webp', [[343.4, 285.3, 721, 492]], ['coffee'], photos, 330, -6), 0.34, 0.78],
+      [await sticker('wow', 130, 12), 0.78, 0.74],
+    ]),
   );
   return true;
 }
