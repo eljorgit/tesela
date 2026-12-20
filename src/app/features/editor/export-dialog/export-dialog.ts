@@ -7,6 +7,7 @@ import { Button } from 'primeng/button';
 import { Dialog } from 'primeng/dialog';
 import { ProgressBar } from 'primeng/progressbar';
 import { Select } from 'primeng/select';
+import { OfferDialog } from '../../../shared/offer-dialog';
 import { SelectButton } from 'primeng/selectbutton';
 import { EditorStore } from '../../../core/editor-store';
 import {
@@ -49,7 +50,7 @@ interface Result {
 
 @Component({
   selector: 'app-export-dialog',
-  imports: [FormsModule, InputText, Button, Dialog, ProgressBar, Select, SelectButton],
+  imports: [FormsModule, InputText, Button, Dialog, ProgressBar, Select, SelectButton, OfferDialog],
   templateUrl: './export-dialog.html',
   styleUrl: './export-dialog.scss',
 })
@@ -244,6 +245,14 @@ export class ExportDialog {
       await new Promise((res) => setTimeout(res, 400));
     }
   }
+
+  /** Enviar a otro dispositivo (con un QR) lo que se acaba de exportar. */
+  readonly offerOpen = signal(false);
+  readonly offerFiles = computed(() => {
+    const r = this.result();
+    const list = r ? [r] : this.batch();
+    return list.map((x) => new File([x.blob], x.name, { type: x.blob.type }));
+  });
 
   async shareAll() {
     try {
