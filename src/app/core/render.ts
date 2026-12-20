@@ -1,4 +1,4 @@
-import { BASE_H, BASE_W, CellTransform, Ease, Keyframe, StyleSettings } from './models';
+import { BASE_H, BASE_W, CellTransform, Ease, Format, Keyframe, StyleSettings, baseSize } from './models';
 import { CellRect, LayoutNode, computeLayout } from './layout';
 import { CellGeom, CreativeLayout, creativeCells, maskPoly, polyBBox } from './shapes';
 
@@ -48,6 +48,8 @@ export interface Scene {
   /** En el orden de los huecos (slot 0, 1, 2…). */
   items: SceneItem[];
   style: StyleSettings;
+  /** Historia o post; sin él, historia 9:16. */
+  format?: Format;
 }
 
 export function elementDrawable(el: HTMLImageElement | HTMLVideoElement | ImageBitmap): Drawable | null {
@@ -70,14 +72,15 @@ export function elementDrawable(el: HTMLImageElement | HTMLVideoElement | ImageB
 
 /** Rectángulos de las celdas en la base 1080×1920. */
 export function sceneCells(scene: Scene): CellRect[] {
-  return layoutAtBase(scene.layout, scene.style).cells;
+  return layoutAtBase(scene.layout, scene.style, scene.format).cells;
 }
 
 /** Geometría final de cada celda (rectángulo o polígono) en la base 1080×1920. */
 export function sceneGeometry(scene: Scene): CellGeom[] {
   const s = scene.style;
   const p = s.padding;
-  const area = { x: p, y: p, w: BASE_W - 2 * p, h: BASE_H - 2 * p };
+  const B = baseSize(scene.format);
+  const area = { x: p, y: p, w: B.w - 2 * p, h: B.h - 2 * p };
   if (scene.creative) return creativeCells(scene.creative, scene.items.length, area, s.gap);
   return sceneCells(scene).map((c) => {
     const poly = maskPoly(s.shape ?? 'rect', c);
@@ -85,9 +88,10 @@ export function sceneGeometry(scene: Scene): CellGeom[] {
   });
 }
 
-export function layoutAtBase(layout: LayoutNode, style: StyleSettings) {
+export function layoutAtBase(layout: LayoutNode, style: StyleSettings, format?: Format) {
   const p = style.padding;
-  return computeLayout(layout, { x: p, y: p, w: BASE_W - 2 * p, h: BASE_H - 2 * p }, style.gap);
+  const B = baseSize(format);
+  return computeLayout(layout, { x: p, y: p, w: B.w - 2 * p, h: B.h - 2 * p }, style.gap);
 }
 
 let blurCanvas: OffscreenCanvas | HTMLCanvasElement | null = null;
@@ -177,7 +181,7 @@ export function renderScene(
   placeholder = true,
   time = 0,
 ): void {
-  const k = W / BASE_W;
+  const k = W / baseSize(scene.format).w;
   const { style } = scene;
   const blurId = style.blurSourceId ?? scene.items[0]?.id;
   drawBackground(ctx, W, H, style, blurId ? (drawables.get(blurId) ?? null) : null);
