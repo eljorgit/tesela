@@ -22,7 +22,7 @@ import {
   normalizeFormat,
   slideCount,
 } from './models';
-import { Drawable, Scene, containScale, renderScene, sceneGeometry, transformAt } from './render';
+import { Drawable, Scene, SceneSegment, TRANSITION_S, TransitionKind, containScale, renderScene, sceneGeometry, segmentScene, transformAt } from './render';
 import { FillMode, frameAt, naturalSpan, playbackRate } from './timing';
 import { Template, clearTemplateFromUrl, loadTemplates, sameFormat, saveTemplates, templateFromUrl } from './templates';
 import {
@@ -231,12 +231,148 @@ export class EditorStore {
     return Math.min(MAX_STORY_SECONDS, Math.max(...v.map((m) => naturalSpan(m))));
   });
 
+  /** Sale vídeo (MP4) si hay algún vídeo o si hay escenas, aunque todo sean fotos. */
+  readonly isVideo = computed(() => this.hasVideo() || this.scenes().length > 1);
+
   readonly duration = computed(() => {
     const s = this.story();
-    if (!this.hasVideo()) return 0;
-    const d = s.durationMode === 'auto' ? this.autoDuration() : s.manualDuration;
+    if (!this.isVideo()) return 0;
+    let d = !this.hasVideo() || s.durationMode === 'manual' ? s.manualDuration : this.autoDuration();
+    // Que se vea entera la última escena.
+    const sc = this.scenes();
+    if (sc.length > 1) d = Math.max(d, sc[sc.length - 1].start + TRANSITION_S + 1);
     return Math.max(0.5, Math.min(MAX_STORY_SECONDS, d));
   });
+
+  // ---- Escenas: la historia cambia de diseño en ciertos segundos ----
+
+  /** Todas las escenas (vacío = una sola, la de siempre). La que se edita vive en layout/creative. */
+  readonly scenes = signal<SceneSegment[]>([]);
+  readonly editingScene = signal(0);
+
+  /** Escenas con la que se está editando ya al día. */
+  private liveScenes(): SceneSegment[] {
+    const i = this.editingScene();
+    return this.scenes().map((s, j) => (j === i ? { ...s, layout: this.layout(), creative: this.creative(), presetId: this.presetId() } : s));
+  }
+
+  /** La escena que se está editando, tal como se ve (para el lienzo y sus barras). */
+  readonly editScene = computed<Scene>(() => {
+    const sc = this.scene();
+    const seg = sc.segments?.[this.editingScene()];
+    return seg ? segmentScene(sc, seg) : sc;
+  });
+
+  private syncScene() {
+    if (this.scenes().length) this.scenes.set(this.liveScenes());
+  }
+
+  /** Añade una escena que empieza en el momento actual (o un poco después de la última). */
+  addScene() {
+    this.pause();
+    const cur = this.liveScenes();
+    const base: SceneSegment[] = cur.length
+      ? cur
+      : [{ start: 0, layout: cloneLayout(this.layout()), presetId: this.presetId(), creative: this.creative(), focus: null, transition: 'cut' }];
+    const last = base[base.length - 1].start;
+    if (!this.hasVideo() && this.story().manualDuration < last + 4) this.setStory({ manualDuration: Math.min(MAX_STORY_SECONDS, last + 6) });
+    const dur = this.isVideo() ? this.duration() : this.story().manualDuration;
+    let start = Math.max(this.clock, last + 1.5);
+    if (start > dur - 1) start = Math.min(last + 1.5, MAX_STORY_SECONDS - 1);
+    const n = this.media().length;
+    // La nueva escena estrena otro diseño de la lista, para que se note el cambio.
+    const list = this.presetsOf(n);
+    const pick = list[Math.min(list.length - 1, base.length)] ?? list[0];
+    const seg: SceneSegment = {
+      start: Math.round(start * 10) / 10,
+      layout: cloneLayout(pick.node),
+      presetId: pick.id,
+      creative: null,
+      focus: null,
+      transition: 'morph',
+    };
+    const all = [...base, seg].sort((a, b) => a.start - b.start);
+    this.scenes.set(all);
+    this.selectScene(all.indexOf(seg), true);
+    this.touch();
+  }
+
+  /** Pasa a editar otra escena (y lleva el tiempo a ella). */
+  selectScene(i: number, force = false) {
+    const sc = this.scenes();
+    if (!force && (i === this.editingScene() || i < 0 || i >= sc.length)) return;
+    this.syncScene();
+    const seg = this.scenes()[i];
+    this.editingScene.set(i);
+    this.layout.set(seg.layout);
+    this.creative.set(seg.creative);
+    this.presetId.set(seg.presetId);
+    this.version.update((v) => v + 1);
+    this.seek(Math.min(this.duration(), seg.start + (i > 0 && seg.transition !== 'cut' ? TRANSITION_S : 0) + 0.05));
+  }
+
+  updateScene(i: number, patch: Partial<Pick<SceneSegment, 'start' | 'transition' | 'focus'>>) {
+    this.syncScene();
+    const sc = [...this.scenes()];
+    if (!sc[i]) return;
+    sc[i] = { ...sc[i], ...patch };
+    if (patch.start !== undefined) {
+      // Entre la anterior y la siguiente.
+      const lo = i > 0 ? sc[i - 1].start + 0.5 : 0;
+      const hi = i < sc.length - 1 ? sc[i + 1].start - 0.5 : MAX_STORY_SECONDS - 0.5;
+      sc[i].start = Math.round(Math.max(lo, Math.min(hi, patch.start)) * 10) / 10;
+      if (i === 0) sc[0].start = 0;
+    }
+    this.scenes.set(sc);
+    if (patch.start !== undefined) this.seek(Math.min(this.duration(), sc[i].start + 0.05));
+    this.touch();
+  }
+
+  removeScene(i: number) {
+    this.syncScene();
+    let sc = this.scenes().filter((_, j) => j !== i);
+    if (!sc.length) return;
+    sc[0] = { ...sc[0], start: 0 };
+    const keep = Math.max(0, Math.min(i - 1, sc.length - 1));
+    if (sc.length === 1) {
+      const only = sc[0];
+      this.scenes.set([]);
+      this.editingScene.set(0);
+      this.layout.set(only.layout);
+      this.creative.set(only.creative);
+      this.presetId.set(only.presetId);
+      this.touch();
+      return;
+    }
+    this.scenes.set(sc);
+    this.selectScene(keep, true);
+    this.touch();
+  }
+
+  /** Si cambia el número de fotos, las escenas que no se editan estrenan un diseño válido. */
+  private fixScenes() {
+    const sc = this.scenes();
+    if (!sc.length) return;
+    const n = this.media().length;
+    const ids = new Set(this.media().map((m) => m.id));
+    const leaves = (l: LayoutNode): number => (l.kind === 'leaf' ? 1 : l.children.reduce((a, c) => a + leaves(c), 0));
+    let changed = false;
+    const fixed = sc.map((s, j) => {
+      if (j === this.editingScene()) return s;
+      let r = s;
+      if (leaves(s.layout) !== n || (s.creative && !creativeSupports(s.creative.kind, n))) {
+        const p = this.presetsOf(n)[0];
+        r = { ...r, layout: cloneLayout(p.node), presetId: p.id, creative: null };
+        changed = true;
+      }
+      if (r.focus && !ids.has(r.focus)) {
+        r = { ...r, focus: null };
+        changed = true;
+      }
+      return r;
+    });
+    if (changed) this.scenes.set(fixed);
+  }
 
   readonly scene = computed<Scene>(() => {
     this.version();
@@ -247,6 +383,7 @@ export class EditorStore {
       style: this.style(),
       format: this.format(),
       texts: this.texts(),
+      segments: this.scenes().length > 1 ? this.liveScenes() : undefined,
     };
   });
 
@@ -349,6 +486,7 @@ export class EditorStore {
   }
 
   touch() {
+    this.fixScenes();
     this.version.update((v) => v + 1);
     this.scheduleCommit();
   }
@@ -391,6 +529,7 @@ export class EditorStore {
         adjust: m.adjust,
       })),
       texts: this.texts(),
+      scenes: this.liveScenes(),
     });
   }
 
@@ -641,6 +780,15 @@ export class EditorStore {
     this.style.set(s.style);
     this.story.set(s.story);
     this.texts.set((s.texts ?? []).map((t: TextItem) => ({ ...t })));
+    // Escenas: se vuelve a editar la primera.
+    const scenes: SceneSegment[] = (s.scenes ?? []).length > 1 ? s.scenes : [];
+    this.scenes.set(scenes);
+    this.editingScene.set(0);
+    if (scenes.length) {
+      this.layout.set(scenes[0].layout);
+      this.creative.set(scenes[0].creative ?? null);
+      this.presetId.set(scenes[0].presetId);
+    }
     if (!this.texts().some((t) => t.id === this.selectedTextId())) this.selectedTextId.set(null);
     if (this.texts().length) this.ensureFonts();
     if (!items.some((m) => m.id === this.selectedId())) {
@@ -792,6 +940,7 @@ export class EditorStore {
       style: { ...(prev?.style ?? base.style), blurSourceId: null },
       story: prev?.story ?? base.story,
       texts: prev?.texts ?? [],
+      scenes: prev && prev.media.length === n ? (prev.scenes ?? []) : [],
       media: items.map((m) => {
         let audioRanges = m.audioRanges;
         if (!gaveSound && m.kind === 'video' && m.hasAudio) {
@@ -1295,7 +1444,7 @@ export class EditorStore {
   }
 
   play() {
-    if (!this.hasVideo()) return;
+    if (!this.isVideo()) return;
     if (this.clock >= this.duration() - 0.05) this.setClock(0);
     this.lastTick = performance.now();
     this.playing.set(true);
