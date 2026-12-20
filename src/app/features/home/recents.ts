@@ -1,7 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { EditorStore } from '../../core/editor-store';
 import { fmtBytes } from '../../core/format';
-import { LANG } from '../../core/i18n';
+import { lang } from '../../core/i18n';
 import { ProjectSummary } from '../../core/persistence';
 
 /** Historial: proyectos guardados en este navegador, para volver a abrirlos. */
@@ -177,17 +177,14 @@ export class Recents {
   readonly store = inject(EditorStore);
   readonly editing = signal<string | null>(null);
   readonly confirm = signal<string | null>(null);
-  private readonly dateFmt = new Intl.DateTimeFormat(LANG === 'en' ? 'en' : 'es', {
-    day: 'numeric',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+  private fmt(l: string) {
+    return new Intl.DateTimeFormat(l, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  }
 
   readonly bytes = fmtBytes;
 
   date(t: number) {
-    return this.dateFmt.format(new Date(t));
+    return this.fmt(lang()).format(new Date(t));
   }
 
   title(p: ProjectSummary) {

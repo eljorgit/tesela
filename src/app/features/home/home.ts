@@ -6,12 +6,12 @@ import { MAX_MEDIA, MAX_SLIDES, POST_RATIOS } from '../../core/models';
 import { ReceiveDialog } from '../../shared/receive-dialog';
 import { Recents } from './recents';
 import { InstallBanner } from '../../shared/install-banner';
+import { LangSwitch } from '../../shared/lang-switch';
 import { APP_BUILD, APP_VERSION } from '../../license.generated';
-import { LANG } from '../../core/i18n';
 
 @Component({
   selector: 'app-home',
-  imports: [Button, Dialog, ReceiveDialog, Recents, InstallBanner],
+  imports: [Button, Dialog, ReceiveDialog, Recents, InstallBanner, LangSwitch],
   template: `
     <div
       class="drop"
@@ -28,7 +28,7 @@ import { LANG } from '../../core/i18n';
               <i class="bi bi-clock-history"></i><span>Recientes</span><b>{{ store.projects().length }}</b>
             </button>
           }
-          <a class="ghost" [href]="otherLang.href" [attr.hreflang]="otherLang.lang" data-no-tr>{{ otherLang.label }}</a>
+          <app-lang-switch />
         </nav>
       </header>
 
@@ -409,7 +409,6 @@ export class Home {
   readonly max = MAX_MEDIA;
   readonly maxSlides = MAX_SLIDES;
   readonly version = APP_VERSION;
-  readonly otherLang = LANG === 'es' ? { href: 'en/', lang: 'en', label: 'English' } : { href: './', lang: 'es', label: 'Español' };
   readonly build = `Compilada el ${APP_BUILD}`;
   readonly ratios = POST_RATIOS;
   readonly ratioCss = () => this.store.format().ratio.replace(':', ' / ');
