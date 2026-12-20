@@ -135,25 +135,21 @@ const T = {
     lead: 'Monta historias, posts y carruseles en un momento. Para Instagram, TikTok, WhatsApp, Facebook… o donde quieras.',
     cta: 'Empezar ahora',
     examples: 'Hecho con tesela',
-    exampleAlts: ['Historia con tres fotos de paisajes', 'Historia con una foto redonda', 'Collage de cinco fotos', 'Carrusel panorámico de tres diapositivas'],
+    exampleAlts: ['Historia con una cámara retro y pegatinas', 'Tira de fotomatón con tres fotos', 'Historia con tres fotos de paisajes', 'Foto en una ventanilla de avión', 'Historia con una foto redonda', 'Tele antigua y álbum con fotos', 'Collage de cinco fotos', 'Carrusel panorámico de tres diapositivas'],
     featuresTitle: 'Todo lo que puedes hacer',
     features: [
-      ['bi-grid-1x2', 'Diseños para 1 a 10 fotos', 'Decenas de diseños, barras que arrastras con el dedo y proporciones como 50/50 o 33/67.'],
-      ['bi-heart', 'Formas creativas', 'Círculos, corazones, estrellas, arcos, diagonales, ondas o cristal roto.'],
-      ['bi-film', 'Vídeos con sonido', 'Recorta cada vídeo, elige cuál suena y en qué momentos, y si se congela, se repite o se ajusta su velocidad.'],
+      ['bi-grid-1x2', 'Diseños para 1 a 10 fotos', 'Decenas de diseños, barras que arrastras con el dedo y formas como círculos, corazones, ondas o cristal roto.'],
+      ['bi-scissors', 'Quitar el fondo', 'Toca o rodea lo que quieres conservar, retócalo con el pincel y ponlo encima de todo.'],
+      ['bi-camera', 'Marcos, pegatinas y textos', 'Más de 40 marcos con tu foto dentro (cámaras, teles, fotomatón…), casi 100 pegatinas y 28 tipos de letra.'],
+      ['bi-film', 'Vídeos con sonido', 'Recorta cada vídeo, elige cuál suena y en qué momentos, y si se congela, se repite o cambia de velocidad.'],
+      ['bi-layout-three-columns', 'Carruseles y varias historias', 'Posts de varias diapositivas en los que la imagen continúa, y muchas historias exportadas de una vez.'],
       ['bi-badge-4k', 'Calidad máxima', 'Exporta en la mejor calidad de tus archivos, hasta 4K, sin compresión extra.'],
-      ['bi-layout-three-columns', 'Carruseles panorámicos', 'Posts cuadrados o verticales de varias diapositivas en los que la imagen continúa al deslizar.'],
-      ['bi-collection', 'Varias historias a la vez', 'Elige muchas fotos, repártelas en historias y expórtalas todas juntas.'],
       ['bi-bezier2', 'Movimiento', 'Zoom y desplazamiento suave dentro de cada foto para dar vida a la historia.'],
+      ['bi-images', 'Fotos repetidas y parecidas', 'tesela encuentra las duplicadas y junta las parecidas para que elijas más rápido.'],
       ['bi-bookmark-star', 'Plantillas', 'Guarda tus diseños favoritos y compártelos con un enlace o un QR.'],
-      ['bi-qr-code', 'Del móvil al ordenador', 'Pasa fotos de un dispositivo a otro escaneando un QR, sin cables ni nubes.'],
-      ['bi-scissors', 'Quitar el fondo', 'Toca o rodea lo que quieres conservar, retoca con el pincel y pon a la persona encima de todo.'],
-      ['bi-camera', 'Marcos con tu foto dentro', 'Más de 40 marcos: cámaras, móviles, teles antiguas, ventanilla de avión, álbumes y tiras de fotomatón con varias fotos.'],
-      ['bi-stars', 'Pegatinas, textos y emojis', 'Casi 100 pegatinas a las que puedes cambiar el color y el texto, y 28 tipos de letra.'],
-      ['bi-images', 'Fotos repetidas y parecidas', 'tesela encuentra las fotos duplicadas y junta las parecidas para que elijas más rápido.'],
-      ['bi-crop', 'Recortes y formas', 'Recorta cualquier foto de encima en corazón, estrella, círculo o con esquinas redondeadas.'],
-      ['bi-send', 'Comparte proyectos', 'Pasa un proyecto empezado a otro dispositivo y sigue donde lo dejaste.'],
+      ['bi-qr-code', 'Entre tus dispositivos', 'Pasa fotos o un proyecto empezado del móvil al ordenador con un QR, sin cables ni nubes.'],
     ],
+    featuresMore: 'Ver todas las funciones',
     howTitle: 'Cómo funciona',
     how: [
       ['Elige', 'Historia o post, y las fotos y vídeos que quieras.'],
@@ -190,25 +186,21 @@ const T = {
     lead: 'Make stories, posts and carousels in no time. For Instagram, TikTok, WhatsApp, Facebook… or anywhere you like.',
     cta: 'Start now',
     examples: 'Made with tesela',
-    exampleAlts: ['Story with three landscape photos', 'Story with a round photo', 'Five-photo collage', 'Three-slide panoramic carousel'],
+    exampleAlts: ['Story with a retro camera and stickers', 'Photo booth strip with three photos', 'Story with three landscape photos', 'Photo in a plane window', 'Story with a round photo', 'Old TV and album with photos', 'Five-photo collage', 'Three-slide panoramic carousel'],
     featuresTitle: 'Everything you can do',
     features: [
-      ['bi-grid-1x2', 'Layouts for 1 to 10 photos', 'Dozens of layouts, bars you drag with your finger and ratios like 50/50 or 33/67.'],
-      ['bi-heart', 'Creative shapes', 'Circles, hearts, stars, arches, diagonals, waves or broken glass.'],
-      ['bi-film', 'Videos with sound', 'Trim each video, choose which one plays sound and when, and whether it freezes, loops or adjusts its speed.'],
+      ['bi-grid-1x2', 'Layouts for 1 to 10 photos', 'Dozens of layouts, bars you drag with your finger and shapes like circles, hearts, waves or broken glass.'],
+      ['bi-scissors', 'Remove the background', 'Tap or circle what you want to keep, touch it up with the brush and put it on top of everything.'],
+      ['bi-camera', 'Frames, stickers and text', 'Over 40 frames with your photo inside (cameras, TVs, photo booth…), almost 100 stickers and 28 fonts.'],
+      ['bi-film', 'Videos with sound', 'Trim each video, choose which one plays sound and when, and whether it freezes, loops or changes speed.'],
+      ['bi-layout-three-columns', 'Carousels and many stories', 'Multi-slide posts where the image continues, and lots of stories exported at once.'],
       ['bi-badge-4k', 'Top quality', 'Export at the best quality of your files, up to 4K, with no extra compression.'],
-      ['bi-layout-three-columns', 'Panoramic carousels', 'Square or portrait multi-slide posts where the image continues as you swipe.'],
-      ['bi-collection', 'Many stories at once', 'Pick lots of photos, split them into stories and export them all together.'],
       ['bi-bezier2', 'Motion', 'Smooth zoom and pan inside each photo to bring your story to life.'],
+      ['bi-images', 'Duplicate and similar photos', 'tesela finds duplicates and groups similar ones so you can choose faster.'],
       ['bi-bookmark-star', 'Templates', 'Save your favorite layouts and share them with a link or a QR code.'],
-      ['bi-qr-code', 'Phone to computer', 'Send photos from one device to another by scanning a QR code, no cables or cloud.'],
-      ['bi-scissors', 'Remove the background', 'Tap or circle what you want to keep, touch it up with the brush and put the person on top of everything.'],
-      ['bi-camera', 'Frames with your photo inside', 'Over 40 frames: cameras, phones, old TVs, a plane window, albums and photo booth strips with several photos.'],
-      ['bi-stars', 'Stickers, text and emoji', 'Almost 100 stickers whose colors and text you can change, and 28 fonts.'],
-      ['bi-images', 'Duplicate and similar photos', 'tesela finds duplicate photos and groups similar ones so you can choose faster.'],
-      ['bi-crop', 'Crops and shapes', 'Crop any photo on top into a heart, star, circle or rounded corners.'],
-      ['bi-send', 'Share projects', 'Send a project in progress to another device and pick up where you left off.'],
+      ['bi-qr-code', 'Across your devices', 'Send photos or a project in progress from your phone to your computer with a QR code, no cables or cloud.'],
     ],
+    featuresMore: 'See all features',
     howTitle: 'How it works',
     how: [
       ['Choose', 'Story or post, and the photos and videos you want.'],
@@ -241,7 +233,7 @@ const T = {
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 function landingHtml(t, prefix) {
-  const ex = ['ejemplo-historia.jpg', 'ejemplo-formas.jpg', 'ejemplo-cuadricula.jpg', 'ejemplo-carrusel.jpg'];
+  const ex = ['ejemplo-camara.jpg', 'ejemplo-fotomaton.jpg', 'ejemplo-historia.jpg', 'ejemplo-avion.jpg', 'ejemplo-formas.jpg', 'ejemplo-tele.jpg', 'ejemplo-cuadricula.jpg', 'ejemplo-carrusel.jpg'];
   return `
 <div id="landing">
   <section class="l-sec">
@@ -253,13 +245,23 @@ function landingHtml(t, prefix) {
   <section class="l-sec">
     <h2>${esc(t.featuresTitle)}</h2>
     <div class="l-grid">
-      ${t.features.map(([icon, h, p]) => `<div class="l-card"><i class="bi ${icon}"></i><h3>${esc(h)}</h3><p>${esc(p)}</p></div>`).join('\n      ')}
+      ${t.features.slice(0, 6).map(([icon, h, p]) => `<div class="l-card"><i class="bi ${icon}"></i><h3>${esc(h)}</h3><p>${esc(p)}</p></div>`).join('\n      ')}
     </div>
+    <details class="l-more">
+      <summary>${esc(t.featuresMore)} <i class="bi bi-chevron-down"></i></summary>
+      <div class="l-grid">
+        ${t.features.slice(6).map(([icon, h, p]) => `<div class="l-card"><i class="bi ${icon}"></i><h3>${esc(h)}</h3><p>${esc(p)}</p></div>`).join('\n        ')}
+      </div>
+    </details>
   </section>
   <section class="l-sec">
     <h2>${esc(t.examples)}</h2>
-    <div class="l-examples">
-      ${ex.map((f, i) => `<img src="${prefix}docs/${f}" alt="${esc(t.exampleAlts[i])}" loading="lazy" class="${f.includes('carrusel') ? 'wide' : ''}">`).join('\n      ')}
+    <div class="l-ex-wrap">
+      <button class="l-ex-nav prev" type="button" aria-label="‹" onclick="this.parentNode.querySelector('.l-examples').scrollBy({left:-300,behavior:'smooth'})"><i class="bi bi-chevron-left"></i></button>
+      <div class="l-examples">
+        ${ex.map((f, i) => `<img src="${prefix}docs/${f}" alt="${esc(t.exampleAlts[i])}" loading="lazy" class="${f.includes('carrusel') ? 'wide' : ''}">`).join('\n        ')}
+      </div>
+      <button class="l-ex-nav next" type="button" aria-label="›" onclick="this.parentNode.querySelector('.l-examples').scrollBy({left:300,behavior:'smooth'})"><i class="bi bi-chevron-right"></i></button>
     </div>
   </section>
   <section class="l-sec l-privacy">
@@ -338,9 +340,17 @@ const CSS = `
   #landing{max-width:980px;margin:0 auto;padding:8px 22px 40px;line-height:1.55}
   .l-sec{padding:44px 0;border-top:1px solid var(--line)}
   .l-sec h2{font-size:24px;letter-spacing:-.02em;margin:0 0 22px;text-align:center}
-  .l-examples{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;align-items:start}
-  .l-examples img{width:100%;height:auto;border-radius:16px;box-shadow:0 10px 40px rgba(0,0,0,.45)}
-  .l-examples img.wide{grid-column:1/-1}
+  .l-ex-wrap{position:relative}
+  .l-examples{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 4px 22px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+  .l-examples img{flex:0 0 auto;height:420px;width:auto;aspect-ratio:9/16;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.45);scroll-snap-align:center;object-fit:cover;background:var(--surface)}
+  .l-examples img.wide{aspect-ratio:12/5}
+  .l-ex-nav{position:absolute;top:calc(50% - 30px);z-index:1;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:rgba(20,20,24,.85);color:var(--text);display:grid;place-items:center;cursor:pointer;font-size:16px}
+  .l-ex-nav.prev{left:-8px}
+  .l-ex-nav.next{right:-8px}
+  .l-more{margin-top:12px}
+  .l-more summary{list-style:none;cursor:pointer;text-align:center;font-weight:600;padding:10px;color:var(--text)}
+  .l-more summary::-webkit-details-marker{display:none}
+  .l-more[open] summary{display:none}
   .l-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
   .l-card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px}
   .l-card i{font-size:22px}
@@ -364,7 +374,7 @@ const CSS = `
   .l-langs a{display:inline-flex;align-items:center;gap:6px}
   .l-langs svg{border-radius:2px}
   .l-foot{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:22px}
-  @media (max-width:600px){.l-examples{grid-template-columns:1fr 1fr}.l-examples img:nth-child(3){display:none}}
+  @media (max-width:600px){.l-examples img{height:360px}.l-ex-nav{display:none}.l-grid{grid-template-columns:1fr 1fr;gap:10px}.l-card{padding:14px}.l-card h3{font-size:14.5px}.l-card p{font-size:12.5px}}
 </style>`;
 
 /** Pares español → inglés de todos los textos de la portada (para cambiar de idioma sin recargar). */
