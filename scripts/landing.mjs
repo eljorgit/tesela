@@ -253,13 +253,47 @@ function landingHtml(t, prefix) {
       ${t.faq.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('\n      ')}
     </div>
   </section>
-  <p class="l-cta"><a href="#top" class="l-btn">${esc(t.cta)}</a></p>
+  <p class="l-cta"><a href="#top" class="l-btn" onclick="event.preventDefault();window.scrollTo({top:0,behavior:'smooth'})">${esc(t.cta)}</a></p>
   <footer class="l-foot">
     <span>${esc(t.footerBy)} · <a href="https://malvioapps.com" rel="noopener">MalvioApps</a></span>
     ${realPhotos ? `<span>${esc(t.photosCredit)} <a href="https://wordpress.org/photos/" rel="noopener">WordPress Photo Directory</a> (CC0)</span>` : ''}
-    <span><a href="${prefix}privacidad.html">${esc(t.privacyLink)}</a> · <a href="https://github.com/eljorgit/tesela" rel="noopener">GitHub</a> · <a href="${t.other.href}" hreflang="${t.other.lang}">${t.other.label}</a> · v${pkg.version}</span>
+    <span class="l-langs">${langLinks(prefix)}</span>
+    <span><a href="${prefix}privacidad.html">${esc(t.privacyLink)}</a> · <a href="https://github.com/eljorgit/tesela" rel="noopener">GitHub</a> · v${pkg.version}</span>
   </footer>
 </div>`;
+}
+
+const FLAG_ES =
+  '<svg viewBox="0 0 30 20" width="18" height="12" aria-hidden="true"><rect width="30" height="20" fill="#c60b1e"/><rect y="5" width="30" height="10" fill="#ffc400"/></svg>';
+const FLAG_EN =
+  '<svg viewBox="0 0 60 30" width="18" height="12" aria-hidden="true"><clipPath id="tf"><path d="M30,15 h30 v15 z v15 h-30 z h-30 v-15 z v-15 h30 z"/></clipPath><path d="M0,0 v30 h60 v-30 z" fill="#012169"/><path d="M0,0 L60,30 M60,0 L0,30" stroke="#fff" stroke-width="6"/><path d="M0,0 L60,30 M60,0 L0,30" clip-path="url(#tf)" stroke="#C8102E" stroke-width="4"/><path d="M30,0 v30 M0,15 h60" stroke="#fff" stroke-width="10"/><path d="M30,0 v30 M0,15 h60" stroke="#C8102E" stroke-width="6"/></svg>';
+
+/** Enlaces de idioma con bandera; al pulsar se guarda la elección. */
+function langLinks(prefix) {
+  // Sin recargar si la app ya ha arrancado; si no, enlace normal (y se recuerda la elección).
+  const set = (l) =>
+    `onclick="try{localStorage.setItem('tesela.lang','${l}')}catch(e){}if(window.__teselaSetLang){event.preventDefault();window.__teselaSetLang('${l}');}"`;
+  return (
+    `<a href="${prefix}" hreflang="es" ${set('es')}>${FLAG_ES} Español</a> · ` +
+    `<a href="${prefix}en/" hreflang="en" ${set('en')}>${FLAG_EN} English</a>`
+  );
+}
+
+/**
+ * Idioma automático: la primera vez se va al idioma del dispositivo (español si lo prefiere;
+ * inglés para el resto). Si la persona eligió uno a mano, se respeta. No se aplica a los
+ * buscadores ni a los enlaces de QR o de plantillas.
+ */
+function langRedirect(lang) {
+  return `<script>(function(){try{
+var here='${lang}';
+if(/bot|crawl|spider|slurp|lighthouse|preview/i.test(navigator.userAgent))return;
+if(/[?&](enviar|recibir|plantilla)=/.test(location.search))return;
+var want=localStorage.getItem('tesela.lang');
+if(!want){var ls=navigator.languages||[navigator.language||''];want='en';
+for(var i=0;i<ls.length;i++){var l=(ls[i]||'').slice(0,2).toLowerCase();if(l==='es'||l==='en'){want=l;break;}}}
+if(want!==here){location.replace(new URL(want==='en'?'en/':'./',document.baseURI).href+location.search+location.hash);}
+}catch(e){}})();</script>`;
 }
 
 /** Lo que se ve antes de que arranque la app (y lo que lee un buscador sin JavaScript). */
@@ -269,6 +303,7 @@ function heroFallback(t) {
 
 const CSS = `
 <style>
+  html{scroll-behavior:smooth}
   body.home{overflow:auto;height:auto}
   body.home app-root{height:auto;min-height:100dvh}
   #landing{display:none}
@@ -305,9 +340,24 @@ const CSS = `
   .l-faq p{margin-top:8px}
   .l-cta{text-align:center;margin:20px 0 34px}
   .l-btn{display:inline-block;background:var(--text);color:var(--bg);padding:12px 22px;border-radius:12px;font-weight:600;text-decoration:none}
+  .l-langs a{display:inline-flex;align-items:center;gap:6px}
+  .l-langs svg{border-radius:2px}
   .l-foot{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:22px}
   @media (max-width:600px){.l-examples{grid-template-columns:1fr 1fr}.l-examples img:nth-child(3){display:none}}
 </style>`;
+
+/** Pares español → inglés de todos los textos de la portada (para cambiar de idioma sin recargar). */
+function pairsOf(a, b, out = []) {
+  if (typeof a === 'string' && typeof b === 'string') {
+    if (a !== b) out.push([a, b]);
+  } else if (Array.isArray(a) && Array.isArray(b)) {
+    a.forEach((x, i) => pairsOf(x, b[i], out));
+  } else if (a && b && typeof a === 'object') {
+    for (const k of Object.keys(a)) if (k !== 'path' && k !== 'other' && k !== 'ogLocale') pairsOf(a[k], b[k], out);
+  }
+  return out;
+}
+const DICT = pairsOf(T.es, T.en);
 
 function page(lang) {
   const t = T[lang];
@@ -358,6 +408,8 @@ function page(lang) {
   <meta name="twitter:image" content="${SITE}/icons/og.png">
   <meta name="twitter:image:alt" content="${esc(t.ogAlt)}">
   <script type="application/ld+json">${JSON.stringify(jsonld)}</script>${CSS}
+  ${langRedirect(lang)}
+  <script>window.__teselaDict=${JSON.stringify(DICT).replace(/</g, '\\u003c')};</script>
 </head>`;
 
   let html = built
