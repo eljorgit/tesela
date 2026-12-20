@@ -17,6 +17,7 @@ import {
 } from 'mediabunny';
 import { MediaItem } from './models';
 import { Drawable, Scene, renderScene } from './render';
+import { frameAt, playSegments, playbackRate } from './timing';
 
 export interface Resolution {
   w: number;
@@ -147,7 +148,7 @@ async function decodeSegment(m: MediaItem, ctx: BaseAudioContext): Promise<Audio
 }
 
 /** Mezcla todas las pistas activas respetando volumen, recorte y franjas. */
-export async function mixAudio(videos: MediaItem[], duration: number, loop: boolean): Promise<AudioBuffer | null> {
+export async function mixAudio(videos: MediaItem[], duration: number): Promise<AudioBuffer | null> {
   const active = videos.filter((v) => v.hasAudio && v.volume > 0 && mergeRanges(v.audioRanges, duration).length);
   if (!active.length) return null;
   const sr = 48000;
@@ -167,13 +168,14 @@ export async function mixAudio(videos: MediaItem[], duration: number, loop: bool
       gain.gain.linearRampToValueAtTime(0, b);
     }
     gain.connect(ctx.destination);
-    const len = v.trimEnd - v.trimStart;
-    for (let k = 0; k * len < duration; k++) {
+    // Suena solo mientras el vídeo avanza (respeta inicio, pausas, bucle y velocidad).
+    const rate = playbackRate(v, duration);
+    for (const s of playSegments(v, duration)) {
       const src = ctx.createBufferSource();
       src.buffer = seg;
+      src.playbackRate.value = rate;
       src.connect(gain);
-      src.start(k * len);
-      if (!loop) break;
+      src.start(s.t0, s.local0, (s.t1 - s.t0) * rate);
     }
   }
   if (!any) return null;
@@ -188,7 +190,6 @@ export interface VideoExportOptions {
   res: Resolution;
   fps: number;
   duration: number;
-  loop: boolean;
   bitrate: number;
 }
 
@@ -233,7 +234,7 @@ export async function exportVideo(
   signal: AbortSignal,
 ): Promise<VideoExportResult> {
   const warnings: string[] = [];
-  const { fps, duration, loop } = opts;
+  const { fps, duration } = opts;
   let res = opts.res;
   let bitrate = opts.bitrate;
 
@@ -257,7 +258,7 @@ export async function exportVideo(
   // 2) Audio mezclado
   onProgress(0, 'Mezclando el audio…');
   const videos = media.filter((m) => m.kind === 'video');
-  const mixed = await mixAudio(videos, duration, loop);
+  const mixed = await mixAudio(videos, duration);
   let audioCodec: 'aac' | 'opus' | null = null;
   if (mixed) {
     audioCodec = (await getFirstEncodableAudioCodec(['aac', 'opus'], {
@@ -299,13 +300,10 @@ export async function exportVideo(
         continue;
       }
       const first = await track.getFirstTimestamp();
-      const len = Math.max(1 / fps, m.trimEnd - m.trimStart);
       const sink = new VideoSampleSink(track);
       const timestamps = function* () {
         for (let i = 0; i < total; i++) {
-          const t = i / fps;
-          const local = loop ? t % len : Math.min(t, len - 1 / fps);
-          yield first + m.trimStart + local;
+          yield first + m.trimStart + frameAt(m, i / fps, duration).local;
         }
       };
       const feed: VideoFeed = { media: m, iter: sink.samplesAtTimestamps(timestamps()), current: null, input };

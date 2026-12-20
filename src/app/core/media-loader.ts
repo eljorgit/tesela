@@ -47,6 +47,9 @@ async function loadImage(file: File, url: string, id: string): Promise<MediaItem
     hasAudio: false,
     volume: 1,
     audioRanges: [],
+    fill: 'freeze',
+    offset: 0,
+    holds: [],
   };
 }
 
@@ -116,6 +119,9 @@ async function loadVideo(file: File, url: string, id: string): Promise<MediaItem
     hasAudio,
     volume: 1,
     audioRanges: [],
+    fill: 'freeze',
+    offset: 0,
+    holds: [],
   };
 }
 

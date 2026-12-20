@@ -51,6 +51,12 @@ export interface MediaItem {
   volume: number;
   /** Franjas (en segundos de la historia) en las que suena este vídeo. */
   audioRanges: [number, number][];
+  /** Si dura menos que la historia: congelar, repetir o ajustar la velocidad. */
+  fill: import('./timing').FillMode;
+  /** Segundo de la historia en el que empieza. */
+  offset: number;
+  /** Pausas: franjas de la historia en las que el vídeo se queda quieto. */
+  holds: [number, number][];
 }
 
 export type BackgroundMode = 'white' | 'black' | 'blur' | 'color' | 'gradient';
