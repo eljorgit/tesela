@@ -11,7 +11,7 @@ import {
 } from '@angular/core';
 import { EditorStore } from '../../../core/editor-store';
 import { DividerInfo, MIN_SIZE } from '../../../core/layout';
-import { CellTransform, TextItem, slideHeight } from '../../../core/models';
+import { CellTransform, TextItem, slideHeight, sourceEl } from '../../../core/models';
 import { previewDrawable } from '../../../core/frame-cache';
 import { Drawable, layoutAtBase, layoutText, renderScene, sceneGeometry } from '../../../core/render';
 import { polyToSvg } from '../../../core/shapes';
@@ -77,6 +77,20 @@ export class Stage implements AfterViewInit, OnDestroy {
     return this.store.texts().map((t) => {
       const L = layoutText(t, t.size * k);
       return { t, w: L.w, h: L.h, x: t.x * W, y: t.y * H, deg: (t.rotation * 180) / Math.PI };
+    });
+  });
+
+  /** Cajas de las fotos libres de encima. */
+  readonly stickerBoxes = computed(() => {
+    this.store.version();
+    const k = this.k();
+    const W = this.w();
+    const H = this.h();
+    return (this.store.scene().stickers ?? []).map((s) => {
+      const w = s.w * k;
+      const el = s.el;
+      const h = el && el.naturalWidth ? (w * el.naturalHeight) / el.naturalWidth : w;
+      return { s, w, h, x: s.x * W, y: s.y * H, deg: (s.rotation * 180) / Math.PI };
     });
   });
 
@@ -217,7 +231,7 @@ export class Stage implements AfterViewInit, OnDestroy {
     const ctx = cv.getContext('2d', { alpha: false });
     if (!ctx) return;
     const drawables = new Map<string, Drawable | null>();
-    for (const m of this.store.media()) drawables.set(m.id, previewDrawable(m.id, m.el));
+    for (const m of this.store.media()) drawables.set(m.id, previewDrawable(m.id, sourceEl(m)));
     renderScene(ctx, cv.width, cv.height, this.store.scene(), drawables, true, this.store.now());
   }
 
@@ -229,12 +243,32 @@ export class Stage implements AfterViewInit, OnDestroy {
   onBackgroundDown(e: PointerEvent) {
     const t = e.target as HTMLElement;
     if (t.closest('.cell, .divider')) return;
-    if (this.pointers.size) return;
+    if (this.pointers.size || this.tg) return;
     this.store.selectedId.set(null);
     this.store.selectedTextId.set(null);
+    this.store.selectedStickerId.set(null);
   }
 
+  /** Texto o foto libre con la que se está trabajando: mientras exista, todos los dedos van a ella. */
+  private activeLayer(): { kind: 'text' | 'sticker'; id: string } | null {
+    if (this.tg) return { kind: this.tg.kind, id: this.tg.id };
+    const t = this.store.selectedTextId();
+    if (t) return { kind: 'text', id: t };
+    const s = this.store.selectedStickerId();
+    if (s) return { kind: 'sticker', id: s };
+    return null;
+  }
+
+  /** Hay algo de encima elegido: las celdas y los separadores no responden. */
+  readonly layerActive = computed(() => !!this.store.selectedTextId() || !!this.store.selectedStickerId());
+
   onPointerDown(e: PointerEvent) {
+    const layer = this.gesture ? null : this.activeLayer();
+    if (layer) {
+      // Con un texto o una foto elegida, cualquier dedo en el lienzo la mueve, la amplía o la gira.
+      this.onTextDown(e, layer.id, layer.kind, true);
+      return;
+    }
     if ((e.target as HTMLElement).closest('.divider')) return;
     // Un dedo nuevo fuera de las celdas y sin gesto en curso: es un toque en el fondo.
     if (!this.gesture && !(e.target as HTMLElement).closest('.cell')) return;
@@ -299,6 +333,7 @@ export class Stage implements AfterViewInit, OnDestroy {
   }
 
   onPointerMove(e: PointerEvent) {
+    if (this.tg?.pts.has(e.pointerId)) return this.onTextMove(e);
     if (!this.pointers.has(e.pointerId)) return;
     this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     const sd = this.swapDrag();
@@ -358,6 +393,7 @@ export class Stage implements AfterViewInit, OnDestroy {
   }
 
   onPointerUp(e: PointerEvent) {
+    if (this.tg?.pts.has(e.pointerId)) return this.onTextUp(e);
     if (!this.pointers.has(e.pointerId)) return;
     this.pointers.delete(e.pointerId);
     const sd = this.swapDrag();
@@ -408,16 +444,41 @@ export class Stage implements AfterViewInit, OnDestroy {
   // Textos: tocar para elegir, arrastrar para mover, pellizcar para tamaño y giro
   // -------------------------------------------------------------------------
 
-  private tg: { id: string; base: TextItem; pts: Map<number, Pt>; basePts: Map<number, Pt>; moved: boolean; t0: number } | null = null;
+  private tg: { id: string; kind: 'text' | 'sticker'; base: { x: number; y: number; size: number; rotation: number }; outside: boolean; pts: Map<number, Pt>; basePts: Map<number, Pt>; moved: boolean; t0: number } | null = null;
 
-  onTextDown(e: PointerEvent, id: string) {
+  /** Posición, tamaño y giro de un texto o una foto libre (el tamaño de la foto es su ancho). */
+  private layerOf(kind: 'text' | 'sticker', id: string) {
+    if (kind === 'text') {
+      const t = this.store.texts().find((x) => x.id === id);
+      return t ? { x: t.x, y: t.y, size: t.size, rotation: t.rotation } : null;
+    }
+    const s = this.store.stickers().find((x) => x.id === id);
+    return s ? { x: s.x, y: s.y, size: s.w, rotation: s.rotation } : null;
+  }
+
+  private setLayer(kind: 'text' | 'sticker', id: string, p: { x?: number; y?: number; size?: number; rotation?: number }) {
+    if (kind === 'text') this.store.updateText(id, p);
+    else {
+      const { size, ...rest } = p;
+      this.store.updateSticker(id, size != null ? { ...rest, w: size } : rest);
+    }
+  }
+
+  onTextDown(e: PointerEvent, id: string, kind: 'text' | 'sticker' = 'text', outside = false) {
+    // Si se está moviendo una foto de una celda, este dedo es para esa foto.
+    if (this.gesture) return;
+    // Si ya hay dedos sobre otra capa, este dedo se suma a esa.
+    if (this.tg && this.tg.id !== id) {
+      id = this.tg.id;
+      kind = this.tg.kind;
+    }
     e.stopPropagation();
     e.preventDefault();
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-    const t = this.store.texts().find((x) => x.id === id);
+    const t = this.layerOf(kind, id);
     if (!t) return;
     if (!this.tg || this.tg.id !== id) {
-      this.tg = { id, base: { ...t }, pts: new Map(), basePts: new Map(), moved: false, t0: performance.now() };
+      this.tg = { id, kind, base: { ...t }, pts: new Map(), basePts: new Map(), moved: false, t0: performance.now(), outside };
     }
     this.tg.pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
     this.tg.base = { ...t };
@@ -457,7 +518,7 @@ export class Stage implements AfterViewInit, OnDestroy {
         hh.push(H / 2);
       }
       this.guides.set({ v, h: hh });
-      this.store.updateText(g.id, { x, y });
+      this.setLayer(g.kind, g.id, { x, y });
     } else if (ids.length >= 2) {
       const a0 = g.basePts.get(ids[0])!;
       const b0 = g.basePts.get(ids[1])!;
@@ -470,8 +531,8 @@ export class Stage implements AfterViewInit, OnDestroy {
       const mid0 = { x: (a0.x + b0.x) / 2, y: (a0.y + b0.y) / 2 };
       const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
       g.moved = true;
-      this.store.updateText(g.id, {
-        size: clamp(g.base.size * (d / d0), 16, 900),
+      this.setLayer(g.kind, g.id, {
+        size: clamp(g.base.size * (d / d0), g.kind === 'text' ? 16 : 60, g.kind === 'text' ? 900 : 4000),
         rotation: snapAngle(g.base.rotation + (ang - ang0)),
         x: g.base.x + (mid.x - mid0.x) / W,
         y: g.base.y + (mid.y - mid0.y) / H,
@@ -484,24 +545,28 @@ export class Stage implements AfterViewInit, OnDestroy {
     if (!g || !g.pts.has(e.pointerId)) return;
     g.pts.delete(e.pointerId);
     if (g.pts.size === 0) {
-      if (!g.moved && performance.now() - g.t0 < 500) this.store.selectText(g.id);
-      else if (g.moved) this.store.selectText(g.id);
+      if (g.outside && !g.moved) {
+        // Un toque fuera de lo elegido lo suelta (y deja volver a tocar las fotos).
+        this.store.selectedTextId.set(null);
+        this.store.selectedStickerId.set(null);
+      } else if (g.kind === 'sticker') this.store.selectSticker(g.id);
+      else this.store.selectText(g.id);
       this.guides.set({ v: [], h: [] });
       this.tg = null;
     } else {
-      const t = this.store.texts().find((x) => x.id === g.id);
+      const t = this.layerOf(g.kind, g.id);
       if (t) g.base = { ...t };
       g.basePts = new Map([...g.pts].map(([k, v]) => [k, { ...v }]));
     }
   }
 
-  onTextWheel(e: WheelEvent, id: string) {
+  onTextWheel(e: WheelEvent, id: string, kind: 'text' | 'sticker' = 'text') {
     e.preventDefault();
     e.stopPropagation();
-    const t = this.store.texts().find((x) => x.id === id);
+    const t = this.layerOf(kind, id);
     if (!t) return;
-    if (e.shiftKey || e.altKey) this.store.updateText(id, { rotation: snapAngle(t.rotation + e.deltaY * 0.003) });
-    else this.store.updateText(id, { size: clamp(t.size * Math.exp(-e.deltaY * 0.0015), 16, 900) });
+    if (e.shiftKey || e.altKey) this.setLayer(kind, id, { rotation: snapAngle(t.rotation + e.deltaY * 0.003) });
+    else this.setLayer(kind, id, { size: clamp(t.size * Math.exp(-e.deltaY * 0.0015), kind === 'text' ? 16 : 60, kind === 'text' ? 900 : 4000) });
   }
 
   // -------------------------------------------------------------------------
