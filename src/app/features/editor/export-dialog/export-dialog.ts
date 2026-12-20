@@ -84,7 +84,7 @@ export class ExportDialog {
   readonly eta = signal('');
   /** Nombre del archivo (sin extensión); se propone uno con la fecha al abrir. */
   readonly fileName = signal('');
-  readonly ext = computed(() => (this.store.hasVideo() ? 'mp4' : this.imageFormat() === 'png' ? 'png' : 'jpg'));
+  readonly ext = computed(() => (this.store.isVideo() ? 'mp4' : this.imageFormat() === 'png' ? 'png' : 'jpg'));
   readonly error = signal<string | null>(null);
   readonly result = signal<Result | null>(null);
   readonly canShare = signal(false);
@@ -177,7 +177,7 @@ export class ExportDialog {
     const nameOf = (i: number, ext: string) => (n > 1 ? `${base}-${i + 1}.${ext}` : `${base}.${ext}`);
     const scene = this.store.scene();
     const media = this.store.media();
-    if (!this.store.hasVideo()) {
+    if (!this.store.isVideo()) {
       this.stage.set(prefix + 'Creando la imagen…');
       const fmt = this.imageFormat();
       const blobs = await exportImage(scene, media, this.res(), fmt);
