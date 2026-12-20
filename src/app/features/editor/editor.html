@@ -89,7 +89,7 @@
           (onClick)="store.toggle()"
           [ariaLabel]="store.playing() ? 'Pausa' : 'Reproducir'"
         />
-        <p-slider class="scrub" [min]="0" [max]="store.duration()" [step]="0.01" [ngModel]="store.time()" (ngModelChange)="onSeek($event)" />
+        <app-slider class="scrub" [min]="0" [max]="store.duration()" [step]="0.01" [ngModel]="store.time()" (ngModelChange)="onSeek($event)" />
         <span class="time">{{ fmt(store.time()) }} / {{ fmt(store.duration()) }}</span>
       </div>
     }
