@@ -27,6 +27,17 @@
           "/**/*.(svg|cur|jpg|jpeg|png|webp|gif|otf|ttf|woff|woff2)"
         ]
       }
+    },
+    {
+      "name": "encuadre",
+      "installMode": "lazy",
+      "updateMode": "lazy",
+      "resources": {
+        "files": [
+          "/mediapipe/**",
+          "/models/**"
+        ]
+      }
     }
   ],
   "navigationUrls": [
