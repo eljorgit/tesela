@@ -1,7 +1,7 @@
 import { Component, HostListener, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Button } from 'primeng/button';
-import { Slider } from 'primeng/slider';
+import { AppSlider } from '../../shared/slider';
 import { EditorStore, PanelTab } from '../../core/editor-store';
 import { fmtTime } from '../../core/format';
 import { MAX_MEDIA } from '../../core/models';
@@ -27,7 +27,7 @@ function readCollapsed() {
 
 @Component({
   selector: 'app-editor',
-  imports: [FormsModule, Button, Slider, Stage, LayoutPanel, StylePanel, TextPanel, AudioPanel, CellPanel, ExportDialog, Preview, ReceiveDialog, StoryStrip, Organizer],
+  imports: [FormsModule, Button, AppSlider, Stage, LayoutPanel, StylePanel, TextPanel, AudioPanel, CellPanel, ExportDialog, Preview, ReceiveDialog, StoryStrip, Organizer],
   templateUrl: './editor.html',
   styleUrl: './editor.scss',
 })
