@@ -15,6 +15,17 @@ import { Scene, containScale, sceneGeometry, transformAt } from './render';
 import { askPersistentStorage, clearSession, loadSession, putFile, saveState } from './persistence';
 import { CellShape, CreativeKind, CreativeLayout, creativeSupports } from './shapes';
 
+export interface NoticeAction {
+  label: string;
+  icon?: string;
+  run: () => void;
+}
+
+export interface Notice {
+  text: string;
+  action?: NoticeAction;
+}
+
 /** Distancia (s) para considerar que el tiempo actual está sobre un punto. */
 const KF_SNAP = 0.12;
 
@@ -34,7 +45,7 @@ export class EditorStore {
     background: 'white',
     color: '#111111',
     blurSourceId: null,
-    gap: 12,
+    gap: 0,
     padding: 0,
     radius: 0,
     shape: 'rect',
@@ -45,7 +56,7 @@ export class EditorStore {
   readonly loading = signal(false);
   /** Vista previa a pantalla completa. */
   readonly previewing = signal(false);
-  readonly messages = signal<string[]>([]);
+  readonly messages = signal<Notice[]>([]);
 
   /** Se incrementa en cada mutación en sitio. */
   readonly version = signal(0);
@@ -175,6 +186,13 @@ export class EditorStore {
     this.notify('No se ha podido guardar en el navegador (¿falta espacio?). Al recargar podrías perder los cambios.');
   }
 
+  /** Guarda ya (por ejemplo, antes de recargar la página). */
+  async saveNow() {
+    if (this.saveTimer) clearTimeout(this.saveTimer);
+    if (!this.media().length) return;
+    await saveState(this.snapshot(), this.media().map((m) => m.id)).catch(() => undefined);
+  }
+
   private saveSoon() {
     if (this.saveTimer) clearTimeout(this.saveTimer);
     this.saveTimer = setTimeout(() => {
@@ -262,8 +280,9 @@ export class EditorStore {
     this.seek(Math.min(this.clock, this.duration()));
   }
 
-  notify(msg: string) {
-    this.messages.update((m) => [...m, msg]);
+  /** Aviso breve. Con `action`, el aviso muestra un botón y no se cierra solo. */
+  notify(text: string, action?: NoticeAction) {
+    this.messages.update((m) => [...m, { text, action }]);
   }
 
   // -------------------------------------------------------------------------
