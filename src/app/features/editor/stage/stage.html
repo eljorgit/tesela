@@ -1,5 +1,27 @@
-<div class="frame" [style.width.px]="w()" [style.height.px]="h()">
+<div class="frame" [style.width.px]="w()" [style.height.px]="h()" [style.--fw]="w() + 'px'">
   <canvas #cv></canvas>
+
+  <!-- Cómo se verá en Instagram: barra de progreso, perfil y caja de respuesta (no se exporta) -->
+  @if (store.igOverlay()) {
+    <div class="ig" aria-hidden="true">
+      <div class="ig-top">
+        <div class="ig-bar"><span></span></div>
+        <div class="ig-head">
+          <span class="ig-avatar"></span>
+          <span class="ig-name"></span>
+          <span class="ig-time"></span>
+          <span class="ig-spacer"></span>
+          <i class="bi bi-three-dots"></i>
+          <i class="bi bi-x-lg"></i>
+        </div>
+      </div>
+      <div class="ig-bottom">
+        <span class="ig-reply">Enviar mensaje</span>
+        <i class="bi bi-heart"></i>
+        <i class="bi bi-send"></i>
+      </div>
+    </div>
+  }
   <div
     #overlay
     class="overlay"
@@ -85,5 +107,16 @@
 @if (dragLabel(); as l) {
   <div class="drag-label" [style.left.px]="l.x" [style.top.px]="l.y - 44">{{ l.text }}</div>
 }
+
+<button
+  class="ig-toggle"
+  [class.on]="store.igOverlay()"
+  (pointerdown)="$event.stopPropagation()"
+  (click)="store.toggleIgOverlay()"
+  [attr.aria-label]="store.igOverlay() ? 'Ocultar la interfaz de Instagram' : 'Ver la interfaz de Instagram'"
+  [attr.title]="store.igOverlay() ? 'Ocultar la interfaz de Instagram' : 'Ver cómo queda en Instagram'"
+>
+  <i [class]="store.igOverlay() ? 'bi bi-phone-fill' : 'bi bi-phone'"></i>
+</button>
 
 <div #videoHost class="video-host" aria-hidden="true"></div>

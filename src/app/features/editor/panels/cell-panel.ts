@@ -5,6 +5,7 @@ import { SelectButton } from 'primeng/selectbutton';
 import { Slider } from 'primeng/slider';
 import { EditorStore } from '../../../core/editor-store';
 import { fmtTime } from '../../../core/format';
+import { FillMode, cleanHolds, playSegments, playbackRate } from '../../../core/timing';
 
 @Component({
   selector: 'app-cell-panel',
@@ -46,6 +47,66 @@ import { fmtTime } from '../../../core/format';
         <b>{{ deg() }}°</b>
         <button class="reset" [disabled]="deg() === 0" (click)="setDeg(0)" aria-label="Restablecer"><i class="bi bi-arrow-counterclockwise"></i></button>
       </div>
+
+      @if (m.kind === 'video') {
+        <div class="label"><i class="bi bi-clock-history"></i> Tiempo del vídeo en la historia</div>
+        <div class="tl" (click)="seekTrack($event)">
+          @for (s of timeline().play; track $index) {
+            <span class="play" [style.left.%]="s.l" [style.width.%]="s.w"></span>
+          }
+          @for (h of timeline().holds; track $index) {
+            <span class="hold" [style.left.%]="h.l" [style.width.%]="h.w"></span>
+          }
+          <span class="head" [style.left.%]="(store.time() / dur()) * 100"></span>
+        </div>
+        <div class="tl-legend">
+          <span><i class="sw play"></i> se reproduce</span><span><i class="sw hold"></i> pausa</span><span><i class="sw still"></i> quieto</span>
+        </div>
+
+        <div class="sub">Si dura menos que la historia</div>
+        <p-selectbutton
+          [options]="fillOptions"
+          optionLabel="label"
+          optionValue="value"
+          [allowEmpty]="false"
+          [ngModel]="m.fill"
+          (ngModelChange)="store.setFill(m.id, $event)"
+          size="small"
+        />
+        @if (m.fill === 'stretch') {
+          <p class="hint">Velocidad {{ rate().toFixed(2) }}× para ocupar toda la historia{{ rate() < 1 ? ' (más lento)' : rate() > 1 ? ' (más rápido)' : '' }}. El sonido cambia de tono.</p>
+        }
+
+        <div class="slider-row">
+          <span>Empieza</span>
+          <p-slider [min]="0" [max]="dur()" [step]="0.1" [ngModel]="m.offset" (ngModelChange)="store.setOffset(m.id, $event)" />
+          <b>{{ m.offset.toFixed(1) }} s</b>
+          <button class="reset" [disabled]="m.offset === 0" (click)="store.setOffset(m.id, 0)" aria-label="Restablecer">
+            <i class="bi bi-arrow-counterclockwise"></i>
+          </button>
+        </div>
+
+        <div class="sub between">
+          <span>Pausas</span>
+          <button class="link add" (click)="store.addHold(m.id)"><i class="bi bi-pause-circle"></i> Añadir pausa</button>
+        </div>
+        @for (h of m.holds; track $index; let i = $index) {
+          <div class="range-row">
+            <p-slider
+              [range]="true"
+              [min]="0"
+              [max]="dur()"
+              [step]="0.1"
+              [ngModel]="[clampT(h[0]), clampT(h[1])]"
+              (ngModelChange)="store.setHold(m.id, i, $event[0], $event[1])"
+            />
+            <span class="range-text">{{ clampT(h[0]).toFixed(1) }}–{{ clampT(h[1]).toFixed(1) }} s</span>
+            <p-button icon="bi bi-x-lg" [text]="true" [rounded]="true" severity="secondary" size="small" (onClick)="store.removeHold(m.id, i)" ariaLabel="Quitar pausa" />
+          </div>
+        } @empty {
+          <p class="hint">Sin pausas. Una pausa deja el vídeo quieto unos segundos y luego sigue.</p>
+        }
+      }
 
       @if (store.hasVideo()) {
         <div class="label between">
@@ -166,6 +227,33 @@ export class CellPanel {
     if (d < -180) d += 360;
     return d;
   });
+
+  readonly fillOptions: { label: string; value: FillMode }[] = [
+    { label: 'Congelar', value: 'freeze' },
+    { label: 'Repetir', value: 'loop' },
+    { label: 'Ajustar velocidad', value: 'stretch' },
+  ];
+
+  readonly rate = computed(() => {
+    const m = this.store.selected();
+    return m ? playbackRate(m, this.dur()) : 1;
+  });
+
+  /** Barra de tiempo: tramos en que se reproduce y pausas (en % de la historia). */
+  readonly timeline = computed(() => {
+    const m = this.store.selected();
+    const D = this.dur();
+    if (!m || m.kind !== 'video') return { play: [], holds: [] };
+    const pct = (a: number, b: number) => ({ l: (a / D) * 100, w: ((b - a) / D) * 100 });
+    return {
+      play: playSegments(m, D).map((s) => pct(s.t0, s.t1)),
+      holds: cleanHolds(m, D).map(([a, b]) => pct(a, b)),
+    };
+  });
+
+  clampT(v: number) {
+    return Math.min(v, this.dur());
+  }
 
   private lastTrim: [number, number] | null = null;
 

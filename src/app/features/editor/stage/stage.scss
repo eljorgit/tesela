@@ -193,3 +193,111 @@ canvas {
     }
   }
 }
+
+/* ---- Capa "como en Instagram" (proporciones relativas al ancho del lienzo) ---- */
+.ig {
+  --u: calc(var(--fw) / 100); /* 1 % del ancho */
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.ig-top {
+  padding: calc(var(--u) * 2) calc(var(--u) * 2.5) 0;
+  background: linear-gradient(rgba(0, 0, 0, 0.35), transparent);
+  padding-bottom: calc(var(--u) * 6);
+}
+
+.ig-bar {
+  height: max(2px, calc(var(--u) * 0.6));
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.45);
+  overflow: hidden;
+
+  span {
+    display: block;
+    width: 38%;
+    height: 100%;
+    background: #fff;
+  }
+}
+
+.ig-head {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 2);
+  margin-top: calc(var(--u) * 2.5);
+  font-size: calc(var(--u) * 4.2);
+
+  .ig-avatar {
+    width: calc(var(--u) * 8);
+    height: calc(var(--u) * 8);
+    border-radius: 50%;
+    background: #fff;
+    flex: none;
+  }
+  .ig-name {
+    width: calc(var(--u) * 22);
+    height: calc(var(--u) * 2.4);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.95);
+  }
+  .ig-time {
+    width: calc(var(--u) * 7);
+    height: calc(var(--u) * 2.4);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.6);
+  }
+  .ig-spacer {
+    flex: 1;
+  }
+}
+
+.ig-bottom {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 4);
+  padding: calc(var(--u) * 8) calc(var(--u) * 3.5) calc(var(--u) * 4);
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.35));
+  font-size: calc(var(--u) * 5.6);
+
+  .ig-reply {
+    flex: 1;
+    font-size: calc(var(--u) * 3.6);
+    padding: calc(var(--u) * 2.6) calc(var(--u) * 4.5);
+    border: 1px solid rgba(255, 255, 255, 0.75);
+    border-radius: 999px;
+    color: rgba(255, 255, 255, 0.9);
+    white-space: nowrap;
+  }
+}
+
+/* Botón flotante en la esquina, fuera del lienzo */
+.ig-toggle {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 17px;
+  cursor: pointer;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+
+  &.on {
+    color: var(--text);
+    border-color: var(--text);
+  }
+}
