@@ -40,9 +40,18 @@ body {
   border: 1px solid var(--line) !important;
 }
 
+/* Barras de desplazamiento iguales en toda la app: finas y sin carril de fondo. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #3a3a42 transparent;
+}
 ::-webkit-scrollbar {
   height: 6px;
   width: 6px;
+  background: transparent;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
 }
 ::-webkit-scrollbar-corner {
   background: transparent;

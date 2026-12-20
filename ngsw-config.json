@@ -48,6 +48,8 @@
     "!/en",
     "!/en/**",
     "!/es",
-    "!/es/**"
+    "!/es/**",
+    "!/privacidad",
+    "!/privacidad/**"
   ]
 }

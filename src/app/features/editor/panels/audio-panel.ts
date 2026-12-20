@@ -33,7 +33,7 @@ import { MAX_STORY_SECONDS, MediaItem } from '../../../core/models';
         <button class="reset" [disabled]="store.story().manualDuration === 15" (click)="store.setStory({ manualDuration: 15 })" aria-label="Restablecer"><i class="bi bi-arrow-counterclockwise"></i></button>
         </div>
       }
-      <p class="hint">Qué hace cada vídeo si dura menos (congelar, repetir o ajustar la velocidad), cuándo empieza y sus pausas se elige en la pestaña Celda.</p>
+      <p class="hint">Qué hace cada vídeo si dura menos (congelar, repetir o ajustar la velocidad), cuándo empieza y sus pausas se elige en la pestaña Selección.</p>
 
       <div class="label between">
         <span>Sonido</span>
