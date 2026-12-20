@@ -82,3 +82,41 @@ body {
 .pick-box button small { color: #a1a1aa; font-size: 12.5px; }
 @keyframes pick-up { from { transform: translateY(30px); opacity: 0; } }
 .pick-toast { position: fixed; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 3100; background: #fafafa; color: #09090b; padding: 10px 16px; border-radius: 12px; font-size: 14px; max-width: 90vw; text-align: center; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4); }
+
+/* Interruptores en vez de casillas */
+input[type='checkbox'] {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  width: 38px;
+  height: 22px;
+  border-radius: 999px;
+  background: #3f3f46;
+  position: relative;
+  cursor: pointer;
+  margin: 0;
+  transition: background 0.18s;
+  vertical-align: middle;
+}
+input[type='checkbox']::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fafafa;
+  transition: transform 0.18s;
+}
+input[type='checkbox']:checked {
+  background: #fafafa;
+}
+input[type='checkbox']:checked::after {
+  transform: translateX(16px);
+  background: #09090b;
+}
+input[type='checkbox']:focus-visible {
+  outline: 2px solid #a1a1aa;
+  outline-offset: 2px;
+}
