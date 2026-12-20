@@ -5,7 +5,7 @@ import { Editor } from './features/editor/editor';
 import { Home } from './features/home/home';
 import { Toasts } from './shared/toasts';
 import { Send } from './features/send/send';
-import { SEND_HASH } from './core/transfer';
+import { sendTarget } from './core/transfer';
 
 @Component({
   selector: 'app-root',
@@ -25,7 +25,7 @@ export class App {
   readonly store = inject(EditorStore);
 
   /** El móvil abre la web desde el QR para enviar fotos a otro dispositivo. */
-  readonly sending = location.hash.includes(SEND_HASH);
+  readonly sending = !!sendTarget();
 
   constructor() {
     if (!this.sending) this.store.restoreSession();
@@ -33,7 +33,17 @@ export class App {
     const sw = inject(SwUpdate);
     if (sw.isEnabled) {
       sw.versionUpdates.subscribe((e) => {
-        if (e.type === 'VERSION_READY') this.store.notify('Hay una versión nueva de tesela: recarga la página para usarla.');
+        if (e.type === 'VERSION_READY') {
+          this.store.notify('Hay una versión nueva de tesela.', {
+            label: 'Recargar ahora',
+            icon: 'bi bi-arrow-clockwise',
+            run: async () => {
+              await this.store.saveNow(); // no se pierde nada de la historia
+              await sw.activateUpdate().catch(() => undefined);
+              location.reload();
+            },
+          });
+        }
       });
     }
   }

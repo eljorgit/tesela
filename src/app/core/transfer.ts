@@ -5,7 +5,21 @@
  */
 import type { DataConnection, Peer as PeerT } from 'peerjs';
 
-export const SEND_HASH = 'enviar=';
+/** Parámetro de la URL que abre la pantalla de envío: https://…/?enviar=<id> (sin '#'). */
+export const SEND_PARAM = 'enviar';
+
+/** Id del dispositivo al que enviar, si la página se abrió desde un QR (también admite el formato antiguo con '#'). */
+export function sendTarget(): string | null {
+  const q = new URLSearchParams(location.search).get(SEND_PARAM);
+  if (q) return q;
+  const h = location.hash.split(`${SEND_PARAM}=`)[1];
+  return h || null;
+}
+
+/** Dirección de la pantalla principal (sin parámetros). */
+export function homeUrl(): string {
+  return location.origin + location.pathname;
+}
 const CHUNK = 64 * 1024;
 const HIGH_WATER = 4 * 1024 * 1024;
 const OPEN_TIMEOUT = 10000;
@@ -109,8 +123,7 @@ export class Receiver {
   }
 
   link(): string {
-    const base = location.href.split('#')[0];
-    return `${base}#${SEND_HASH}${this.id}`;
+    return `${homeUrl()}?${SEND_PARAM}=${this.id}`;
   }
 
   private accept(conn: DataConnection, ev: ReceiverEvents) {

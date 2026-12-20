@@ -1,7 +1,7 @@
 import { Component, OnDestroy, OnInit, signal } from '@angular/core';
 import { Button } from 'primeng/button';
 import { ProgressBar } from 'primeng/progressbar';
-import { SEND_HASH, Sender, fmtEta } from '../../core/transfer';
+import { Sender, fmtEta, homeUrl, sendTarget } from '../../core/transfer';
 
 type State = 'connecting' | 'ready' | 'sending' | 'done' | 'error';
 
@@ -11,7 +11,9 @@ type State = 'connecting' | 'ready' | 'sending' | 'done' | 'error';
   imports: [Button, ProgressBar],
   template: `
     <div class="wrap">
-      <div class="logo"><span></span><span></span><span></span><span></span></div>
+      <a class="logo" [href]="home" title="Ir a tesela" aria-label="Ir a la pantalla principal de tesela">
+        <span></span><span></span><span></span><span></span>
+      </a>
       <h1>Enviar a tesela</h1>
 
       @switch (state()) {
@@ -36,6 +38,7 @@ type State = 'connecting' | 'ready' | 'sending' | 'done' | 'error';
           <p-button label="Reintentar" icon="bi bi-arrow-clockwise" severity="secondary" [outlined]="true" (onClick)="connect()" />
         }
       }
+      <a class="go-home" [href]="home"><i class="bi bi-house"></i> Crear una historia en este dispositivo</a>
       <input #input type="file" accept="image/*,video/*" multiple hidden (change)="send(input)" />
     </div>
   `,
@@ -66,6 +69,20 @@ type State = 'connecting' | 'ready' | 'sending' | 'done' | 'error';
       grid-template-columns: 22px 14px;
       grid-template-rows: 14px 22px;
       gap: 4px;
+    }
+    .logo {
+      cursor: pointer;
+      padding: 6px;
+      border-radius: 8px;
+    }
+    .go-home {
+      margin-top: 18px;
+      font-size: 13px;
+      color: var(--muted);
+      text-decoration: none;
+    }
+    .go-home:hover {
+      color: var(--text);
     }
     .logo span {
       background: var(--text);
@@ -113,8 +130,9 @@ export class Send implements OnInit, OnDestroy {
   readonly name = signal('');
   readonly pct = signal(0);
   readonly eta = signal('calculando…');
+  readonly home = homeUrl();
   private sender: Sender | null = null;
-  private target = location.hash.split(SEND_HASH)[1] ?? '';
+  private target = sendTarget() ?? '';
 
   ngOnInit() {
     this.connect();
