@@ -4,6 +4,7 @@
 // (en docs/, que también usa el README). Todo texto: el repositorio no lleva binarios.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { buildExamples } from './examples.mjs';
+import { fetchModels } from './models.mjs';
 
 const DIST = 'dist/tesela/browser';
 const SITE = (process.env.SITE_URL || 'https://tesela.malvioapps.com').replace(/\/$/, '');
@@ -113,6 +114,8 @@ const ART = {
 
 // Ejemplos con fotos reales (o, si no se pueden descargar, las ilustraciones) en JPG.
 const realPhotos = await buildExamples(`${DIST}/docs`, ART);
+// Modelos del encuadre inteligente.
+const models = await fetchModels(`${DIST}/models`);
 
 // ---------------------------------------------------------------------------
 // Textos
@@ -447,4 +450,4 @@ writeFileSync(
 );
 writeFileSync(`${DIST}/robots.txt`, `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`);
 
-console.log(`✔ Portada en español e inglés, sitemap, robots.txt y ejemplos (${realPhotos ? 'fotos reales' : 'ilustraciones'})`);
+console.log(`✔ Portada en español e inglés, sitemap, robots.txt, ejemplos (${realPhotos ? 'fotos reales' : 'ilustraciones'}) y modelos de encuadre (${models}/2)`);
