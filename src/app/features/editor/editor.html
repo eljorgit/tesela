@@ -36,15 +36,6 @@
     ariaLabel="Añadir fotos o vídeos"
   />
   <p-button
-    icon="bi bi-play-btn"
-    [text]="true"
-    [rounded]="true"
-    severity="secondary"
-    (onClick)="store.previewing.set(true)"
-    ariaLabel="Previsualizar a pantalla completa"
-  />
-  <p-button label="Exportar" icon="bi bi-download" size="small" styleClass="export-btn" (onClick)="exportOpen.set(true)" />
-  <p-button
     icon="bi bi-qr-code"
     [text]="true"
     [rounded]="true"
@@ -52,6 +43,23 @@
     [disabled]="store.media().length >= max"
     (onClick)="receiveOpen.set(true)"
     ariaLabel="Añadir desde otro dispositivo"
+  />
+  <p-button
+    icon="bi bi-play-btn"
+    [text]="true"
+    [rounded]="true"
+    severity="secondary"
+    (onClick)="store.previewing.set(true)"
+    ariaLabel="Previsualizar a pantalla completa"
+  />
+  <p-splitbutton
+    label="Exportar"
+    icon="bi bi-download"
+    size="small"
+    styleClass="export-btn"
+    [model]="exportMenu"
+    appendTo="body"
+    (onClick)="openExport(null)"
   />
   <input #add type="file" accept="image/*,video/*" multiple hidden (change)="onAdd(add)" />
 </header>
@@ -107,7 +115,7 @@
   </aside>
 </main>
 
-<app-export-dialog [(visible)]="exportOpen" />
+<app-export-dialog [(visible)]="exportOpen" [intent]="exportIntent()" />
 <app-receive-dialog [(visible)]="receiveOpen" />
 
 <p-dialog

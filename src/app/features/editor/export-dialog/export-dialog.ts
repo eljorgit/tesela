@@ -1,4 +1,5 @@
-import { Component, computed, inject, model, signal } from '@angular/core';
+import { Component, computed, inject, input, model, signal } from '@angular/core';
+import { IS_APPLE, SHARE_ICON } from '../../../core/platform';
 import { FormsModule } from '@angular/forms';
 import { Button } from 'primeng/button';
 import { Dialog } from 'primeng/dialog';
@@ -17,6 +18,9 @@ import {
 } from '../../../core/exporter';
 import { fmtBytes, fmtTime } from '../../../core/format';
 
+/** Qué hacer al terminar: guardar el archivo, abrir el menú de compartir, o dejar elegir. */
+export type ExportIntent = 'download' | 'share' | null;
+
 interface Result {
   blob: Blob;
   url: string;
@@ -34,6 +38,9 @@ interface Result {
 export class ExportDialog {
   readonly store = inject(EditorStore);
   readonly visible = model(false);
+  readonly intent = input<ExportIntent>(null);
+  readonly shareIcon = SHARE_ICON;
+  readonly isApple = IS_APPLE;
 
   readonly auto = computed(() => autoResolution(this.store.media()));
   readonly resOptions = computed(() => [
@@ -132,6 +139,15 @@ export class ExportDialog {
   private setResult(blob: Blob, name: string, info: string, warnings: string[]) {
     const url = URL.createObjectURL(blob);
     this.result.set({ blob, url, name, info: `${info} · ${fmtBytes(blob.size)}`, warnings });
+    if (this.intent() === 'download') {
+      // Guardar directamente, sin pulsar otro botón.
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
     try {
       const file = new File([blob], name, { type: blob.type });
       this.canShare.set(!!navigator.canShare?.({ files: [file] }));

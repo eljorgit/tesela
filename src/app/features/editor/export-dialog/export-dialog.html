@@ -78,12 +78,23 @@
         @for (w of r.warnings; track $index) {
           <div class="warn">{{ w }}</div>
         }
+        @if (canShare()) {
+          <div class="hint">
+            Con <b>Compartir</b> elige Instagram → Historia y se abre con el archivo cargado{{ isApple ? '; o «Guardar vídeo» para mandarlo a Fotos' : '' }}.
+          </div>
+        }
         <div class="result-actions">
           <a class="p-button p-component download" [href]="r.url" [download]="r.name">
             <i class="bi bi-download"></i>&nbsp; Descargar
           </a>
           @if (canShare()) {
-            <p-button label="Compartir" icon="bi bi-share" severity="secondary" [outlined]="true" (onClick)="share()" />
+            <p-button
+              label="Compartir"
+              [icon]="shareIcon"
+              [severity]="intent() === 'share' ? 'primary' : 'secondary'"
+              [outlined]="intent() !== 'share'"
+              (onClick)="share()"
+            />
           }
         </div>
       </div>
@@ -95,7 +106,11 @@
       <p-button label="Cancelar" severity="secondary" [text]="true" (onClick)="cancel()" />
     } @else {
       <p-button label="Cerrar" severity="secondary" [text]="true" (onClick)="close()" />
-      <p-button [label]="result() ? 'Exportar de nuevo' : 'Exportar'" icon="bi bi-lightning-charge" (onClick)="start()" />
+      <p-button
+        [label]="result() ? 'Exportar de nuevo' : intent() === 'share' ? 'Exportar y compartir' : intent() === 'download' ? 'Exportar y guardar' : 'Exportar'"
+        [icon]="intent() === 'share' ? shareIcon : intent() === 'download' ? 'bi bi-download' : 'bi bi-lightning-charge'"
+        (onClick)="start()"
+      />
     }
   </ng-template>
 </p-dialog>

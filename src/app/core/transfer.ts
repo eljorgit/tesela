@@ -10,6 +10,42 @@ const CHUNK = 64 * 1024;
 const HIGH_WATER = 4 * 1024 * 1024;
 const OPEN_TIMEOUT = 10000;
 
+/** Calcula el tiempo restante con una velocidad media suavizada. */
+export class Eta {
+  private t0 = 0;
+  private b0 = 0;
+  private speed = 0; // bytes/s
+  reset() {
+    this.t0 = 0;
+    this.speed = 0;
+  }
+  /** Devuelve los segundos que faltan, o null si aún no hay datos suficientes. */
+  update(done: number, total: number): number | null {
+    const now = performance.now();
+    if (!this.t0) {
+      this.t0 = now;
+      this.b0 = done;
+      return null;
+    }
+    const dt = (now - this.t0) / 1000;
+    if (dt < 0.5) return this.speed ? (total - done) / this.speed : null;
+    const inst = (done - this.b0) / dt;
+    this.speed = this.speed ? this.speed * 0.7 + inst * 0.3 : inst;
+    this.t0 = now;
+    this.b0 = done;
+    return this.speed > 0 ? Math.max(0, (total - done) / this.speed) : null;
+  }
+}
+
+export function fmtEta(s: number | null): string {
+  if (s === null || !isFinite(s)) return 'calculando…';
+  if (s < 5) return 'casi listo';
+  if (s < 60) return `quedan ~${Math.ceil(s / 5) * 5} s`;
+  const m = Math.floor(s / 60);
+  const r = Math.round((s % 60) / 10) * 10;
+  return `quedan ~${m} min${r ? ` ${r} s` : ''}`;
+}
+
 export const UNAVAILABLE =
   'Ahora mismo no se puede conectar con el servicio para pasar archivos entre dispositivos. Inténtalo más tarde.';
 
@@ -53,7 +89,7 @@ function shortId() {
 
 export interface ReceiverEvents {
   onConnected(): void;
-  onProgress(fileIndex: number, total: number, pct: number, name: string): void;
+  onProgress(fileIndex: number, total: number, pct: number, name: string, eta: number | null): void;
   onFiles(files: File[]): void;
   onError(msg: string): void;
 }
@@ -78,6 +114,7 @@ export class Receiver {
   }
 
   private accept(conn: DataConnection, ev: ReceiverEvents) {
+    const eta = new Eta();
     let current: { meta: Extract<Ctrl, { t: 'file' }>; parts: BlobPart[]; got: number } | null = null;
     let batch: File[] = [];
     conn.on('open', () => ev.onConnected());
@@ -86,7 +123,8 @@ export class Receiver {
         const msg = JSON.parse(data) as Ctrl;
         if (msg.t === 'file') {
           current = { meta: msg, parts: [], got: 0 };
-          ev.onProgress(msg.index, msg.total, msg.totalBytes ? Math.round((msg.before / msg.totalBytes) * 100) : 0, msg.name);
+          if (msg.index === 0) eta.reset();
+          ev.onProgress(msg.index, msg.total, msg.totalBytes ? Math.round((msg.before / msg.totalBytes) * 100) : 0, msg.name, eta.update(msg.before, msg.totalBytes));
         } else if (msg.t === 'end' && current) {
           batch.push(new File(current.parts, current.meta.name, { type: current.meta.mime }));
           current = null;
@@ -104,7 +142,7 @@ export class Receiver {
         // Progreso global (todos los archivos), así la barra nunca vuelve atrás.
         const m = current.meta;
         const pct = m.totalBytes ? Math.min(100, Math.round(((m.before + current.got) / m.totalBytes) * 100)) : 100;
-        ev.onProgress(current.meta.index, current.meta.total, pct, current.meta.name);
+        ev.onProgress(m.index, m.total, pct, m.name, eta.update(m.before + current.got, m.totalBytes));
       }
     });
     conn.on('error', () => ev.onError('Se ha cortado la conexión con el otro dispositivo.'));
@@ -164,8 +202,9 @@ export class Sender {
     }
   }
 
-  async send(files: File[], onProgress: (index: number, total: number, pct: number, name: string) => void) {
+  async send(files: File[], onProgress: (index: number, total: number, pct: number, name: string, eta: number | null) => void) {
     const conn = this.conn!;
+    const eta = new Eta();
     const totalBytes = files.reduce((a, f) => a + f.size, 0) || 1;
     let before = 0;
     for (let i = 0; i < files.length; i++) {
@@ -177,7 +216,8 @@ export class Sender {
         await this.drain();
         conn.send(await f.slice(off, off + CHUNK).arrayBuffer());
         // Progreso global: la barra avanza de 0 a 100 una sola vez para todo el envío.
-        onProgress(i, files.length, Math.round(((before + Math.min(f.size, off + CHUNK)) / totalBytes) * 100), f.name);
+        const sent = before + Math.min(f.size, off + CHUNK);
+        onProgress(i, files.length, Math.round((sent / totalBytes) * 100), f.name, eta.update(sent, totalBytes));
       }
       before += f.size;
       conn.send(JSON.stringify({ t: 'end' } satisfies Ctrl));

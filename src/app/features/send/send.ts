@@ -1,7 +1,7 @@
 import { Component, OnDestroy, OnInit, signal } from '@angular/core';
 import { Button } from 'primeng/button';
 import { ProgressBar } from 'primeng/progressbar';
-import { SEND_HASH, Sender } from '../../core/transfer';
+import { SEND_HASH, Sender, fmtEta } from '../../core/transfer';
 
 type State = 'connecting' | 'ready' | 'sending' | 'done' | 'error';
 
@@ -23,7 +23,7 @@ type State = 'connecting' | 'ready' | 'sending' | 'done' | 'error';
           <p-button label="Elegir y enviar" icon="bi bi-send" size="large" (onClick)="input.click()" />
         }
         @case ('sending') {
-          <p class="muted">Enviando {{ idx() + 1 }} de {{ total() }} · {{ pct() }}%</p>
+          <p class="muted">Enviando {{ idx() + 1 }} de {{ total() }} · {{ pct() }}% · {{ eta() }}</p>
           <p-progressbar [value]="pct()" [showValue]="false" class="bar" />
           <p class="muted small">No cierres esta pantalla hasta que termine.</p>
         }
@@ -112,6 +112,7 @@ export class Send implements OnInit, OnDestroy {
   readonly total = signal(0);
   readonly name = signal('');
   readonly pct = signal(0);
+  readonly eta = signal('calculando…');
   private sender: Sender | null = null;
   private target = location.hash.split(SEND_HASH)[1] ?? '';
 
@@ -151,7 +152,9 @@ export class Send implements OnInit, OnDestroy {
     }
     this.state.set('sending');
     try {
-      await this.sender.send(files, (i, total, pct, name) => {
+      this.eta.set('calculando…');
+      await this.sender.send(files, (i, total, pct, name, eta) => {
+        this.eta.set(fmtEta(eta));
         this.idx.set(i);
         this.total.set(total);
         this.pct.set(pct);

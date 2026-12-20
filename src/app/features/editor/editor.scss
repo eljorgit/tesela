@@ -184,14 +184,31 @@
 }
 
 /* Pantallas estrechas: la barra superior no debe desbordarse */
-@media (max-width: 400px) {
+@media (max-width: 480px) {
+  .topbar {
+    gap: 0;
+    padding-left: 4px;
+    padding-right: 6px;
+  }
   .brand {
     font-size: 15px;
   }
   .count {
     display: none;
   }
-  :host ::ng-deep .export-btn .p-button-label {
-    display: none;
+  /* Exportar: solo el icono (la etiqueta es un nodo de texto, se oculta con font-size). */
+  :host ::ng-deep p-splitbutton .p-splitbutton-button {
+    font-size: 0;
+    gap: 0;
+  }
+  :host ::ng-deep p-splitbutton .p-splitbutton-button i {
+    font-size: 15px;
+  }
+}
+
+@media (max-width: 370px) {
+  .brand {
+    font-size: 0;
+    gap: 0;
   }
 }
