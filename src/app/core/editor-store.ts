@@ -1,0 +1,617 @@
+import { Injectable, computed, signal } from '@angular/core';
+import { LayoutNode, Preset, cloneLayout, equalize, presetsFor, transpose } from './layout';
+import { disposeMedia, isSupportedFile, loadMedia } from './media-loader';
+import {
+  DEFAULT_TRANSFORM,
+  MAX_MEDIA,
+  MAX_STORY_SECONDS,
+  CellTransform,
+  Ease,
+  MediaItem,
+  StorySettings,
+  StyleSettings,
+} from './models';
+import { Scene, containScale, layoutAtBase, transformAt } from './render';
+
+/** Distancia (s) para considerar que el tiempo actual está sobre un punto. */
+const KF_SNAP = 0.12;
+
+export type PanelTab = 'layouts' | 'style' | 'audio' | 'cell';
+
+/**
+ * Estado del editor. Los objetos MediaItem y el árbol de diseño se mutan en sitio
+ * (gestos a 60 fps) y se avisa con `touch()` para que la vista se actualice.
+ */
+@Injectable({ providedIn: 'root' })
+export class EditorStore {
+  readonly media = signal<MediaItem[]>([]);
+  readonly layout = signal<LayoutNode>({ kind: 'leaf', slot: 0 });
+  readonly presetId = signal<string>('L');
+  readonly style = signal<StyleSettings>({
+    background: 'white',
+    color: '#111111',
+    blurSourceId: null,
+    gap: 12,
+    padding: 0,
+    radius: 0,
+  });
+  readonly story = signal<StorySettings>({ durationMode: 'auto', manualDuration: 15, loopVideos: true });
+  readonly selectedId = signal<string | null>(null);
+  readonly tab = signal<PanelTab>('layouts');
+  readonly loading = signal(false);
+  /** Vista previa a pantalla completa. */
+  readonly previewing = signal(false);
+  readonly messages = signal<string[]>([]);
+
+  /** Se incrementa en cada mutación en sitio. */
+  readonly version = signal(0);
+
+  // Reproducción
+  readonly playing = signal(false);
+  readonly time = signal(0);
+  private playStartPerf = 0;
+  private playStartTime = 0;
+
+  readonly videos = computed(() => this.media().filter((m) => m.kind === 'video'));
+  readonly hasVideo = computed(() => this.videos().length > 0);
+  readonly presets = computed<Preset[]>(() => presetsFor(this.media().length));
+  // equal: false → cada mutación (version) refresca a quien lo lea, aunque sea el mismo objeto.
+  readonly selected = computed(
+    () => {
+      this.version();
+      return this.media().find((m) => m.id === this.selectedId()) ?? null;
+    },
+    { equal: () => false },
+  );
+
+  readonly autoDuration = computed(() => {
+    this.version();
+    const v = this.videos();
+    if (!v.length) return 0;
+    return Math.min(MAX_STORY_SECONDS, Math.max(...v.map((m) => m.trimEnd - m.trimStart)));
+  });
+
+  readonly duration = computed(() => {
+    const s = this.story();
+    if (!this.hasVideo()) return 0;
+    const d = s.durationMode === 'auto' ? this.autoDuration() : s.manualDuration;
+    return Math.max(0.5, Math.min(MAX_STORY_SECONDS, d));
+  });
+
+  readonly scene = computed<Scene>(() => {
+    this.version();
+    return {
+      layout: this.layout(),
+      items: this.media().map((m) => ({ id: m.id, transform: m.transform, keyframes: m.keyframes, ease: m.ease })),
+      style: this.style(),
+    };
+  });
+
+  touch() {
+    this.version.update((v) => v + 1);
+    this.scheduleCommit();
+  }
+
+  // -------------------------------------------------------------------------
+  // Deshacer / rehacer
+  // Se guarda una foto del estado cuando los cambios se calman (400 ms), así un
+  // arrastre o un pellizco entero cuenta como un solo paso.
+  // -------------------------------------------------------------------------
+
+  private registry = new Map<string, MediaItem>();
+  readonly undoStack = signal<string[]>([]);
+  readonly redoStack = signal<string[]>([]);
+  readonly canUndo = computed(() => this.undoStack().length > 0 || this.pendingCommit());
+  readonly canRedo = computed(() => this.redoStack().length > 0);
+  private readonly pendingCommit = signal(false);
+  private committed: string | null = null;
+  private commitTimer: ReturnType<typeof setTimeout> | null = null;
+  private restoring = false;
+
+  private snapshot(): string {
+    return JSON.stringify({
+      layout: this.layout(),
+      presetId: this.presetId(),
+      style: this.style(),
+      story: this.story(),
+      media: this.media().map((m) => ({
+        id: m.id,
+        transform: m.transform,
+        trimStart: m.trimStart,
+        trimEnd: m.trimEnd,
+        volume: m.volume,
+        audioRanges: m.audioRanges,
+        keyframes: m.keyframes,
+        ease: m.ease,
+      })),
+    });
+  }
+
+  private scheduleCommit() {
+    if (this.restoring) return;
+    if (this.committed === null) {
+      // Primer estado tras cargar: es la base, no un paso.
+      this.committed = this.snapshot();
+      return;
+    }
+    this.pendingCommit.set(true);
+    if (this.commitTimer) clearTimeout(this.commitTimer);
+    this.commitTimer = setTimeout(() => this.flushCommit(), 400);
+  }
+
+  private flushCommit() {
+    if (this.commitTimer) clearTimeout(this.commitTimer);
+    this.commitTimer = null;
+    this.pendingCommit.set(false);
+    const now = this.snapshot();
+    if (this.committed !== null && now !== this.committed) {
+      this.undoStack.update((u) => [...u.slice(-99), this.committed!]);
+      this.redoStack.set([]);
+    }
+    this.committed = now;
+  }
+
+  undo() {
+    this.flushCommit();
+    const u = this.undoStack();
+    if (!u.length) return;
+    const prev = u[u.length - 1];
+    this.undoStack.set(u.slice(0, -1));
+    this.redoStack.update((r) => [...r, this.committed ?? this.snapshot()]);
+    this.restore(prev);
+  }
+
+  redo() {
+    this.flushCommit();
+    const r = this.redoStack();
+    if (!r.length) return;
+    const next = r[r.length - 1];
+    this.redoStack.set(r.slice(0, -1));
+    this.undoStack.update((u) => [...u, this.committed ?? this.snapshot()]);
+    this.restore(next);
+  }
+
+  private restore(json: string) {
+    const s = JSON.parse(json);
+    this.restoring = true;
+    this.pause();
+    const items: MediaItem[] = [];
+    for (const m of s.media) {
+      const item = this.registry.get(m.id);
+      if (!item) continue;
+      item.transform = { ...m.transform };
+      item.trimStart = m.trimStart;
+      item.trimEnd = m.trimEnd;
+      item.volume = m.volume;
+      item.audioRanges = m.audioRanges.map((r: [number, number]) => [...r] as [number, number]);
+      item.keyframes = (m.keyframes ?? []).map((k: { t: number; transform: CellTransform }) => ({ t: k.t, transform: { ...k.transform } }));
+      item.ease = m.ease ?? 'smooth';
+      items.push(item);
+    }
+    this.media.set(items);
+    this.layout.set(s.layout);
+    this.presetId.set(s.presetId);
+    this.style.set(s.style);
+    this.story.set(s.story);
+    if (!items.some((m) => m.id === this.selectedId())) {
+      this.selectedId.set(null);
+      if (this.tab() === 'cell') this.tab.set('layouts');
+    }
+    this.version.update((v) => v + 1);
+    this.committed = json;
+    this.restoring = false;
+    this.seek(Math.min(this.time(), this.duration()));
+  }
+
+  notify(msg: string) {
+    this.messages.update((m) => [...m, msg]);
+  }
+
+  // -------------------------------------------------------------------------
+  // Medios
+  // -------------------------------------------------------------------------
+
+  async addFiles(files: FileList | File[]) {
+    const list = Array.from(files).filter(isSupportedFile);
+    const room = MAX_MEDIA - this.media().length;
+    if (list.length > room) this.notify(`Máximo ${MAX_MEDIA} archivos: se han añadido ${Math.max(0, room)}.`);
+    const take = list.slice(0, Math.max(0, room));
+    if (!take.length) return;
+    this.loading.set(true);
+    const added: MediaItem[] = [];
+    for (const f of take) {
+      try {
+        const item = await loadMedia(f);
+        this.registry.set(item.id, item);
+        added.push(item);
+      } catch (e) {
+        this.notify((e as Error).message);
+      }
+    }
+    this.loading.set(false);
+    if (!added.length) return;
+    this.pause();
+    this.media.update((m) => [...m, ...added]);
+    this.ensureDefaultAudio();
+    this.applyPreset(this.presets()[0]);
+  }
+
+  async replaceMedia(id: string, file: File) {
+    const idx = this.media().findIndex((m) => m.id === id);
+    if (idx < 0) return;
+    this.loading.set(true);
+    try {
+      const fresh = await loadMedia(file);
+      this.registry.set(fresh.id, fresh);
+      this.pause();
+      const old = this.media()[idx];
+      if (old.el instanceof HTMLVideoElement) old.el.pause();
+      this.media.update((list) => list.map((m, i) => (i === idx ? fresh : m)));
+      if (this.selectedId() === id) this.selectedId.set(fresh.id);
+      if (this.style().blurSourceId === id) this.style.update((s) => ({ ...s, blurSourceId: fresh.id }));
+      this.ensureDefaultAudio();
+      this.touch();
+    } catch (e) {
+      this.notify((e as Error).message);
+    } finally {
+      this.loading.set(false);
+    }
+  }
+
+  removeMedia(id: string) {
+    const m = this.media().find((x) => x.id === id);
+    if (!m) return;
+    if (this.media().length === 1) return this.clearAll();
+    this.pause();
+    if (m.el instanceof HTMLVideoElement) m.el.pause();
+    this.media.update((list) => list.filter((x) => x.id !== id));
+    if (this.selectedId() === id) {
+      this.selectedId.set(null);
+      this.tab.set('layouts');
+    }
+    if (this.style().blurSourceId === id) this.style.update((s) => ({ ...s, blurSourceId: null }));
+    this.ensureDefaultAudio();
+    if (this.media().length) this.applyPreset(this.presets()[0]);
+  }
+
+  clearAll() {
+    this.pause();
+    this.registry.forEach(disposeMedia);
+    this.registry.clear();
+    this.media.set([]);
+    this.undoStack.set([]);
+    this.redoStack.set([]);
+    this.committed = null;
+    this.selectedId.set(null);
+    this.tab.set('layouts');
+    this.time.set(0);
+  }
+
+  /** Intercambia los huecos de dos medios (arrastrar y soltar). */
+  swap(a: string, b: string) {
+    const list = [...this.media()];
+    const i = list.findIndex((m) => m.id === a);
+    const j = list.findIndex((m) => m.id === b);
+    if (i < 0 || j < 0 || i === j) return;
+    [list[i], list[j]] = [list[j], list[i]];
+    this.media.set(list);
+    this.touch();
+  }
+
+  /** Mueve el medio a otro hueco intercambiándolo con el vecino. */
+  move(id: string, delta: number) {
+    const list = [...this.media()];
+    const i = list.findIndex((m) => m.id === id);
+    const j = i + delta;
+    if (i < 0 || j < 0 || j >= list.length) return;
+    [list[i], list[j]] = [list[j], list[i]];
+    this.media.set(list);
+    this.touch();
+  }
+
+  // -------------------------------------------------------------------------
+  // Diseño
+  // -------------------------------------------------------------------------
+
+  applyPreset(p: Preset | undefined) {
+    if (!p) return;
+    this.layout.set(cloneLayout(p.node));
+    this.presetId.set(p.id);
+    this.touch();
+  }
+
+  /** Para diseños de 2 bloques: proporción del primero. */
+  setRootRatio(first: number) {
+    const l = this.layout();
+    if (l.kind !== 'split' || l.children.length !== 2) return;
+    l.sizes = [first, 1 - first];
+    this.touch();
+  }
+
+  rotateLayout() {
+    this.layout.set(transpose(this.layout()));
+    this.touch();
+  }
+
+  equalizeLayout() {
+    equalize(this.layout());
+    this.touch();
+  }
+
+  setStyle(patch: Partial<StyleSettings>) {
+    this.style.update((s) => ({ ...s, ...patch }));
+    this.touch();
+  }
+
+  setStory(patch: Partial<StorySettings>) {
+    this.story.update((s) => ({ ...s, ...patch }));
+    this.scheduleCommit();
+    if (this.time() > this.duration()) this.seek(0);
+  }
+
+  // -------------------------------------------------------------------------
+  // Celda seleccionada
+  // -------------------------------------------------------------------------
+
+  select(id: string | null) {
+    this.selectedId.set(id);
+    if (id) this.tab.set('cell');
+  }
+
+  // ---- Encuadre (con o sin puntos de movimiento) ----
+
+  /** Encuadre visible ahora mismo (interpolado si hay puntos). */
+  currentTransform(m: MediaItem): CellTransform {
+    return { ...transformAt(m, this.time()) };
+  }
+
+  /**
+   * Aplica un encuadre. Sin puntos cambia el encuadre fijo; con puntos crea o
+   * actualiza el punto del instante actual.
+   */
+  applyTransform(m: MediaItem, t: CellTransform) {
+    if (!m.keyframes.length) {
+      m.transform = { ...t };
+    } else {
+      const now = this.time();
+      const k = m.keyframes.find((x) => Math.abs(x.t - now) < KF_SNAP);
+      if (k) k.transform = { ...t };
+      else m.keyframes = [...m.keyframes, { t: now, transform: { ...t } }].sort((a, b) => a.t - b.t);
+    }
+    this.touch();
+  }
+
+  keyframeAtNow(m: MediaItem) {
+    const now = this.time();
+    return m.keyframes.find((x) => Math.abs(x.t - now) < KF_SNAP) ?? null;
+  }
+
+  addKeyframe(id: string) {
+    const m = this.find(id);
+    if (!m) return;
+    this.pause();
+    const t = this.currentTransform(m);
+    if (!m.keyframes.length) m.keyframes = [{ t: this.time(), transform: t }];
+    else this.applyTransform(m, t);
+    this.touch();
+  }
+
+  removeKeyframe(id: string) {
+    const m = this.find(id);
+    if (!m) return;
+    const k = this.keyframeAtNow(m);
+    if (!k) return;
+    if (m.keyframes.length === 1) m.transform = { ...k.transform };
+    m.keyframes = m.keyframes.filter((x) => x !== k);
+    this.touch();
+  }
+
+  clearKeyframes(id: string) {
+    const m = this.find(id);
+    if (!m) return;
+    m.transform = this.currentTransform(m);
+    m.keyframes = [];
+    this.touch();
+  }
+
+  setEase(id: string, ease: Ease) {
+    const m = this.find(id);
+    if (!m) return;
+    m.ease = ease;
+    this.touch();
+  }
+
+  jumpKeyframe(id: string, dir: 1 | -1) {
+    const m = this.find(id);
+    if (!m || !m.keyframes.length) return;
+    this.pause();
+    const now = this.time();
+    const list = dir > 0 ? m.keyframes.filter((k) => k.t > now + KF_SNAP) : m.keyframes.filter((k) => k.t < now - KF_SNAP).reverse();
+    if (list[0]) this.seek(list[0].t);
+  }
+
+  resetTransform(id: string) {
+    const m = this.find(id);
+    if (!m) return;
+    this.applyTransform(m, { ...DEFAULT_TRANSFORM });
+  }
+
+  rotate90(id: string) {
+    const m = this.find(id);
+    if (!m) return;
+    const t = this.currentTransform(m);
+    const q = Math.round(t.rotation / (Math.PI / 2)) + 1;
+    t.rotation = ((q % 4) * Math.PI) / 2;
+    this.applyTransform(m, t);
+  }
+
+  fitInside(id: string) {
+    const m = this.find(id);
+    if (!m) return;
+    const slot = this.media().indexOf(m);
+    const cell = layoutAtBase(this.layout(), this.style()).cells.find((c) => c.slot === slot);
+    if (!cell) return;
+    const t = this.currentTransform(m);
+    this.applyTransform(m, { ...t, scale: containScale(cell, m, t.rotation), x: 0, y: 0 });
+  }
+
+  setTrim(id: string, start: number, end: number) {
+    const m = this.find(id);
+    if (!m || m.kind !== 'video') return;
+    const a = Math.max(0, Math.min(start, end - 0.2));
+    const b = Math.min(m.duration, Math.max(end, a + 0.2));
+    m.trimStart = a;
+    m.trimEnd = b;
+    this.touch();
+  }
+
+  // -------------------------------------------------------------------------
+  // Audio
+  // -------------------------------------------------------------------------
+
+  private ensureDefaultAudio() {
+    const vids = this.videos();
+    if (vids.some((v) => v.audioRanges.length)) return;
+    const first = vids.find((v) => v.hasAudio);
+    if (first) first.audioRanges = [[0, MAX_STORY_SECONDS]];
+  }
+
+  setVolume(id: string, v: number) {
+    const m = this.find(id);
+    if (!m) return;
+    m.volume = v;
+    this.touch();
+  }
+
+  setSoundOn(id: string, on: boolean) {
+    const m = this.find(id);
+    if (!m) return;
+    m.audioRanges = on ? [[0, MAX_STORY_SECONDS]] : [];
+    this.touch();
+  }
+
+  soloAudio(id: string) {
+    for (const v of this.videos()) v.audioRanges = v.id === id ? [[0, MAX_STORY_SECONDS]] : [];
+    this.touch();
+  }
+
+  allAudio() {
+    for (const v of this.videos()) if (v.hasAudio) v.audioRanges = [[0, MAX_STORY_SECONDS]];
+    this.touch();
+  }
+
+  addRange(id: string) {
+    const m = this.find(id);
+    if (!m) return;
+    const d = this.duration();
+    const last = m.audioRanges.reduce((acc, r) => Math.max(acc, Math.min(r[1], d)), 0);
+    const start = last >= d - 0.5 ? 0 : last;
+    m.audioRanges = [...m.audioRanges, [start, d]];
+    this.touch();
+  }
+
+  setRange(id: string, idx: number, a: number, b: number) {
+    const m = this.find(id);
+    if (!m || !m.audioRanges[idx]) return;
+    m.audioRanges[idx] = [Math.min(a, b), Math.max(a, b)];
+    this.touch();
+  }
+
+  removeRange(id: string, idx: number) {
+    const m = this.find(id);
+    if (!m) return;
+    m.audioRanges = m.audioRanges.filter((_, i) => i !== idx);
+    this.touch();
+  }
+
+  // -------------------------------------------------------------------------
+  // Reproducción (vista previa)
+  // -------------------------------------------------------------------------
+
+  play() {
+    if (!this.hasVideo()) return;
+    if (this.time() >= this.duration() - 0.05) this.time.set(0);
+    this.playStartPerf = performance.now();
+    this.playStartTime = this.time();
+    this.playing.set(true);
+    this.syncVideos(true);
+  }
+
+  pause() {
+    this.playing.set(false);
+    for (const v of this.videos()) (v.el as HTMLVideoElement).pause();
+  }
+
+  toggle() {
+    this.playing() ? this.pause() : this.play();
+  }
+
+  seek(t: number) {
+    this.time.set(Math.max(0, Math.min(t, this.duration())));
+    this.playStartPerf = performance.now();
+    this.playStartTime = this.time();
+    this.syncVideos(true);
+  }
+
+  /** Muestra un instante concreto de un vídeo (al recortar). */
+  previewFrame(id: string, sourceTime: number) {
+    this.pause();
+    const m = this.find(id);
+    if (m && m.el instanceof HTMLVideoElement) m.el.currentTime = sourceTime;
+  }
+
+  /** Llamado en cada fotograma de animación. */
+  tick(now: number) {
+    if (this.playing()) {
+      const d = this.duration();
+      let t = this.playStartTime + (now - this.playStartPerf) / 1000;
+      if (t >= d) {
+        t = 0;
+        this.playStartPerf = now;
+        this.playStartTime = 0;
+      }
+      this.time.set(t);
+      this.syncVideos(false);
+    }
+  }
+
+  inRange(m: MediaItem, t: number) {
+    return m.audioRanges.some(([a, b]) => t >= a && t < b);
+  }
+
+  private syncVideos(force: boolean) {
+    const t = this.time();
+    const loop = this.story().loopVideos;
+    const playing = this.playing();
+    for (const m of this.videos()) {
+      const el = m.el as HTMLVideoElement;
+      const len = Math.max(0.05, m.trimEnd - m.trimStart);
+      const ended = !loop && t >= len;
+      const target = m.trimStart + (loop ? t % len : Math.min(t, len - 0.04));
+      // Diferencia con signo; si es grande (salto, bucle o recorte) se busca el punto,
+      // si es pequeña se corrige acelerando/frenando un poco: así no hay saltos ni parpadeos.
+      const diff = target - el.currentTime;
+      const shouldPlay = playing && !ended;
+      if (force || (Math.abs(diff) > 0.75 && !el.seeking)) {
+        el.currentTime = target;
+        el.playbackRate = 1;
+      } else if (shouldPlay && !el.seeking) {
+        const rate = Math.abs(diff) < 0.03 ? 1 : Math.max(0.85, Math.min(1.15, 1 + diff * 0.6));
+        if (Math.abs(el.playbackRate - rate) > 0.01) el.playbackRate = rate;
+      }
+      const audible = playing && m.hasAudio && m.volume > 0 && this.inRange(m, t);
+      el.muted = !audible;
+      try {
+        el.volume = m.volume;
+      } catch {
+        /* iOS: volumen de solo lectura */
+      }
+      if (playing && !ended && el.paused) el.play().catch(() => undefined);
+      if ((!playing || ended) && !el.paused) el.pause();
+    }
+  }
+
+  private find(id: string) {
+    return this.media().find((m) => m.id === id);
+  }
+}
