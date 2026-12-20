@@ -37,6 +37,7 @@ import { MAX_STORY_SECONDS, MediaItem } from '../../../core/models';
             (ngModelChange)="store.setStory({ manualDuration: $event })"
           />
           <b>{{ store.story().manualDuration }}</b>
+        <button class="reset" [disabled]="store.story().manualDuration === 15" (click)="store.setStory({ manualDuration: 15 })" aria-label="Restablecer"><i class="bi bi-arrow-counterclockwise"></i></button>
         </div>
       }
       <div class="row">
@@ -78,6 +79,7 @@ import { MAX_STORY_SECONDS, MediaItem } from '../../../core/models';
                 <span><i class="bi bi-volume-up"></i></span>
                 <p-slider [min]="0" [max]="100" [ngModel]="v.m.volume * 100" (ngModelChange)="store.setVolume(v.m.id, $event / 100)" />
                 <b>{{ (v.m.volume * 100).toFixed(0) }}</b>
+        <button class="reset" [disabled]="v.m.volume === 1" (click)="store.setVolume(v.m.id, 1)" aria-label="Restablecer"><i class="bi bi-arrow-counterclockwise"></i></button>
               </div>
               @for (r of v.m.audioRanges; track $index; let i = $index) {
                 <div class="range-row">

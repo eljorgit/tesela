@@ -22,6 +22,7 @@ import { fmtTime } from '../../../core/format';
 
       @if (m.kind === 'video') {
         <div class="label"><i class="bi bi-scissors"></i> Recortar vídeo · {{ fmt(m.trimStart) }} – {{ fmt(m.trimEnd) }} ({{ fmt(m.trimEnd - m.trimStart) }})</div>
+        <div class="trim">
         <p-slider
           [range]="true"
           [min]="0"
@@ -29,19 +30,21 @@ import { fmtTime } from '../../../core/format';
           [step]="0.05"
           [ngModel]="[m.trimStart, m.trimEnd]"
           (ngModelChange)="onTrim(m.id, $event)"
-          class="trim"
         />
+        </div>
       }
 
       <div class="slider-row">
         <span>Zoom</span>
         <p-slider [min]="20" [max]="500" [ngModel]="zoom()" (ngModelChange)="setZoom($event)" />
         <b>{{ zoom() }}%</b>
+        <button class="reset" [disabled]="zoom() === 100" (click)="setZoom(100)" aria-label="Restablecer"><i class="bi bi-arrow-counterclockwise"></i></button>
       </div>
       <div class="slider-row">
         <span>Giro</span>
         <p-slider [min]="-180" [max]="180" [ngModel]="deg()" (ngModelChange)="setDeg($event)" />
         <b>{{ deg() }}°</b>
+        <button class="reset" [disabled]="deg() === 0" (click)="setDeg(0)" aria-label="Restablecer"><i class="bi bi-arrow-counterclockwise"></i></button>
       </div>
 
       @if (store.hasVideo()) {

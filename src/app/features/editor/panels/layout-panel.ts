@@ -2,6 +2,7 @@ import { Component, computed, inject } from '@angular/core';
 import { Button } from 'primeng/button';
 import { EditorStore } from '../../../core/editor-store';
 import { Preset, computeLayout } from '../../../core/layout';
+import { CREATIVE, SHAPES, creativeCells, creativeSupports, maskPoly, polyToSvg } from '../../../core/shapes';
 
 const TW = 36;
 const TH = 64;
@@ -27,7 +28,43 @@ const TH = 64;
       }
     </div>
 
-    @if (twoBlocks()) {
+    @if (creatives().length) {
+      <div class="label">Creativos</div>
+      <div class="presets">
+        @for (c of creatives(); track c.kind) {
+          <button
+            class="preset creative"
+            [class.active]="store.creative()?.kind === c.kind"
+            (click)="store.applyCreative(c.kind)"
+            [attr.aria-label]="c.label"
+          >
+            <svg [attr.viewBox]="'0 0 ' + TW + ' ' + TH" [attr.width]="TW" [attr.height]="TH">
+              @for (p of c.polys; track $index) {
+                <polygon [attr.points]="p" />
+              }
+            </svg>
+            <span>{{ c.label }}</span>
+          </button>
+        }
+      </div>
+      @if (store.creative()) {
+        <p class="hint">Vuelve a tocar el mismo para generar otra variación.</p>
+      }
+    }
+
+    @if (!store.creative()) {
+      <div class="label">Forma de las celdas</div>
+      <div class="shapes">
+        @for (sh of shapes; track sh.id) {
+          <button class="shape" [class.active]="(store.style().shape ?? 'rect') === sh.id" (click)="store.setShape(sh.id)">
+            <svg viewBox="0 0 24 24" width="22" height="22"><polygon [attr.points]="sh.svg" /></svg>
+            <span>{{ sh.label }}</span>
+          </button>
+        }
+      </div>
+    }
+
+    @if (twoBlocks() && !store.creative()) {
       <div class="label">Proporción</div>
       <div class="chips">
         @for (r of ratios; track r.v) {
@@ -36,6 +73,7 @@ const TH = 64;
       </div>
     }
 
+    @if (!store.creative()) {
     <div class="actions">
       <p-button
         label="Girar diseño"
@@ -54,6 +92,7 @@ const TH = 64;
         (onClick)="store.equalizeLayout()"
       />
     </div>
+    }
     <p class="hint">
       Arrastra las barras blancas para cambiar el tamaño. Pellizca una foto para ampliarla o girarla. Mantén pulsada una celda y arrástrala encima de otra para
       intercambiarlas; tócala para ver sus opciones.
@@ -82,6 +121,23 @@ export class LayoutPanel {
       rects: computeLayout(preset.node, { x: 2, y: 2, w: TW - 4, h: TH - 4 }, 2).cells,
     })),
   );
+
+  readonly shapes = SHAPES.map((sh) => ({
+    ...sh,
+    svg: polyToSvg(maskPoly(sh.id, { x: 2, y: 2, w: 20, h: 20 }) ?? [[3, 3], [21, 3], [21, 21], [3, 21]]),
+  }));
+
+  readonly creatives = computed(() => {
+    const n = this.store.media().length;
+    return CREATIVE.filter((c) => creativeSupports(c.kind, n)).map((c) => {
+      const cur = this.store.creative();
+      const seed = cur?.kind === c.kind ? cur.seed : 1;
+      return {
+        ...c,
+        polys: creativeCells({ kind: c.kind, seed }, n, { x: 2, y: 2, w: TW - 4, h: TH - 4 }, 2).map((g) => polyToSvg(g.poly!)),
+      };
+    });
+  });
 
   readonly twoBlocks = computed(() => {
     this.store.version();
