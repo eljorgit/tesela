@@ -1,3 +1,4 @@
+import { openPicker } from '../../core/pick';
 import { Component, HostListener, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Button } from 'primeng/button';
@@ -32,6 +33,7 @@ function readCollapsed() {
   styleUrl: './editor.scss',
 })
 export class Editor {
+  readonly pick = openPicker;
   /** Ancho del panel lateral en escritorio, como fracción de la pantalla (se recuerda). */
   readonly sideFrac = signal(readFrac());
 

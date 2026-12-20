@@ -70,3 +70,15 @@ body {
   overflow: hidden;
   touch-action: manipulation;
 }
+
+/* Elegir desde la galería o desde los archivos (Android) */
+.pick-sheet { position: fixed; inset: 0; z-index: 3000; display: flex; align-items: flex-end; justify-content: center; }
+.pick-back { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.55); }
+.pick-box { position: relative; width: min(480px, 100%); background: #18181b; border: 1px solid #27272a; border-radius: 20px 20px 0 0; padding: 18px 14px calc(18px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 8px; animation: pick-up 0.18s ease-out; }
+.pick-title { font-weight: 700; font-size: 16px; padding: 0 6px 6px; color: #fafafa; }
+.pick-box button { display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px; border-radius: 14px; border: 1px solid #27272a; background: #0f0f11; color: #fafafa; text-align: left; font: inherit; cursor: pointer; }
+.pick-box button i { font-size: 22px; }
+.pick-box button span { display: flex; flex-direction: column; }
+.pick-box button small { color: #a1a1aa; font-size: 12.5px; }
+@keyframes pick-up { from { transform: translateY(30px); opacity: 0; } }
+.pick-toast { position: fixed; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 3100; background: #fafafa; color: #09090b; padding: 10px 16px; border-radius: 12px; font-size: 14px; max-width: 90vw; text-align: center; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4); }
