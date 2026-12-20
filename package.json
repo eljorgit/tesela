@@ -1,6 +1,6 @@
 {
   "name": "tesela",
-  "version": "0.0.0",
+  "version": "1.4.0",
   "scripts": {
     "prestart": "node scripts/env.mjs && node scripts/icons.mjs",
     "start": "ng serve --host 0.0.0.0",
@@ -8,7 +8,8 @@
     "prebuild": "node scripts/env.mjs && node scripts/icons.mjs",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
-    "start:tailscale": "node scripts/env.mjs && node scripts/icons.mjs && ng serve --host 127.0.0.1 --port 4200"
+    "start:tailscale": "node scripts/env.mjs && node scripts/icons.mjs && ng serve --host 127.0.0.1 --port 4200",
+    "postbuild": "node scripts/landing.mjs && ngsw-config dist/tesela/browser ngsw-config.json /"
   },
   "private": true,
   "packageManager": "npm@10.9.9",
@@ -21,6 +22,11 @@
     "@angular/platform-browser": "^22.3.0",
     "@angular/router": "^22.3.0",
     "@angular/service-worker": "^22.3.4",
+    "@fontsource/bebas-neue": "^5.3.1",
+    "@fontsource/caveat": "^5.3.1",
+    "@fontsource/inter": "^5.3.2",
+    "@fontsource/pacifico": "^5.3.1",
+    "@fontsource/playfair-display": "^5.3.1",
     "@primeuix/themes": "^3.1.1",
     "bootstrap-icons": "^1.13.2",
     "mediabunny": "^1.66.8",

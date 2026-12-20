@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, effect, inject } from '@angular/core';
 import { SwUpdate } from '@angular/service-worker';
 import { EditorStore } from './core/editor-store';
 import { Editor } from './features/editor/editor';
@@ -28,6 +28,8 @@ export class App {
   readonly sending = !!sendTarget();
 
   constructor() {
+    // En la portada se ve la página completa (con scroll); en el editor, solo la app.
+    effect(() => document.body.classList.toggle('home', !this.sending && !this.store.media().length));
     if (!this.sending) this.store.restoreSession();
     this.store.importTemplateFromUrl();
     // Aviso cuando se ha descargado una versión nueva de la web.
