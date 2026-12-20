@@ -8,7 +8,7 @@ import { Rect } from './layout';
 
 export type Pt = [number, number];
 export type CellShape = 'rect' | 'circle' | 'heart' | 'star' | 'hexagon' | 'arch';
-export type CreativeKind = 'diagonal' | 'waves' | 'glass';
+export type CreativeKind = 'diagonal' | 'waves' | 'glass' | 'fan' | 'zigzag' | 'rainbow' | 'spiral' | 'diamond' | 'cross';
 
 export interface CreativeLayout {
   kind: CreativeKind;
@@ -25,6 +25,12 @@ export const CREATIVE_RANGE: Record<CreativeKind, [number, number]> = {
   diagonal: [2, 6],
   waves: [2, 6],
   glass: [3, 10],
+  fan: [2, 7],
+  zigzag: [2, 6],
+  rainbow: [2, 5],
+  spiral: [2, 8],
+  diamond: [5, 5],
+  cross: [4, 4],
 };
 
 export function creativeSupports(kind: CreativeKind, n: number) {
@@ -119,7 +125,174 @@ export function creativeCells(c: CreativeLayout, n: number, r: Rect, gap: number
       return waves(n, r, d, c.seed);
     case 'glass':
       return glass(n, r, d, c.seed);
+    case 'fan':
+      return fan(n, r, d, c.seed);
+    case 'zigzag':
+      return waves(n, r, d, c.seed, true);
+    case 'rainbow':
+      return rainbow(n, r, d, c.seed);
+    case 'spiral':
+      return spiral(n, r, d, c.seed);
+    case 'diamond':
+      return diamond(r, d, c.seed);
+    case 'cross':
+      return cross(r, d, c.seed);
   }
+}
+
+/** Cuña entre dos ángulos desde P, recortada al rectángulo y con media separación a cada lado. */
+function wedge(r: Rect, P: Pt, a1: number, a2: number, d: number, first: boolean, last: boolean): Pt[] {
+  const u1: Pt = [Math.cos(a1), Math.sin(a1)];
+  const u2: Pt = [Math.cos(a2), Math.sin(a2)];
+  let p = rectPoly(r);
+  p = clipHalf(p, -u1[1], u1[0], u1[1] * P[0] - u1[0] * P[1] - (first ? 0 : d));
+  p = clipHalf(p, u2[1], -u2[0], -(u2[1] * P[0] - u2[0] * P[1]) - (last ? 0 : d));
+  return p;
+}
+
+/** Abanico: cuñas que salen de un punto del borde (abajo, arriba o un lado). */
+function fan(n: number, r: Rect, d: number, seed: number): CellGeom[] {
+  const side = seed % 3; // 0 abajo, 1 arriba, 2 izquierda
+  const P: Pt =
+    side === 0 ? [r.x + r.w / 2, r.y + r.h] : side === 1 ? [r.x + r.w / 2, r.y] : [r.x, r.y + r.h / 2];
+  const from = side === 0 ? Math.PI : side === 1 ? 0 : -Math.PI / 2;
+  const polys: Pt[][] = [];
+  for (let i = 0; i < n; i++) {
+    const a1 = from + (i * Math.PI) / n;
+    const a2 = from + ((i + 1) * Math.PI) / n;
+    polys.push(wedge(r, P, a1, a2, d, i === 0, i === n - 1));
+  }
+  return polys.map((poly, slot) => ({ slot, poly, ...polyBBox(poly) }));
+}
+
+/** Distancia desde P hasta el borde del rectángulo en la dirección del ángulo. */
+function rayToRect(r: Rect, P: Pt, a: number): number {
+  const dx = Math.cos(a);
+  const dy = Math.sin(a);
+  let t = Infinity;
+  if (dx > 1e-9) t = Math.min(t, (r.x + r.w - P[0]) / dx);
+  if (dx < -1e-9) t = Math.min(t, (r.x - P[0]) / dx);
+  if (dy > 1e-9) t = Math.min(t, (r.y + r.h - P[1]) / dy);
+  if (dy < -1e-9) t = Math.min(t, (r.y - P[1]) / dy);
+  return Math.max(0, t);
+}
+
+/** Arcoíris: bandas en arco alrededor de un punto del borde de abajo (o de arriba). */
+function rainbow(n: number, r: Rect, d: number, seed: number): CellGeom[] {
+  const up = seed % 2 === 0;
+  const P: Pt = [r.x + r.w / 2, up ? r.y + r.h : r.y];
+  const from = up ? Math.PI : 0;
+  // Ángulos de muestra, con las esquinas incluidas para no recortarlas.
+  const angles: number[] = [];
+  const steps = 96;
+  for (let i = 0; i <= steps; i++) angles.push(from + (i / steps) * Math.PI);
+  for (const c of rectPoly(r)) {
+    const a = Math.atan2(c[1] - P[1], c[0] - P[0]);
+    const norm = up ? (a < 0 ? a + 2 * Math.PI : a) : a;
+    if (norm > from && norm < from + Math.PI) angles.push(norm);
+  }
+  angles.sort((a, b) => a - b);
+  // Radios: bandas del mismo grosor a lo alto; la de fuera llega hasta las esquinas.
+  const radii = Array.from({ length: n + 1 }, (_, i) => (i === n ? Infinity : (r.h * i) / n));
+  const polys: Pt[][] = [];
+  for (let i = 0; i < n; i++) {
+    const r0 = i === 0 ? 0 : radii[i] + d;
+    const outer: Pt[] = [];
+    const inner: Pt[] = [];
+    for (const a of angles) {
+      const lim = rayToRect(r, P, a);
+      const ro = Math.min(lim, i === n - 1 ? Infinity : radii[i + 1] - d);
+      const ri = Math.min(r0, lim);
+      outer.push([P[0] + Math.cos(a) * ro, P[1] + Math.sin(a) * ro]);
+      inner.push([P[0] + Math.cos(a) * ri, P[1] + Math.sin(a) * ri]);
+    }
+    polys.push([...outer, ...inner.reverse()]);
+  }
+  // De dentro afuera: la del centro es la primera foto.
+  return polys.map((poly, slot) => ({ slot, poly, ...polyBBox(poly) }));
+}
+
+/** Espiral áurea: cada foto ocupa una parte del espacio que queda, girando. */
+function spiral(n: number, r: Rect, d: number, seed: number): CellGeom[] {
+  const cw = seed % 2 === 0; // sentido de giro
+  let rest: Rect = { ...r };
+  const out: Rect[] = [];
+  for (let i = 0; i < n; i++) {
+    if (i === n - 1) {
+      out.push(rest);
+      break;
+    }
+    // Parte del espacio que queda: equilibrada para que las últimas no sean diminutas.
+    const ratio = Math.min(0.62, 1.3 / (n - i));
+    // Lado que se corta: arriba, derecha, abajo, izquierda (o al revés).
+    const dirs = cw ? ['top', 'right', 'bottom', 'left'] : ['top', 'left', 'bottom', 'right'];
+    const side = dirs[i % 4];
+    if (side === 'top' || side === 'bottom') {
+      const h = rest.h * ratio;
+      if (side === 'top') {
+        out.push({ x: rest.x, y: rest.y, w: rest.w, h: h - d });
+        rest = { x: rest.x, y: rest.y + h + d, w: rest.w, h: rest.h - h - d };
+      } else {
+        out.push({ x: rest.x, y: rest.y + rest.h - h + d, w: rest.w, h: h - d });
+        rest = { x: rest.x, y: rest.y, w: rest.w, h: rest.h - h - d };
+      }
+    } else {
+      const w = rest.w * ratio;
+      if (side === 'left') {
+        out.push({ x: rest.x, y: rest.y, w: w - d, h: rest.h });
+        rest = { x: rest.x + w + d, y: rest.y, w: rest.w - w - d, h: rest.h };
+      } else {
+        out.push({ x: rest.x + rest.w - w + d, y: rest.y, w: w - d, h: rest.h });
+        rest = { x: rest.x, y: rest.y, w: rest.w - w - d, h: rest.h };
+      }
+    }
+  }
+  return out.map((q, slot) => ({ slot, poly: rectPoly(q), ...polyBBox(rectPoly(q)) }));
+}
+
+/** Diamante: un rombo en el centro, con sus puntas en los bordes, y cuatro esquinas. */
+function diamond(r: Rect, d: number, seed: number): CellGeom[] {
+  const rand = rng(seed + 11);
+  const cx = r.x + r.w * (0.42 + 0.16 * rand());
+  const cy = r.y + r.h * (0.42 + 0.16 * rand());
+  const top: Pt = [cx, r.y];
+  const right: Pt = [r.x + r.w, cy];
+  const bottom: Pt = [cx, r.y + r.h];
+  const left: Pt = [r.x, cy];
+  const edges: [Pt, Pt][] = [
+    [left, top],
+    [top, right],
+    [right, bottom],
+    [bottom, left],
+  ];
+  let center = rectPoly(r);
+  const corners: Pt[][] = [];
+  for (const [a, b] of edges) {
+    // Normal hacia fuera del rombo (en pantalla, con y hacia abajo, el rombo va en sentido horario).
+    const nx = b[1] - a[1];
+    const ny = -(b[0] - a[0]);
+    const len = Math.hypot(nx, ny) || 1;
+    const c0 = -(nx * a[0] + ny * a[1]) / len;
+    corners.push(clipHalf(rectPoly(r), nx / len, ny / len, c0 - d));
+    center = clipHalf(center, -nx / len, -ny / len, -c0 - d);
+  }
+  return toCells([center, ...corners]);
+}
+
+/** Aspa: dos diagonales que dividen en cuatro triángulos. */
+function cross(r: Rect, d: number, seed: number): CellGeom[] {
+  const rand = rng(seed + 3);
+  const P: Pt = [r.x + r.w * (0.4 + 0.2 * rand()), r.y + r.h * (0.4 + 0.2 * rand())];
+  const cs = rectPoly(r);
+  const ang = cs.map((c) => Math.atan2(c[1] - P[1], c[0] - P[0]));
+  const polys: Pt[][] = [];
+  for (let i = 0; i < 4; i++) {
+    let a1 = ang[i];
+    let a2 = ang[(i + 1) % 4];
+    if (a2 < a1) a2 += 2 * Math.PI;
+    polys.push(wedge(r, P, a1, a2, d, false, false));
+  }
+  return polys.map((poly, slot) => ({ slot, poly, ...polyBBox(poly) }));
 }
 
 function diagonal(n: number, r: Rect, d: number, seed: number): CellGeom[] {
@@ -146,12 +319,14 @@ function diagonal(n: number, r: Rect, d: number, seed: number): CellGeom[] {
   return polys.map((poly, slot) => ({ slot, poly, ...polyBBox(poly) }));
 }
 
-function waves(n: number, r: Rect, d: number, seed: number): CellGeom[] {
+function waves(n: number, r: Rect, d: number, seed: number, zig = false): CellGeom[] {
   const A = Math.min((r.h / n) * 0.2, 70);
   const lambda = r.w * (0.75 + 0.15 * (seed % 3));
-  const steps = 48;
+  const steps = zig ? 120 : 48;
+  // Ondas suaves o en zigzag (onda triangular).
+  const tri = (t: number) => (2 / Math.PI) * Math.asin(Math.sin(t));
   const boundary = (k: number, x: number) =>
-    r.y + (r.h * k) / n + A * Math.sin((2 * Math.PI * (x - r.x)) / lambda + seed * 1.3 + k * 1.7);
+    r.y + (r.h * k) / n + A * (zig ? tri : Math.sin)((2 * Math.PI * (x - r.x)) / (zig ? lambda * 0.45 : lambda) + seed * 1.3 + k * (zig ? 0 : 1.7));
   const polys: Pt[][] = [];
   for (let i = 0; i < n; i++) {
     const top: Pt[] = [];
@@ -252,6 +427,12 @@ export const CREATIVE: { kind: CreativeKind; label: string }[] = [
   { kind: 'glass', label: 'Cristal roto' },
   { kind: 'diagonal', label: 'Diagonal' },
   { kind: 'waves', label: 'Ondas' },
+  { kind: 'zigzag', label: 'Zigzag' },
+  { kind: 'fan', label: 'Abanico' },
+  { kind: 'rainbow', label: 'Arcoíris' },
+  { kind: 'spiral', label: 'Espiral' },
+  { kind: 'diamond', label: 'Diamante' },
+  { kind: 'cross', label: 'Aspa' },
 ];
 
 export function polyToSvg(poly: Pt[], ox = 0, oy = 0, k = 1): string {
