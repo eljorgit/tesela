@@ -45,7 +45,7 @@ type State = 'connecting' | 'ready' | 'sending' | 'done' | 'error';
         @case ('sending') {
           <p class="muted">Enviando {{ idx() + 1 }} de {{ total() }} · {{ pct() }}% · {{ eta() }}</p>
           <p-progressbar [value]="pct()" [showValue]="false" class="bar" />
-          <p class="muted small">No cierres esta pantalla hasta que termine.</p>
+          <p class="muted small">Mantén esta pantalla abierta hasta que termine. Si sales de la app el envío se pausa y sigue al volver.</p>
         }
         @case ('done') {
           <p class="ok"><i class="bi bi-check-circle-fill"></i> Enviado. Ya puedes seguir en el otro dispositivo.</p>
@@ -56,7 +56,13 @@ type State = 'connecting' | 'ready' | 'sending' | 'done' | 'error';
         }
         @case ('error') {
           <p class="error"><i class="bi bi-wifi-off"></i> {{ error() }}</p>
-          <p-button label="Reintentar" icon="bi bi-arrow-clockwise" severity="secondary" [outlined]="true" (onClick)="connect()" />
+          @if (pending().length) {
+            <p class="muted small">Ya han llegado {{ resumeAt() }} de {{ pending().length }}. Tu selección se guarda: al seguir se envía solo lo que falta.</p>
+            <p-button label="Seguir enviando" icon="bi bi-play-fill" size="large" (onClick)="resume()" />
+            <p-button label="Descartar" icon="bi bi-x-lg" severity="secondary" [text]="true" (onClick)="discard()" />
+          } @else {
+            <p-button label="Reintentar" icon="bi bi-arrow-clockwise" severity="secondary" [outlined]="true" (onClick)="connect()" />
+          }
         }
       }
       <a class="go-home" [href]="home"><i class="bi bi-house"></i> Crear una historia en este dispositivo</a>
@@ -195,10 +201,19 @@ export class Send implements OnInit, OnDestroy {
   private sender: Sender | null = null;
   private target = sendTarget() ?? '';
 
+  /** Lo que se está enviando, y cuántos han llegado enteros (para seguir tras un corte). */
+  readonly pending = signal<File[]>([]);
+  readonly resumeAt = signal(0);
+  private wake: { release(): Promise<void> } | null = null;
+  private onVisible = () => {
+    if (document.visibilityState === 'visible' && this.state() === 'error' && this.pending().length) this.resume();
+  };
+
   readonly projects = signal<ProjectSummary[]>([]);
   readonly showProjects = signal(false);
 
   ngOnInit() {
+    document.addEventListener('visibilitychange', this.onVisible);
     this.connect();
     listProjects()
       .then((l) => this.projects.set(l))
@@ -218,6 +233,8 @@ export class Send implements OnInit, OnDestroy {
   }
 
   ngOnDestroy() {
+    document.removeEventListener('visibilitychange', this.onVisible);
+    this.wake?.release().catch(() => undefined);
     this.sender?.stop();
   }
 
@@ -246,25 +263,60 @@ export class Send implements OnInit, OnDestroy {
   }
 
   private async sendFiles(files: File[]) {
-    if (!files.length || !this.sender) return;
-    if (!this.sender.connected) {
+    if (!files.length) return;
+    this.pending.set(files);
+    this.resumeAt.set(0);
+    await this.run();
+  }
+
+  /** Sigue enviando lo que faltaba (tras volver a la app o pulsar «Seguir enviando»). */
+  async resume() {
+    if (this.state() === 'sending' || this.state() === 'connecting') return;
+    await this.run();
+  }
+
+  discard() {
+    this.pending.set([]);
+    this.resumeAt.set(0);
+    this.connect();
+  }
+
+  private async run() {
+    const files = this.pending();
+    if (!files.length) return;
+    if (!this.sender?.connected) {
       await this.connect();
       if (!this.sender?.connected) return;
     }
+    const sender = this.sender;
     this.state.set('sending');
+    // Que la pantalla no se apague mientras se envía (si el navegador lo permite).
+    try {
+      const wl = (navigator as unknown as { wakeLock?: { request(t: 'screen'): Promise<{ release(): Promise<void> }> } }).wakeLock;
+      this.wake = (await wl?.request('screen')) ?? null;
+    } catch {
+      this.wake = null;
+    }
     try {
       this.eta.set('calculando…');
-      await this.sender.send(files, (i, total, pct, name, eta) => {
+      await sender.send(files, (i, total, pct, name, eta) => {
         this.eta.set(fmtEta(eta));
         this.idx.set(i);
         this.total.set(total);
         this.pct.set(pct);
         this.name.set(name);
-      });
+      }, this.resumeAt());
+      this.pending.set([]);
+      this.resumeAt.set(0);
       this.state.set('done');
     } catch (e) {
-      this.error.set((e as Error).message || 'Se ha cortado la conexión.');
+      // Lo que ya llegó entero no se vuelve a mandar.
+      this.resumeAt.set(Math.max(this.resumeAt(), sender.acked));
+      this.error.set(document.visibilityState === 'hidden' ? 'Se ha pausado al salir de la app.' : (e as Error).message || 'Se ha cortado la conexión.');
       this.state.set('error');
+    } finally {
+      this.wake?.release().catch(() => undefined);
+      this.wake = null;
     }
   }
 }
