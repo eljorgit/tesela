@@ -18,4 +18,8 @@ import { Toasts } from './shared/toasts';
 })
 export class App {
   readonly store = inject(EditorStore);
+
+  constructor() {
+    this.store.restoreSession();
+  }
 }
