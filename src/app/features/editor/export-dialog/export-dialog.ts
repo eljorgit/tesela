@@ -180,7 +180,8 @@ export class ExportDialog {
     // En un carrusel, cada diapositiva lleva su número detrás: «viaje-1», «viaje-2»…
     const nameOf = (i: number, ext: string) => (n > 1 ? `${base}-${i + 1}.${ext}` : `${base}.${ext}`);
     const scene = this.store.scene();
-    const media = this.store.media();
+    // Con lo de dentro de los marcos con hueco (fotos y vídeos, con su sonido).
+    const media = this.store.renderMedia();
     if (!this.store.isVideo()) {
       this.stage.set(prefix + 'Creando la imagen…');
       const fmt = this.imageFormat();
