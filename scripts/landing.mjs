@@ -2,6 +2,7 @@
 // página ya en el HTML (para buscadores y para verse antes de que cargue la app), los datos
 // estructurados, el sitemap, robots.txt, la redirección de «/es/» y las ilustraciones de ejemplo
 // (en docs/, que también usa el README). Todo texto: el repositorio no lleva binarios.
+import { buildPrivacy } from './privacy.mjs';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { buildExamples } from './examples.mjs';
 import { fetchModels } from './models.mjs';
@@ -157,6 +158,7 @@ const T = {
     privacy:
       'tesela funciona entera en tu navegador. No hay cuentas ni servidores que reciban tus archivos: se abren, se editan y se exportan en tu propio dispositivo.',
     privacyLink: 'Privacidad y condiciones',
+    privacyPath: 'privacidad/',
     faqTitle: 'Preguntas frecuentes',
     faq: [
       ['¿Es gratis?', 'Sí, es gratis, sin anuncios y sin marcas de agua.'],
@@ -205,6 +207,7 @@ const T = {
     privacy:
       'tesela runs entirely in your browser. There are no accounts and no servers that receive your files: they are opened, edited and exported on your own device.',
     privacyLink: 'Privacy and terms',
+    privacyPath: 'en/privacy/',
     faqTitle: 'Frequently asked questions',
     faq: [
       ['Is it free?', 'Yes, it is free, with no ads and no watermarks.'],
@@ -251,7 +254,7 @@ function landingHtml(t, prefix) {
     <i class="bi bi-shield-lock"></i>
     <h2>${esc(t.privacyTitle)}</h2>
     <p>${esc(t.privacy)}</p>
-    <a href="${prefix}privacidad.html">${esc(t.privacyLink)}</a>
+    <a href="${prefix}${t.privacyPath}">${esc(t.privacyLink)}</a>
   </section>
   <section class="l-sec">
     <h2>${esc(t.faqTitle)}</h2>
@@ -264,7 +267,7 @@ function landingHtml(t, prefix) {
     <span>${esc(t.footerBy)} · <a href="https://malvioapps.com" rel="noopener">MalvioApps</a></span>
     ${realPhotos ? `<span>${esc(t.photosCredit)} <a href="https://wordpress.org/photos/" rel="noopener">WordPress Photo Directory</a> (CC0)</span>` : ''}
     <span class="l-langs">${langLinks(prefix)}</span>
-    <span><a href="${prefix}privacidad.html">${esc(t.privacyLink)}</a> · <a href="https://github.com/eljorgit/tesela" rel="noopener">GitHub</a> · v${pkg.version}</span>
+    <span><a href="${prefix}${t.privacyPath}">${esc(t.privacyLink)}</a> · <a href="https://github.com/eljorgit/tesela" rel="noopener">GitHub</a> · v${pkg.version}</span>
   </footer>
 </div>`;
 }
@@ -442,6 +445,8 @@ writeFileSync(
     `<body><a href="../">tesela</a></body></html>`,
 );
 
+buildPrivacy(DIST);
+const palt = `<xhtml:link rel="alternate" hreflang="es" href="${SITE}/privacidad/"/><xhtml:link rel="alternate" hreflang="en" href="${SITE}/en/privacy/"/>`;
 const today = new Date().toISOString().slice(0, 10);
 const alt = `<xhtml:link rel="alternate" hreflang="es" href="${SITE}/"/><xhtml:link rel="alternate" hreflang="en" href="${SITE}/en/"/>`;
 writeFileSync(
@@ -449,7 +454,8 @@ writeFileSync(
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n` +
     `<url><loc>${SITE}/</loc><lastmod>${today}</lastmod>${alt}</url>\n` +
     `<url><loc>${SITE}/en/</loc><lastmod>${today}</lastmod>${alt}</url>\n` +
-    `<url><loc>${SITE}/privacidad.html</loc><lastmod>${today}</lastmod></url>\n</urlset>\n`,
+    `<url><loc>${SITE}/privacidad/</loc><lastmod>${today}</lastmod>${palt}</url>\n` +
+    `<url><loc>${SITE}/en/privacy/</loc><lastmod>${today}</lastmod>${palt}</url>\n</urlset>\n`,
 );
 writeFileSync(`${DIST}/robots.txt`, `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`);
 
