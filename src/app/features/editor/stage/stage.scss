@@ -195,6 +195,16 @@ canvas {
 }
 
 /* ---- Capa "como en Instagram" (proporciones relativas al ancho del lienzo) ---- */
+.cut {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  border-left: 1px dashed rgba(255, 255, 255, 0.85);
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+  z-index: 3;
+}
 .ig {
   --u: calc(var(--fw) / 100); /* 1 % del ancho */
   position: absolute;
@@ -300,4 +310,58 @@ canvas {
     color: var(--text);
     border-color: var(--text);
   }
+}
+
+.txt {
+  position: absolute;
+  touch-action: none;
+  cursor: move;
+  border-radius: 6px;
+  z-index: 4;
+}
+.txt.selected {
+  outline: 1.5px dashed #fff;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
+}
+.guide {
+  position: absolute;
+  pointer-events: none;
+  z-index: 5;
+  background: #ff3fa4;
+}
+.guide.v {
+  top: 0;
+  bottom: 0;
+  width: 1px;
+}
+.guide.h {
+  left: 0;
+  right: 0;
+  height: 1px;
+}
+.grid-slide {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 3;
+}
+.grid-crop {
+  position: absolute;
+  border: 1.5px dashed rgba(255, 255, 255, 0.9);
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.45);
+}
+.grid-crop span {
+  position: absolute;
+  left: 50%;
+  bottom: 6px;
+  transform: translateX(-50%);
+  font-size: 10px;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.55);
+  padding: 2px 7px;
+  border-radius: 999px;
+  white-space: nowrap;
 }
