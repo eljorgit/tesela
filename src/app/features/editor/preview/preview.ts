@@ -95,6 +95,8 @@ export class Preview implements AfterViewInit, OnDestroy {
   readonly h = signal(480);
   readonly pct = computed(() => (this.store.time() / Math.max(0.1, this.store.duration())) * 100);
   private raf = 0;
+  /** Último estado pintado; se vacía al cambiar de tamaño (cambiar el canvas lo borra). */
+  private last = '';
   private ro?: ResizeObserver;
   private onKey = (e: KeyboardEvent) => {
     if (e.key === 'Escape') this.close();
@@ -112,7 +114,6 @@ export class Preview implements AfterViewInit, OnDestroy {
     document.documentElement.requestFullscreen?.().catch(() => undefined);
     this.store.seek(0);
     this.store.play();
-    let last = '';
     const loop = () => {
       // Solo se repinta cuando hay un fotograma nuevo de algún vídeo (o cambia el tiempo).
       const sig =
@@ -120,8 +121,8 @@ export class Preview implements AfterViewInit, OnDestroy {
           .videos()
           .map((m) => (m.el as HTMLVideoElement).currentTime.toFixed(3))
           .join('|') + '@' + this.store.now().toFixed(2);
-      if (sig !== last) {
-        last = sig;
+      if (sig !== this.last) {
+        this.last = sig;
         this.draw();
       }
       this.raf = requestAnimationFrame(loop);
@@ -157,6 +158,7 @@ export class Preview implements AfterViewInit, OnDestroy {
     const pw = Math.min(B.w, Math.round(w * dpr));
     cv.width = pw;
     cv.height = Math.round((pw * B.h) / B.w);
+    this.last = ''; // el canvas se ha borrado: hay que volver a pintar
   }
 
   private draw() {
