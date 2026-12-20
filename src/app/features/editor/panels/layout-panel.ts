@@ -3,6 +3,7 @@ import { Button } from 'primeng/button';
 import { TemplatesSection } from './templates-section';
 import { EditorStore } from '../../../core/editor-store';
 import { Preset, computeLayout } from '../../../core/layout';
+import { MAX_SLIDES, POST_RATIOS } from '../../../core/models';
 import { CREATIVE, SHAPES, creativeCells, creativeSupports, maskPoly, polyToSvg } from '../../../core/shapes';
 
 const TW = 36;
@@ -12,6 +13,30 @@ const TH = 64;
   selector: 'app-layout-panel',
   imports: [Button, TemplatesSection],
   template: `
+    <div class="label first">Formato</div>
+    <div class="chips">
+      <button class="chip" [class.active]="!store.isPost()" (click)="store.setFormat({ kind: 'story' })">
+        <i class="bi bi-phone"></i> Historia
+      </button>
+      @for (r of postRatios; track r.value) {
+        <button class="chip" [class.active]="store.isPost() && store.format().ratio === r.value" (click)="store.setFormat({ kind: 'post', ratio: r.value })">
+          {{ r.value === '1:1' ? 'Post 1:1' : 'Post ' + r.value }}
+        </button>
+      }
+    </div>
+    @if (store.isPost()) {
+      <div class="stepper">
+        <span>Diapositivas del carrusel</span>
+        <button aria-label="Menos" [disabled]="store.slides() <= 1" (click)="store.setFormat({ slides: store.slides() - 1 })"><i class="bi bi-dash"></i></button>
+        <b>{{ store.slides() }}</b>
+        <button aria-label="Más" [disabled]="store.slides() >= maxSlides" (click)="store.setFormat({ slides: store.slides() + 1 })"><i class="bi bi-plus"></i></button>
+      </div>
+      @if (store.slides() > 1) {
+        <p class="hint">Las líneas discontinuas marcan dónde se corta cada diapositiva. Una foto que cruza la línea continúa al deslizar.</p>
+      }
+    }
+
+    <div class="label">Diseños</div>
     <div class="presets">
       @for (p of thumbs(); track p.preset.id) {
         <button
@@ -20,7 +45,10 @@ const TH = 64;
           (click)="store.applyPreset(p.preset)"
           [attr.aria-label]="'Diseño ' + ($index + 1)"
         >
-          <svg [attr.viewBox]="'0 0 ' + TW + ' ' + TH" [attr.width]="TW" [attr.height]="TH">
+          <svg [attr.viewBox]="'0 0 ' + box().w + ' ' + box().h" [attr.width]="box().w" [attr.height]="box().h">
+            @for (x of box().cuts; track $index) {
+              <line class="cut" [attr.x1]="x" [attr.x2]="x" y1="0" [attr.y2]="box().h" />
+            }
             @for (r of p.rects; track $index) {
               <rect [attr.x]="r.x" [attr.y]="r.y" [attr.width]="r.w" [attr.height]="r.h" rx="1.5" />
             }
@@ -39,7 +67,7 @@ const TH = 64;
             (click)="store.applyCreative(c.kind)"
             [attr.aria-label]="c.label"
           >
-            <svg [attr.viewBox]="'0 0 ' + TW + ' ' + TH" [attr.width]="TW" [attr.height]="TH">
+            <svg [attr.viewBox]="'0 0 ' + box().w + ' ' + box().h" [attr.width]="box().w" [attr.height]="box().h">
               @for (p of c.polys; track $index) {
                 <polygon [attr.points]="p" />
               }
@@ -107,6 +135,18 @@ export class LayoutPanel {
   readonly store = inject(EditorStore);
   readonly TW = TW;
   readonly TH = TH;
+  readonly postRatios = POST_RATIOS;
+  readonly maxSlides = MAX_SLIDES;
+
+  /** Tamaño de las miniaturas según el formato (64 px de alto, o 96 de ancho como mucho). */
+  readonly box = computed(() => {
+    const B = this.store.base();
+    const k = Math.min(TH / B.h, 96 / B.w);
+    const w = Math.round(B.w * k);
+    const h = Math.round(B.h * k);
+    const n = this.store.slides();
+    return { w, h, cuts: Array.from({ length: n - 1 }, (_, i) => ((i + 1) * w) / n) };
+  });
 
   readonly ratios = [
     { v: 1 / 4, label: '25 / 75' },
@@ -121,7 +161,7 @@ export class LayoutPanel {
   readonly thumbs = computed(() =>
     this.store.presets().map((preset: Preset) => ({
       preset,
-      rects: computeLayout(preset.node, { x: 2, y: 2, w: TW - 4, h: TH - 4 }, 2).cells,
+      rects: computeLayout(preset.node, { x: 2, y: 2, w: this.box().w - 4, h: this.box().h - 4 }, 2).cells,
     })),
   );
 
@@ -137,7 +177,7 @@ export class LayoutPanel {
       const seed = cur?.kind === c.kind ? cur.seed : 1;
       return {
         ...c,
-        polys: creativeCells({ kind: c.kind, seed }, n, { x: 2, y: 2, w: TW - 4, h: TH - 4 }, 2).map((g) => polyToSvg(g.poly!)),
+        polys: creativeCells({ kind: c.kind, seed }, n, { x: 2, y: 2, w: this.box().w - 4, h: this.box().h - 4 }, 2).map((g) => polyToSvg(g.poly!)),
       };
     });
   });

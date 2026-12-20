@@ -15,7 +15,7 @@ import { MAX_STORY_SECONDS, MediaItem } from '../../../core/models';
     @if (!store.hasVideo()) {
       <p class="hint">Añade algún vídeo para elegir duración y sonido. Con solo fotos se exporta una imagen.</p>
     } @else {
-      <div class="label">Duración de la historia · {{ fmt(store.duration()) }}</div>
+      <div class="label">Duración · {{ fmt(store.duration()) }}</div>
       <p-selectbutton
         [options]="modes"
         optionLabel="label"
