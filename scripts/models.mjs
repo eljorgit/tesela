@@ -11,6 +11,9 @@ const MODELS = {
   // Quitar el fondo: personas (automático) y cualquier cosa tocándola.
   'selfie_segmenter.tflite':
     'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite',
+  // Fotos parecidas y repetidas.
+  'mobilenet_v3_small.tflite':
+    'https://storage.googleapis.com/mediapipe-models/image_embedder/mobilenet_v3_small/float32/latest/mobilenet_v3_small.tflite',
   'magic_touch.tflite':
     'https://storage.googleapis.com/mediapipe-models/interactive_segmenter/magic_touch/float32/latest/magic_touch.tflite',
 };
