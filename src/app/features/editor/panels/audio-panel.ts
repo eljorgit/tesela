@@ -3,7 +3,6 @@ import { FormsModule } from '@angular/forms';
 import { Button } from 'primeng/button';
 import { SelectButton } from 'primeng/selectbutton';
 import { Slider } from 'primeng/slider';
-import { ToggleSwitch } from 'primeng/toggleswitch';
 import { EditorStore } from '../../../core/editor-store';
 import { mergeRanges } from '../../../core/exporter';
 import { fmtTime } from '../../../core/format';
@@ -11,7 +10,7 @@ import { MAX_STORY_SECONDS, MediaItem } from '../../../core/models';
 
 @Component({
   selector: 'app-audio-panel',
-  imports: [FormsModule, Button, SelectButton, Slider, ToggleSwitch],
+  imports: [FormsModule, Button, SelectButton, Slider],
   template: `
     @if (!store.hasVideo()) {
       <p class="hint">Añade algún vídeo para elegir duración y sonido. Con solo fotos se exporta una imagen.</p>
@@ -40,10 +39,7 @@ import { MAX_STORY_SECONDS, MediaItem } from '../../../core/models';
         <button class="reset" [disabled]="store.story().manualDuration === 15" (click)="store.setStory({ manualDuration: 15 })" aria-label="Restablecer"><i class="bi bi-arrow-counterclockwise"></i></button>
         </div>
       }
-      <div class="row">
-        <span>Repetir los vídeos más cortos</span>
-        <p-toggleswitch [ngModel]="store.story().loopVideos" (ngModelChange)="store.setStory({ loopVideos: $event })" />
-      </div>
+      <p class="hint">Qué hace cada vídeo si dura menos (congelar, repetir o ajustar la velocidad), cuándo empieza y sus pausas se elige en la pestaña Celda.</p>
 
       <div class="label between">
         <span>Sonido</span>

@@ -132,7 +132,6 @@ export class ExportDialog {
             res: r,
             fps: this.fps(),
             duration: this.store.duration(),
-            loop: this.store.story().loopVideos,
             bitrate: maxBitrate(r.w, r.h, this.fps()),
           },
           (p, label) => {
