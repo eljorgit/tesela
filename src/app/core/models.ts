@@ -103,20 +103,33 @@ export interface StyleSettings {
   frameColor?: string;
 }
 
-export type FrameKind = 'none' | 'line' | 'double' | 'polaroid';
+export type FrameKind = 'none' | 'line' | 'double' | 'polaroid' | 'film' | 'stamp' | 'camera' | 'vhs' | 'tape' | 'stitch' | 'neon';
 
-export const FRAMES: { id: FrameKind; label: string }[] = [
-  { id: 'none', label: 'Sin marco' },
-  { id: 'line', label: 'Línea fina' },
-  { id: 'double', label: 'Doble línea' },
-  { id: 'polaroid', label: 'Polaroid' },
+export const FRAMES: { id: FrameKind; label: string; color: string }[] = [
+  { id: 'none', label: 'Sin marco', color: '#ffffff' },
+  { id: 'line', label: 'Línea fina', color: '#ffffff' },
+  { id: 'double', label: 'Doble línea', color: '#ffffff' },
+  { id: 'polaroid', label: 'Polaroid', color: '#fbfaf7' },
+  { id: 'film', label: 'Carrete', color: '#111111' },
+  { id: 'stamp', label: 'Sello', color: '#fbfaf7' },
+  { id: 'camera', label: 'Cámara', color: '#ffffff' },
+  { id: 'vhs', label: 'Vídeo retro', color: '#ff9f1c' },
+  { id: 'tape', label: 'Celo', color: '#f6d6a8' },
+  { id: 'stitch', label: 'Costura', color: '#ffffff' },
+  { id: 'neon', label: 'Neón', color: '#ff3fd8' },
 ];
+
+export function frameDefaultColor(kind: FrameKind | undefined): string {
+  return FRAMES.find((f) => f.id === kind)?.color ?? '#ffffff';
+}
 
 /** Márgenes extra que deja el marco (en px de la base), por lado. */
 export function frameInsets(style: StyleSettings, B: { w: number; h: number }) {
-  if (style.frame !== 'polaroid') return { l: 0, t: 0, r: 0, b: 0 };
   const u = Math.min(B.w, B.h);
-  return { l: u * 0.05, t: u * 0.05, r: u * 0.05, b: u * 0.16 };
+  if (style.frame === 'polaroid') return { l: u * 0.05, t: u * 0.05, r: u * 0.05, b: u * 0.16 };
+  if (style.frame === 'film') return { l: u * 0.12, t: 0, r: u * 0.12, b: 0 };
+  if (style.frame === 'stamp') return { l: u * 0.085, t: u * 0.085, r: u * 0.085, b: u * 0.085 };
+  return { l: 0, t: 0, r: 0, b: 0 };
 }
 
 export interface StorySettings {

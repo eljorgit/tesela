@@ -3,7 +3,7 @@ import { Component, computed, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AppSlider } from '../../../shared/slider';
 import { EditorStore } from '../../../core/editor-store';
-import { BackgroundMode, FRAMES, Gradient } from '../../../core/models';
+import { BackgroundMode, FRAMES, frameDefaultColor, Gradient } from '../../../core/models';
 import { ColorField } from '../../../shared/color-field';
 import { paletteOf } from '../../../core/palette';
 
@@ -100,13 +100,13 @@ const DEFAULT_GRADIENT: Gradient = { from: '#ff4d6d', to: '#4361ee', angle: 180 
     <div class="label">Marco</div>
     <div class="chips">
       @for (f of frames; track f.id) {
-        <button class="chip" [class.active]="(store.style().frame ?? 'none') === f.id" (click)="store.setStyle({ frame: f.id })">{{ f.label }}</button>
+        <button class="chip" [class.active]="(store.style().frame ?? 'none') === f.id" (click)="store.setStyle({ frame: f.id, frameColor: '' })">{{ f.label }}</button>
       }
     </div>
     @if ((store.style().frame ?? 'none') !== 'none') {
       <div class="sub-label">Color del marco</div>
       <app-color-field
-        [value]="store.style().frameColor || (store.style().frame === 'polaroid' ? '#fbfaf7' : '#ffffff')"
+        [value]="store.style().frameColor || frameColor(store.style().frame)"
         (valueChange)="store.setStyle({ frameColor: $event })"
       />
     }
@@ -183,6 +183,7 @@ export class StylePanel {
   ];
 
   readonly grad = computed(() => this.store.style().gradient ?? DEFAULT_GRADIENT);
+  readonly frameColor = frameDefaultColor;
 
   /** Colores principales de las fotos del collage (se recalcula al cambiar las fotos). */
   readonly palette = computed(() => {
