@@ -196,13 +196,9 @@
   .count {
     display: none;
   }
-  /* Exportar: solo el icono (la etiqueta es un nodo de texto, se oculta con font-size). */
-  :host ::ng-deep p-splitbutton .p-splitbutton-button {
-    font-size: 0;
-    gap: 0;
-  }
-  :host ::ng-deep p-splitbutton .p-splitbutton-button i {
-    font-size: 15px;
+  /* Exportar: solo el icono */
+  :host ::ng-deep .export-btn .p-button-label {
+    display: none;
   }
 }
 

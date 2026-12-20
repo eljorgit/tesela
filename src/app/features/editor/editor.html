@@ -52,14 +52,12 @@
     (onClick)="store.previewing.set(true)"
     ariaLabel="Previsualizar a pantalla completa"
   />
-  <p-splitbutton
+  <p-button
     label="Exportar"
-    icon="bi bi-download"
+    [icon]="store.hasVideo() ? 'bi bi-film' : 'bi bi-image'"
     size="small"
     styleClass="export-btn"
-    [model]="exportMenu"
-    appendTo="body"
-    (onClick)="openExport(null)"
+    (onClick)="exportOpen.set(true)"
   />
   <input #add type="file" accept="image/*,video/*" multiple hidden (change)="onAdd(add)" />
 </header>
@@ -115,7 +113,7 @@
   </aside>
 </main>
 
-<app-export-dialog [(visible)]="exportOpen" [intent]="exportIntent()" />
+<app-export-dialog [(visible)]="exportOpen" />
 <app-receive-dialog [(visible)]="receiveOpen" />
 
 <p-dialog
