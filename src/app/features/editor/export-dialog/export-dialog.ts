@@ -110,10 +110,12 @@ export class ExportDialog {
   onShow() {
     this.error.set(null);
     if (!this.fileName()) this.fileName.set(defaultName());
+    // Con varias historias, por defecto se exportan todas (se puede elegir solo esta).
+    if (!this.busy() && !this.result() && !this.batch().length) this.scope.set('all');
   }
 
   /** Qué exportar cuando hay varias historias: solo la actual o todas. */
-  readonly scope = signal<'one' | 'all'>('one');
+  readonly scope = signal<'one' | 'all'>('all');
   readonly scopeOptions = computed(() => [
     { label: this.store.isPost() ? 'Este post' : 'Esta historia', value: 'one' },
     { label: `${this.store.isPost() ? 'Todos' : 'Todas'} (${this.store.stories().length})`, value: 'all' },
