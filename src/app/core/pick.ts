@@ -22,6 +22,13 @@ export function isMedia(f: File) {
   return EXT.includes(ext);
 }
 
+/** Dónde se pulsó por última vez (para abrir el menú junto al botón en el ordenador). */
+let lastPress: { x: number; y: number } | null = null;
+if (typeof document !== 'undefined') {
+  document.addEventListener('pointerdown', (e) => (lastPress = { x: e.clientX, y: e.clientY }), true);
+}
+const isDesktop = () => typeof matchMedia !== 'undefined' && matchMedia('(min-width: 700px) and (pointer: fine)').matches;
+
 let filtering = false;
 /** Quita de cualquier selector de archivos lo que no sea foto o vídeo (PDF, documentos…). */
 function filterInputs() {
@@ -93,5 +100,18 @@ export function openPicker(input: HTMLInputElement, remote?: () => void) {
       input.click();
     }),
   );
+  // En el ordenador, un menú pequeño junto a donde se ha pulsado (como un menú contextual).
+  if (isDesktop() && lastPress) {
+    sheet.classList.add('pop');
+    const box = sheet.querySelector('.pick-box') as HTMLElement;
+    document.body.appendChild(sheet);
+    const r = box.getBoundingClientRect();
+    const x = Math.min(Math.max(8, lastPress.x - 12), innerWidth - r.width - 8);
+    const below = lastPress.y + 10;
+    const y = below + r.height > innerHeight - 8 ? Math.max(8, lastPress.y - r.height - 10) : below;
+    box.style.left = `${x}px`;
+    box.style.top = `${y}px`;
+    return;
+  }
   document.body.appendChild(sheet);
 }

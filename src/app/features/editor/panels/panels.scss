@@ -1056,3 +1056,36 @@
     line-height: 1.5;
   }
 }
+
+/* Encima: las herramientas y las categorías se quedan arriba al bajar por la lista */
+.sticky-tools {
+  position: sticky;
+  top: -14px;
+  z-index: 4;
+  background: var(--surface);
+  margin-top: -14px;
+  padding-top: 14px;
+  padding-bottom: 8px;
+}
+.sticky-sub {
+  position: sticky;
+  top: calc(var(--tools-h, 70px) - 14px);
+  z-index: 3;
+  background: var(--surface);
+  padding-bottom: 8px;
+}
+.sticky-sub.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Miniaturas de lo que hay encima: sobre fondo claro, para ver bien qué es cada cosa */
+.stk-thumb.layer {
+  width: 56px;
+  height: 56px;
+  background: #f4f4f5;
+  img {
+    padding: 5px;
+  }
+}

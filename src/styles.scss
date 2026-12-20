@@ -81,6 +81,14 @@ body {
 .pick-box button span { display: flex; flex-direction: column; }
 .pick-box button small { color: #a1a1aa; font-size: 12.5px; }
 @keyframes pick-up { from { transform: translateY(30px); opacity: 0; } }
+.pick-sheet.pop { display: block; }
+.pick-sheet.pop .pick-back { background: transparent; }
+.pick-sheet.pop .pick-box { position: fixed; width: 300px; border-radius: 14px; padding: 8px; gap: 4px; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55); animation: pick-pop 0.12s ease-out; }
+.pick-sheet.pop .pick-title { display: none; }
+.pick-sheet.pop .pick-box button { padding: 10px 12px; border: 0; border-radius: 10px; background: transparent; }
+.pick-sheet.pop .pick-box button:hover { background: #27272a; }
+.pick-sheet.pop .pick-box button i { font-size: 18px; }
+@keyframes pick-pop { from { transform: scale(0.96); opacity: 0; } }
 .pick-toast { position: fixed; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 3100; background: #fafafa; color: #09090b; padding: 10px 16px; border-radius: 12px; font-size: 14px; max-width: 90vw; text-align: center; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4); }
 
 /* Interruptores en vez de casillas */
