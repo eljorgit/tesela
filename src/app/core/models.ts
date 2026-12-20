@@ -43,6 +43,8 @@ export interface MediaItem {
   /** Si hay puntos, el encuadre se anima entre ellos (y `transform` se ignora). */
   keyframes: Keyframe[];
   ease: Ease;
+  /** Ajustes de color (sin ellos, la foto tal cual). */
+  adjust?: Adjust;
 
   // --- solo vídeo ---
   duration: number;
@@ -84,12 +86,33 @@ export interface StyleSettings {
   gapColor?: string | null;
   /** Forma de cada celda en los diseños normales. */
   shape?: import('./shapes').CellShape;
+  /** Marco alrededor de todo el collage. */
+  frame?: FrameKind;
+  frameColor?: string;
+}
+
+export type FrameKind = 'none' | 'line' | 'double' | 'polaroid';
+
+export const FRAMES: { id: FrameKind; label: string }[] = [
+  { id: 'none', label: 'Sin marco' },
+  { id: 'line', label: 'Línea fina' },
+  { id: 'double', label: 'Doble línea' },
+  { id: 'polaroid', label: 'Polaroid' },
+];
+
+/** Márgenes extra que deja el marco (en px de la base), por lado. */
+export function frameInsets(style: StyleSettings, B: { w: number; h: number }) {
+  if (style.frame !== 'polaroid') return { l: 0, t: 0, r: 0, b: 0 };
+  const u = Math.min(B.w, B.h);
+  return { l: u * 0.05, t: u * 0.05, r: u * 0.05, b: u * 0.16 };
 }
 
 export interface StorySettings {
   durationMode: 'auto' | 'manual';
   manualDuration: number;
   loopVideos: boolean;
+  /** Instante elegido como portada del vídeo (null: el primer fotograma). */
+  cover?: number | null;
 }
 
 export const DEFAULT_TRANSFORM: CellTransform = { scale: 1, rotation: 0, x: 0, y: 0 };
@@ -136,4 +159,75 @@ export function normalizeFormat(f: Partial<Format> | null | undefined): Format {
   const kind = f?.kind === 'post' ? 'post' : 'story';
   const ratio = POST_RATIOS.some((r) => r.value === f?.ratio) ? (f!.ratio as PostRatio) : '4:5';
   return { kind, ratio, slides: Math.max(1, Math.min(MAX_SLIDES, Math.round(f?.slides ?? 1))) };
+}
+
+// ---------------------------------------------------------------------------
+// Ajustes de color de cada foto o vídeo
+// ---------------------------------------------------------------------------
+
+export interface Adjust {
+  /** -100..100 (0 = sin cambio) */
+  brightness: number;
+  contrast: number;
+  saturation: number;
+  /** Negativo: más frío (azul); positivo: más cálido (naranja). */
+  warmth: number;
+  bw: boolean;
+}
+
+export const NO_ADJUST: Adjust = { brightness: 0, contrast: 0, saturation: 0, warmth: 0, bw: false };
+
+export function isNeutral(a: Adjust | undefined | null): boolean {
+  return !a || (!a.brightness && !a.contrast && !a.saturation && !a.warmth && !a.bw);
+}
+
+export const ADJUST_PRESETS: { id: string; label: string; adjust: Adjust }[] = [
+  { id: 'none', label: 'Original', adjust: NO_ADJUST },
+  { id: 'vivid', label: 'Vivo', adjust: { brightness: 0, contrast: 15, saturation: 35, warmth: 0, bw: false } },
+  { id: 'warm', label: 'Cálido', adjust: { brightness: 4, contrast: 5, saturation: 10, warmth: 45, bw: false } },
+  { id: 'cool', label: 'Frío', adjust: { brightness: 0, contrast: 5, saturation: -5, warmth: -45, bw: false } },
+  { id: 'soft', label: 'Suave', adjust: { brightness: 8, contrast: -22, saturation: -15, warmth: 8, bw: false } },
+  { id: 'vintage', label: 'Vintage', adjust: { brightness: 6, contrast: -12, saturation: -35, warmth: 35, bw: false } },
+  { id: 'bw', label: 'B/N', adjust: { brightness: 0, contrast: 18, saturation: 0, warmth: 0, bw: true } },
+];
+
+// ---------------------------------------------------------------------------
+// Textos y emojis encima del collage
+// ---------------------------------------------------------------------------
+
+export type TextFont = 'sans' | 'serif' | 'display' | 'hand' | 'script';
+export type TextStyle = 'plain' | 'shadow' | 'box' | 'outline';
+export type TextAlign = 'left' | 'center' | 'right';
+
+export interface TextItem {
+  id: string;
+  text: string;
+  /** Centro, en fracción del lienzo completo (0..1); en un carrusel puede cruzar diapositivas. */
+  x: number;
+  y: number;
+  /** Tamaño de letra en px de la base (1080 de ancho por diapositiva). */
+  size: number;
+  /** Radianes. */
+  rotation: number;
+  font: TextFont;
+  color: string;
+  style: TextStyle;
+  /** Color de la caja o del contorno. */
+  boxColor: string;
+  align: TextAlign;
+}
+
+export const TEXT_FONTS: { id: TextFont; label: string; css: string; weight: number }[] = [
+  { id: 'sans', label: 'Moderna', css: 'Inter', weight: 700 },
+  { id: 'serif', label: 'Elegante', css: '"Playfair Display"', weight: 700 },
+  { id: 'display', label: 'Titular', css: '"Bebas Neue"', weight: 400 },
+  { id: 'hand', label: 'A mano', css: 'Caveat', weight: 700 },
+  { id: 'script', label: 'Caligrafía', css: 'Pacifico', weight: 400 },
+];
+
+export const EMOJI_FALLBACK = '"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
+
+export function textFontCss(t: Pick<TextItem, 'font'>, px: number): string {
+  const f = TEXT_FONTS.find((x) => x.id === t.font) ?? TEXT_FONTS[0];
+  return `${f.weight} ${px.toFixed(1)}px ${f.css}, ${EMOJI_FALLBACK}`;
 }
