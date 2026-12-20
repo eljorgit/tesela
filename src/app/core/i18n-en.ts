@@ -43,6 +43,19 @@ export const EN: Record<string, string> = {
   '{} archivo': '{} file',
   'Volver a la portada': 'Back to home',
 
+  'Gratis · sin registro · sin subir tus fotos': 'Free · no sign-up · your photos stay with you',
+  'Collages de fotos y vídeos para tus redes': 'Photo and video collages for your socials',
+  'Monta historias, posts y carruseles en un momento. Para Instagram, TikTok, WhatsApp, Facebook… o donde quieras.':
+    'Make stories, posts and carousels in no time. For Instagram, TikTok, WhatsApp, Facebook… or anywhere you like.',
+  'Historia · 9:16': 'Story · 9:16',
+  'Stories, Reels, TikTok, estados de WhatsApp': 'Stories, Reels, TikTok, WhatsApp Status',
+  'Post · {}': 'Post · {}',
+  'Publicaciones y carruseles': 'Posts and carousels',
+  'Hasta 4K': 'Up to 4K',
+  'Funciona sin conexión': 'Works offline',
+  'Todo en tu dispositivo': 'All on your device',
+  'Ver más': 'See more',
+
   // --- Barra superior ---
   'Empezar de nuevo': 'Start over',
   'Ir a la pantalla principal de tesela': 'Go to the tesela home screen',
@@ -473,6 +486,10 @@ export const EN: Record<string, string> = {
   ', abajo (o arriba en el iPad).': ', at the bottom (or top on iPad).',
   Elige: 'Choose',
   'Añadir a pantalla de inicio': 'Add to Home Screen',
+
+  '¿Te gusta tesela? Compártela': 'Like tesela? Share it',
+  'Compartir tesela': 'Share tesela',
+  'Collages de fotos y vídeos para tus redes, gratis y sin subir tus fotos:': 'Photo and video collages for your socials, free and without uploading your photos:',
 
   // --- Mensajes ---
   'Hay una versión nueva de tesela.': 'A new version of tesela is available.',
