@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { SelectButton } from 'primeng/selectbutton';
 import { Slider } from 'primeng/slider';
 import { EditorStore } from '../../../core/editor-store';
-import { BackgroundMode, Gradient } from '../../../core/models';
+import { BackgroundMode, FRAMES, Gradient } from '../../../core/models';
 import { ColorField } from '../../../shared/color-field';
 
 const DEFAULT_GRADIENT: Gradient = { from: '#ff4d6d', to: '#4361ee', angle: 180 };
@@ -77,6 +77,20 @@ const DEFAULT_GRADIENT: Gradient = { from: '#ff4d6d', to: '#4361ee', angle: 180 
       </div>
     }
 
+    <div class="label">Marco</div>
+    <div class="chips">
+      @for (f of frames; track f.id) {
+        <button class="chip" [class.active]="(store.style().frame ?? 'none') === f.id" (click)="store.setStyle({ frame: f.id })">{{ f.label }}</button>
+      }
+    </div>
+    @if ((store.style().frame ?? 'none') !== 'none') {
+      <div class="sub-label">Color del marco</div>
+      <app-color-field
+        [value]="store.style().frameColor || (store.style().frame === 'polaroid' ? '#fbfaf7' : '#ffffff')"
+        (valueChange)="store.setStyle({ frameColor: $event })"
+      />
+    }
+
     <div class="label">Separación entre fotos</div>
     <div class="row">
       <span>Color</span>
@@ -113,6 +127,7 @@ const DEFAULT_GRADIENT: Gradient = { from: '#ff4d6d', to: '#4361ee', angle: 180 
   styleUrl: './panels.scss',
 })
 export class StylePanel {
+  readonly frames = FRAMES;
   readonly store = inject(EditorStore);
   readonly backgrounds: { label: string; value: BackgroundMode }[] = [
     { label: 'Blanco', value: 'white' },
