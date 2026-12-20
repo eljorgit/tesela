@@ -3,6 +3,7 @@
 // estructurados, el sitemap, robots.txt, la redirección de «/es/» y las ilustraciones de ejemplo
 // (en docs/, que también usa el README). Todo texto: el repositorio no lleva binarios.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { buildExamples } from './examples.mjs';
 
 const DIST = 'dist/tesela/browser';
 const SITE = (process.env.SITE_URL || 'https://tesela.malvioapps.com').replace(/\/$/, '');
@@ -110,8 +111,8 @@ const ART = {
   ),
 };
 
-mkdirSync(`${DIST}/docs`, { recursive: true });
-for (const [name, content] of Object.entries(ART)) writeFileSync(`${DIST}/docs/${name}`, content);
+// Ejemplos con fotos reales (o, si no se pueden descargar, las ilustraciones) en JPG.
+const realPhotos = await buildExamples(`${DIST}/docs`, ART);
 
 // ---------------------------------------------------------------------------
 // Textos
@@ -160,6 +161,7 @@ const T = {
       ['¿Se puede instalar?', 'Sí. Desde el navegador, «Añadir a pantalla de inicio» o «Instalar aplicación», y se abre como una app.'],
     ],
     footerBy: 'Hecha por Jorge',
+    photosCredit: 'Fotos de los ejemplos:',
     other: { lang: 'en', label: 'English', href: 'en/' },
     ogLocale: 'es_ES',
     ogAlt: 'Logo de tesela junto a dos collages de fotos de paisajes',
@@ -206,6 +208,7 @@ const T = {
       ['Can I install it?', 'Yes. From your browser, use “Add to Home Screen” or “Install app” and it opens like an app.'],
     ],
     footerBy: 'Made by Jorge',
+    photosCredit: 'Example photos:',
     other: { lang: 'es', label: 'Español', href: '../' },
     ogLocale: 'en_US',
     ogAlt: 'tesela logo next to two collages of landscape photos',
@@ -215,7 +218,7 @@ const T = {
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 function landingHtml(t, prefix) {
-  const ex = ['ejemplo-historia.svg', 'ejemplo-formas.svg', 'ejemplo-cuadricula.svg', 'ejemplo-carrusel.svg'];
+  const ex = ['ejemplo-historia.jpg', 'ejemplo-formas.jpg', 'ejemplo-cuadricula.jpg', 'ejemplo-carrusel.jpg'];
   return `
 <div id="landing">
   <section class="l-sec">
@@ -251,6 +254,7 @@ function landingHtml(t, prefix) {
   <p class="l-cta"><a href="#top" class="l-btn">${esc(t.cta)}</a></p>
   <footer class="l-foot">
     <span>${esc(t.footerBy)} · <a href="https://malvioapps.com" rel="noopener">MalvioApps</a></span>
+    ${realPhotos ? `<span>${esc(t.photosCredit)} <a href="https://wordpress.org/photos/" rel="noopener">WordPress Photo Directory</a> (CC0)</span>` : ''}
     <span><a href="${prefix}privacidad.html">${esc(t.privacyLink)}</a> · <a href="https://github.com/eljorgit/tesela" rel="noopener">GitHub</a> · <a href="${t.other.href}" hreflang="${t.other.lang}">${t.other.label}</a> · v${pkg.version}</span>
   </footer>
 </div>`;
@@ -389,4 +393,4 @@ writeFileSync(
 );
 writeFileSync(`${DIST}/robots.txt`, `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`);
 
-console.log(`✔ Portada en español e inglés, sitemap, robots.txt e ilustraciones (${Object.keys(ART).length})`);
+console.log(`✔ Portada en español e inglés, sitemap, robots.txt y ejemplos (${realPhotos ? 'fotos reales' : 'ilustraciones'})`);
