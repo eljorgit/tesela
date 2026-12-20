@@ -89,7 +89,9 @@ export class Stage implements AfterViewInit, OnDestroy {
     return (this.store.scene().stickers ?? []).map((s) => {
       const w = s.w * k;
       const el = s.el;
-      const h = el && el.naturalWidth ? (w * el.naturalHeight) / el.naturalWidth : w;
+      const nw = el ? el.naturalWidth || (el as unknown as HTMLCanvasElement).width : 0;
+      const nh = el ? el.naturalHeight || (el as unknown as HTMLCanvasElement).height : 0;
+      const h = nw ? (w * nh) / nw : w;
       return { s, w, h, x: s.x * W, y: s.y * H, deg: (s.rotation * 180) / Math.PI };
     });
   });
@@ -231,7 +233,7 @@ export class Stage implements AfterViewInit, OnDestroy {
     const ctx = cv.getContext('2d', { alpha: false });
     if (!ctx) return;
     const drawables = new Map<string, Drawable | null>();
-    for (const m of this.store.media()) drawables.set(m.id, previewDrawable(m.id, sourceEl(m)));
+    for (const m of this.store.renderMedia()) drawables.set(m.id, previewDrawable(m.id, sourceEl(m)));
     renderScene(ctx, cv.width, cv.height, this.store.scene(), drawables, true, this.store.now());
   }
 

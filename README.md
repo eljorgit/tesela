@@ -40,9 +40,13 @@ Entra en **[tesela.malvioapps.com](https://tesela.malvioapps.com)** desde el mó
 - **Varias historias o posts a la vez:** eliges muchas fotos, las repartes en un organizador tocándolas y lo exportas todo junto.
 - **Plantillas:** guarda un diseño y compártelo con un enlace o un QR.
 - **Escenas con transiciones:** la historia cambia de diseño en el segundo que elijas (por ejemplo, una foto a pantalla completa que se convierte en el collage), con corte, fundido o movimiento.
-- **Textos y emojis:** cinco tipos de letra incluidos, color, sombra, caja o contorno; se mueven, giran y escalan con los dedos y pueden cruzar diapositivas en un carrusel.
+- **Textos y emojis:** 28 tipos de letra libres, color, sombra, caja o contorno; se mueven, giran y escalan con los dedos y pueden cruzar diapositivas en un carrusel. Los emojis, desde el teclado del dispositivo o una selección rápida.
+- **Encima del collage, libre:** fotos sueltas (también sin fondo), 79 pegatinas por temas y 25 marcos con hueco (móvil, polaroid, tele antigua, cámaras, revista…) con una foto o un vídeo dentro. Colores y textos cambiables.
+- **Quitar el fondo:** recorta personas automáticamente o cualquier cosa tocándola, en el propio dispositivo.
+- **Encuadre inteligente:** busca caras, objetos o lo que más destaca para encuadrar, y en vídeos sigue al sujeto.
+- **Repetidas y parecidas:** al organizar, detecta fotos casi iguales (se queda la más nítida) y reparte juntando las parecidas.
 - **Ajustes de color por foto:** brillo, contraste, saturación, calidez, blanco y negro y filtros rápidos.
-- **Marcos:** línea fina, doble línea o polaroid.
+- **Marcos:** línea fina, doble línea, polaroid, carrete, sello, cámara, vídeo retro, celo, costura y neón.
 - **Vista del perfil:** en los posts, marca qué parte se ve en la cuadrícula de tu perfil (3:4).
 - **Recientes:** cada proyecto queda guardado en el navegador para volver a abrirlo.
 - **Diseños:**

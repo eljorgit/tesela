@@ -380,7 +380,7 @@ export class Preview implements AfterViewInit, OnDestroy {
     const ctx = cv.getContext('2d', { alpha: false });
     if (!ctx) return;
     const drawables = new Map<string, Drawable | null>();
-    for (const m of this.store.media()) drawables.set(m.id, previewDrawable(m.id, sourceEl(m)));
+    for (const m of this.store.renderMedia()) drawables.set(m.id, previewDrawable(m.id, sourceEl(m)));
     renderScene(ctx, cv.width, cv.height, this.store.scene(), drawables, false, this.store.now());
   }
 }

@@ -72,7 +72,19 @@ export interface Scene {
   /** Escenas (si hay más de una): cada una con su diseño desde un segundo. */
   segments?: SceneSegment[];
   /** Fotos libres encima del collage (su dibujo va en drawables con la clave «stk:<id>»). */
-  stickers?: { id: string; x: number; y: number; w: number; rotation: number; shadow: boolean; el?: HTMLImageElement; file?: Blob }[];
+  stickers?: {
+    id: string;
+    x: number;
+    y: number;
+    w: number;
+    rotation: number;
+    shadow: boolean;
+    el?: HTMLImageElement;
+    file?: Blob;
+    /** Marco con hueco: la foto o el vídeo (mediaId) va dentro de esta forma, debajo del dibujo. */
+    mediaId?: string;
+    holder?: { path: string; vw: number; vh: number; x: number; y: number; w: number; h: number };
+  }[];
 }
 
 // ---------------------------------------------------------------------------
@@ -142,7 +154,7 @@ function drawText(ctx: Ctx2D, t: TextItem, W: number, H: number, k: number) {
   ctx.restore();
 }
 
-export function elementDrawable(el: HTMLImageElement | HTMLVideoElement | ImageBitmap): Drawable | null {
+export function elementDrawable(el: HTMLImageElement | HTMLVideoElement | ImageBitmap | HTMLCanvasElement): Drawable | null {
   let w = 0;
   let h = 0;
   if (el instanceof HTMLVideoElement) {
@@ -733,6 +745,18 @@ export function renderScene(
     ctx.save();
     ctx.translate(s.x * W, s.y * H);
     ctx.rotate(s.rotation);
+    const hm = s.holder && s.mediaId ? drawables.get(s.mediaId) : null;
+    if (s.holder && hm) {
+      const hk = w / s.holder.vw;
+      const ho = s.holder;
+      ctx.save();
+      ctx.translate(-w / 2, -h / 2);
+      ctx.scale(hk, hk);
+      ctx.clip(holePath2D(ho.path));
+      const sc = Math.max(ho.w / hm.w, ho.h / hm.h);
+      hm.draw(ctx, ho.x + (ho.w - hm.w * sc) / 2, ho.y + (ho.h - hm.h * sc) / 2, hm.w * sc, hm.h * sc);
+      ctx.restore();
+    }
     if (s.shadow) {
       ctx.shadowColor = 'rgba(0,0,0,0.45)';
       ctx.shadowBlur = w * 0.05;
@@ -742,6 +766,16 @@ export function renderScene(
     ctx.restore();
   }
   for (const t of scene.texts ?? []) drawText(ctx, t, W, H, k);
+}
+
+const pathCache = new Map<string, Path2D>();
+function holePath2D(d: string) {
+  let p = pathCache.get(d);
+  if (!p) {
+    p = new Path2D(d);
+    pathCache.set(d, p);
+  }
+  return p;
 }
 
 /** Escala que hace que el medio quepa entero en la celda (contain) respecto a cover. */
