@@ -39,9 +39,15 @@ Entra en **[tesela.malvioapps.com](https://tesela.malvioapps.com)** desde el mó
 - **Carruseles panorámicos:** un post de hasta 10 diapositivas en el que una foto puede cruzar de una a la siguiente. Se exporta un archivo por diapositiva.
 - **Varias historias o posts a la vez:** eliges muchas fotos, las repartes en un organizador tocándolas y lo exportas todo junto.
 - **Plantillas:** guarda un diseño y compártelo con un enlace o un QR.
+- **Escenas con transiciones:** la historia cambia de diseño en el segundo que elijas (por ejemplo, una foto a pantalla completa que se convierte en el collage), con corte, fundido o movimiento.
+- **Textos y emojis:** cinco tipos de letra incluidos, color, sombra, caja o contorno; se mueven, giran y escalan con los dedos y pueden cruzar diapositivas en un carrusel.
+- **Ajustes de color por foto:** brillo, contraste, saturación, calidez, blanco y negro y filtros rápidos.
+- **Marcos:** línea fina, doble línea o polaroid.
+- **Vista del perfil:** en los posts, marca qué parte se ve en la cuadrícula de tu perfil (3:4).
+- **Recientes:** cada proyecto queda guardado en el navegador para volver a abrirlo.
 - **Diseños:**
   - Docenas de cuadrículas para cada número de fotos, con barras que puedes arrastrar para cambiar el tamaño de cada celda.
-  - Diseños creativos: **cristal roto**, **diagonal** y **ondas**.
+  - Diseños creativos: **cristal roto**, **diagonal**, **ondas**, **zigzag**, **abanico**, **arcoíris**, **espiral**, **diamante** y **aspa**.
   - Celdas con forma de **corazón, estrella, círculo, hexágono o arco**.
 - **Encuadre con los dedos:**
   - Pellizca para hacer zoom y girar, y arrastra para mover.
