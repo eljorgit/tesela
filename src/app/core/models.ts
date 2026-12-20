@@ -310,4 +310,7 @@ export interface Sticker {
   color?: string | null;
   color2?: string | null;
   texts?: (string | null)[] | null;
+  /** Foto suelta: trozo elegido (fracciones de la foto) y forma. */
+  crop?: { x: number; y: number; w: number; h: number } | null;
+  shape?: 'rect' | 'rounded' | 'circle' | 'heart' | 'star';
 }

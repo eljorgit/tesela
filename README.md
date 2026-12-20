@@ -159,4 +159,4 @@ Las fotos de los ejemplos son del [WordPress Photo Directory](https://wordpress.
 
 ---
 
-Hecha por Jorge · [MalvioApps](https://malvioapps.com) · [Privacidad y condiciones](https://tesela.malvioapps.com/privacidad.html)
+Hecha por Jorge · [MalvioApps](https://malvioapps.com) · [Privacidad y condiciones](https://tesela.malvioapps.com/privacidad/)
