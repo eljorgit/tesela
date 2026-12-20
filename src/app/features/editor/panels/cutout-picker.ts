@@ -23,9 +23,22 @@ import { EditorStore } from '../../../core/editor-store';
       [style]="{ width: 'min(520px, 94vw)' }"
     >
       @if (media(); as m) {
-        <p class="muted">Toca lo que quieras conservar: una persona, un coche, una taza… Todo lo demás desaparece.</p>
-        <div class="frame" [class.busy]="busy()" [style.aspect-ratio]="m.width + ' / ' + m.height" (click)="tap($event)">
+        <p class="muted">Rodea con el dedo lo que quieras conservar, o tócalo: una persona, un coche, una taza… Todo lo demás desaparece.</p>
+        <div
+          class="frame"
+          [class.busy]="busy()"
+          [style.aspect-ratio]="m.width + ' / ' + m.height"
+          (pointerdown)="down($event)"
+          (pointermove)="moveP($event)"
+          (pointerup)="up($event)"
+          (pointercancel)="stroke.set([])"
+        >
           <img [src]="showCut() && m.cutoutEl ? m.cutoutEl.src : $any(m.el).src" alt="" [class.cut]="showCut()" />
+          @if (stroke().length > 1) {
+            <svg class="lasso" viewBox="0 0 1 1" preserveAspectRatio="none">
+              <polygon [attr.points]="strokePoints()" vector-effect="non-scaling-stroke" />
+            </svg>
+          }
           @if (dot(); as d) {
             <span class="dot" [style.left.%]="d.x * 100" [style.top.%]="d.y * 100"></span>
           }
@@ -75,6 +88,22 @@ import { EditorStore } from '../../../core/editor-store';
     .frame.busy img {
       opacity: 0.55;
     }
+    .frame {
+      touch-action: none;
+    }
+    .lasso {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    .lasso polygon {
+      fill: rgba(255, 255, 255, 0.18);
+      stroke: #fff;
+      stroke-width: 2.5;
+      stroke-dasharray: 6 5;
+    }
     .dot {
       position: absolute;
       width: 18px;
@@ -119,7 +148,7 @@ export class CutoutPicker {
   readonly visible = model(false);
   readonly mediaId = input<string | null>(null);
   /** 'cell': la foto de la celda; 'sticker': la foto libre elegida. */
-  readonly target = input<'cell' | 'sticker'>('sticker');
+  readonly target = input<'cell' | 'sticker' | 'top'>('sticker');
   readonly done = output<void>();
 
   readonly busy = signal(false);
@@ -136,21 +165,59 @@ export class CutoutPicker {
   });
   private readonly done_ = signal(false);
 
-  tap(e: MouseEvent) {
-    if (this.busy()) return;
-    const el = e.currentTarget as HTMLElement;
-    const r = el.getBoundingClientRect();
-    const x = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
-    const y = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height));
-    this.run({ x, y });
+  /** Trazo del dedo: si es corto es un toque; si es largo, rodea lo que se quiere conservar. */
+  readonly stroke = signal<{ x: number; y: number }[]>([]);
+  readonly strokePoints = computed(() => this.stroke().map((p) => `${p.x.toFixed(4)},${p.y.toFixed(4)}`).join(' '));
+  private rect: DOMRect | null = null;
+  private startPx = { x: 0, y: 0 };
+  private moved = 0;
+
+  private norm(e: PointerEvent) {
+    const r = this.rect!;
+    return { x: Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), y: Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)) };
   }
 
-  async run(point: { x: number; y: number } | null) {
+  down(e: PointerEvent) {
+    if (this.busy()) return;
+    const el = e.currentTarget as HTMLElement;
+    el.setPointerCapture(e.pointerId);
+    this.rect = el.getBoundingClientRect();
+    this.startPx = { x: e.clientX, y: e.clientY };
+    this.moved = 0;
+    this.dot.set(null);
+    this.stroke.set([this.norm(e)]);
+  }
+
+  moveP(e: PointerEvent) {
+    if (!this.rect || !this.stroke().length) return;
+    this.moved = Math.max(this.moved, Math.hypot(e.clientX - this.startPx.x, e.clientY - this.startPx.y));
+    const p = this.norm(e);
+    const last = this.stroke().at(-1)!;
+    if (Math.hypot(p.x - last.x, p.y - last.y) > 0.006) this.stroke.update((l) => [...l, p]);
+  }
+
+  up(e: PointerEvent) {
+    if (!this.rect || !this.stroke().length) return;
+    const pts = this.stroke();
+    if (this.moved < 12 || pts.length < 4) {
+      this.stroke.set([]);
+      this.run(this.norm(e));
+    } else {
+      this.run(null, pts);
+    }
+    this.rect = null;
+  }
+
+  async run(point: { x: number; y: number } | null, lasso: { x: number; y: number }[] | null = null) {
     const id = this.mediaId();
     if (!id) return;
     this.dot.set(point);
+    if (!lasso) this.stroke.set([]);
     this.busy.set(true);
-    const ok = this.target() === 'cell' ? await this.store.setBgRemoved(id, true, point).then(() => !!this.media()?.bgRemoved) : await this.store.cutAt(id, point);
+    const ok =
+      this.target() === 'cell'
+        ? await this.store.setBgRemoved(id, true, point, lasso).then(() => !!this.media()?.bgRemoved)
+        : await this.store.cutAt(id, point, lasso);
     this.busy.set(false);
     if (ok) {
       this.done_.set(true);
@@ -163,5 +230,6 @@ export class CutoutPicker {
   reset() {
     this.done_.set(false);
     this.dot.set(null);
+    this.stroke.set([]);
   }
 }
