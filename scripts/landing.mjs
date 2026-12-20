@@ -121,15 +121,15 @@ const realPhotos = await buildExamples(`${DIST}/docs`, ART);
 const T = {
   es: {
     path: '/',
-    title: 'tesela · Collages de fotos y vídeos para historias y posts de Instagram',
+    title: 'tesela · Collages de fotos y vídeos para historias, posts y carruseles',
     description:
-      'Crea collages de fotos y vídeos para historias y posts de Instagram, carruseles panorámicos incluidos. Gratis, sin registro y sin subir nada: todo se hace en tu móvil, hasta 4K.',
-    h1: 'Collages de fotos y vídeos para Instagram',
-    lead: 'Historias, posts y carruseles panorámicos. Gratis, sin cuenta y sin subir tus fotos a ningún sitio.',
+      'Crea collages de fotos y vídeos para Instagram, TikTok, WhatsApp, Facebook y más: historias 9:16, posts y carruseles panorámicos. Gratis, sin registro y sin subir nada, hasta 4K.',
+    h1: 'Collages de fotos y vídeos para tus redes',
+    lead: 'Monta historias, posts y carruseles en un momento. Para Instagram, TikTok, WhatsApp, Facebook… o donde quieras.',
     cta: 'Empezar ahora',
-    examples: 'Algunos ejemplos',
+    examples: 'Hecho con tesela',
     exampleAlts: ['Historia con tres fotos de paisajes', 'Historia con una foto redonda', 'Collage de cinco fotos', 'Carrusel panorámico de tres diapositivas'],
-    featuresTitle: 'Todo lo que necesitas para tus historias',
+    featuresTitle: 'Todo lo que puedes hacer',
     features: [
       ['bi-grid-1x2', 'Diseños para 1 a 10 fotos', 'Decenas de diseños, barras que arrastras con el dedo y proporciones como 50/50 o 33/67.'],
       ['bi-heart', 'Formas creativas', 'Círculos, corazones, estrellas, arcos, diagonales, ondas o cristal roto.'],
@@ -154,11 +154,12 @@ const T = {
     faqTitle: 'Preguntas frecuentes',
     faq: [
       ['¿Es gratis?', 'Sí, es gratis, sin anuncios y sin marcas de agua.'],
+      ['¿Sirve para TikTok, WhatsApp o Facebook?', 'Sí. Las historias en 9:16 valen para Stories de Instagram y Facebook, Reels, TikTok, Shorts y estados de WhatsApp. Los posts cuadrados o verticales, para cualquier publicación o carrusel.'],
       ['¿Se suben mis fotos a algún servidor?', 'No. Todo se procesa en tu dispositivo. Ni siquiera hace falta crear una cuenta.'],
       ['¿Qué tamaños usa?', 'Las historias son 9:16 (1080×1920 o más, hasta 4K). Los posts pueden ser cuadrados (1:1) o verticales (4:5 y 3:4).'],
       ['¿Cómo hago un carrusel panorámico?', 'Elige Post, sube el número de diapositivas y coloca una foto que cruce las líneas discontinuas. Al exportar sale una imagen por diapositiva; súbelas juntas y en orden.'],
       ['¿Funciona en iPhone y Android?', 'Sí, en cualquier navegador moderno. Para exportar vídeo hace falta un navegador actualizado (Safari, Chrome o Edge).'],
-      ['¿Se puede instalar?', 'Sí. Desde el navegador, «Añadir a pantalla de inicio» o «Instalar aplicación», y se abre como una app.'],
+      ['¿Se puede instalar? ¿Funciona sin internet?', 'Sí. Desde el navegador, «Añadir a pantalla de inicio» o «Instalar aplicación», y se abre como una app. Una vez abierta con conexión, funciona sin internet; solo pasar archivos entre dispositivos necesita red.'],
     ],
     footerBy: 'Hecha por Jorge',
     photosCredit: 'Fotos de los ejemplos:',
@@ -168,15 +169,15 @@ const T = {
   },
   en: {
     path: '/en/',
-    title: 'tesela · Photo and video collages for Instagram stories and posts',
+    title: 'tesela · Photo and video collages for stories, posts and carousels',
     description:
-      'Make photo and video collages for Instagram stories and posts, including panoramic carousels. Free, no sign-up and no uploads: everything happens on your phone, up to 4K.',
-    h1: 'Photo and video collages for Instagram',
-    lead: 'Stories, posts and panoramic carousels. Free, no account, and your photos are never uploaded anywhere.',
+      'Make photo and video collages for Instagram, TikTok, WhatsApp, Facebook and more: 9:16 stories, posts and panoramic carousels. Free, no sign-up and no uploads, up to 4K.',
+    h1: 'Photo and video collages for your socials',
+    lead: 'Make stories, posts and carousels in no time. For Instagram, TikTok, WhatsApp, Facebook… or anywhere you like.',
     cta: 'Start now',
-    examples: 'A few examples',
+    examples: 'Made with tesela',
     exampleAlts: ['Story with three landscape photos', 'Story with a round photo', 'Five-photo collage', 'Three-slide panoramic carousel'],
-    featuresTitle: 'Everything you need for your stories',
+    featuresTitle: 'Everything you can do',
     features: [
       ['bi-grid-1x2', 'Layouts for 1 to 10 photos', 'Dozens of layouts, bars you drag with your finger and ratios like 50/50 or 33/67.'],
       ['bi-heart', 'Creative shapes', 'Circles, hearts, stars, arches, diagonals, waves or broken glass.'],
@@ -201,11 +202,12 @@ const T = {
     faqTitle: 'Frequently asked questions',
     faq: [
       ['Is it free?', 'Yes, it is free, with no ads and no watermarks.'],
+      ['Does it work for TikTok, WhatsApp or Facebook?', 'Yes. 9:16 stories work for Instagram and Facebook Stories, Reels, TikTok, Shorts and WhatsApp Status. Square or portrait posts work for any feed post or carousel.'],
       ['Are my photos uploaded to a server?', 'No. Everything is processed on your device. You do not even need an account.'],
       ['What sizes does it use?', 'Stories are 9:16 (1080×1920 or more, up to 4K). Posts can be square (1:1) or portrait (4:5 and 3:4).'],
       ['How do I make a panoramic carousel?', 'Choose Post, increase the number of slides and place a photo across the dashed lines. Export gives one image per slide; upload them together and in order.'],
       ['Does it work on iPhone and Android?', 'Yes, in any modern browser. Exporting video needs an up-to-date browser (Safari, Chrome or Edge).'],
-      ['Can I install it?', 'Yes. From your browser, use “Add to Home Screen” or “Install app” and it opens like an app.'],
+      ['Can I install it? Does it work offline?', 'Yes. From your browser, use “Add to Home Screen” or “Install app” and it opens like an app. Once opened online, it works without internet; only sending files between devices needs a connection.'],
     ],
     footerBy: 'Made by Jorge',
     photosCredit: 'Example photos:',
@@ -222,10 +224,10 @@ function landingHtml(t, prefix) {
   return `
 <div id="landing">
   <section class="l-sec">
-    <h2>${esc(t.examples)}</h2>
-    <div class="l-examples">
-      ${ex.map((f, i) => `<img src="${prefix}docs/${f}" alt="${esc(t.exampleAlts[i])}" loading="lazy" class="${f.includes('carrusel') ? 'wide' : ''}">`).join('\n      ')}
-    </div>
+    <h2>${esc(t.howTitle)}</h2>
+    <ol class="l-steps">
+      ${t.how.map(([h, p]) => `<li><h3>${esc(h)}</h3><p>${esc(p)}</p></li>`).join('\n      ')}
+    </ol>
   </section>
   <section class="l-sec">
     <h2>${esc(t.featuresTitle)}</h2>
@@ -234,10 +236,10 @@ function landingHtml(t, prefix) {
     </div>
   </section>
   <section class="l-sec">
-    <h2>${esc(t.howTitle)}</h2>
-    <ol class="l-steps">
-      ${t.how.map(([h, p]) => `<li><h3>${esc(h)}</h3><p>${esc(p)}</p></li>`).join('\n      ')}
-    </ol>
+    <h2>${esc(t.examples)}</h2>
+    <div class="l-examples">
+      ${ex.map((f, i) => `<img src="${prefix}docs/${f}" alt="${esc(t.exampleAlts[i])}" loading="lazy" class="${f.includes('carrusel') ? 'wide' : ''}">`).join('\n      ')}
+    </div>
   </section>
   <section class="l-sec l-privacy">
     <i class="bi bi-shield-lock"></i>
@@ -272,7 +274,7 @@ const CSS = `
   #landing{display:none}
   body.home #landing{display:block}
   .l-hero{min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;gap:14px}
-  .l-hero h1{margin:0;font-size:30px;letter-spacing:-.03em}
+  .l-hero h1{margin:0;font-size:clamp(32px,8.5vw,56px);line-height:1.04;letter-spacing:-.04em;max-width:640px}
   .l-hero p{margin:0;color:var(--muted);max-width:420px;line-height:1.5}
   .l-logo{display:grid;grid-template-columns:22px 14px;grid-template-rows:14px 22px;gap:4px}
   .l-logo span{background:var(--text);border-radius:4px}
