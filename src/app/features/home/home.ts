@@ -4,12 +4,13 @@ import { EditorStore } from '../../core/editor-store';
 import { MAX_MEDIA, MAX_SLIDES, POST_RATIOS } from '../../core/models';
 import { ReceiveDialog } from '../../shared/receive-dialog';
 import { Recents } from './recents';
+import { InstallBanner } from '../../shared/install-banner';
 import { APP_BUILD, APP_VERSION } from '../../license.generated';
 import { LANG } from '../../core/i18n';
 
 @Component({
   selector: 'app-home',
-  imports: [Button, ReceiveDialog, Recents],
+  imports: [Button, ReceiveDialog, Recents, InstallBanner],
   template: `
     <div
       class="drop"
@@ -80,6 +81,7 @@ import { LANG } from '../../core/i18n';
       <app-receive-dialog [(visible)]="receiveOpen" />
 
       <app-recents />
+      <app-install-banner />
 
       <ul class="facts">
         <li><i class="bi bi-collection"></i> De 1 a {{ max }} archivos</li>
@@ -87,15 +89,6 @@ import { LANG } from '../../core/i18n';
         <li><i class="bi bi-shield-lock"></i> Todo se procesa en tu dispositivo</li>
       </ul>
 
-      <footer class="credits">
-        <span>Hecha por Jorge · <a href="https://malvioapps.com" target="_blank" rel="noopener">MalvioApps</a></span>
-        <span>
-          <a href="privacidad.html">Privacidad y condiciones</a> ·
-          <a href="https://github.com/eljorgit/tesela" target="_blank" rel="noopener">Código</a> ·
-          <span [title]="build">v{{ version }}</span> ·
-          <a [href]="otherLang.href" [attr.hreflang]="otherLang.lang" data-no-tr>{{ otherLang.label }}</a>
-        </span>
-      </footer>
     </div>
   `,
   styles: `

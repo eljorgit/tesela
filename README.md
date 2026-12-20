@@ -14,12 +14,12 @@
 </p>
 
 <p align="center">
-  <img src="https://tesela.malvioapps.com/docs/ejemplo-historia.svg" width="180" alt="Historia con tres fotos de paisajes">
-  <img src="https://tesela.malvioapps.com/docs/ejemplo-formas.svg" width="180" alt="Historia con una foto redonda">
-  <img src="https://tesela.malvioapps.com/docs/ejemplo-cuadricula.svg" width="180" alt="Collage de cinco fotos">
+  <img src="https://tesela.malvioapps.com/docs/ejemplo-historia.jpg" width="180" alt="Historia con tres fotos: un lago, un perro y una playa">
+  <img src="https://tesela.malvioapps.com/docs/ejemplo-formas.jpg" width="180" alt="Historia con una foto redonda de un gato">
+  <img src="https://tesela.malvioapps.com/docs/ejemplo-cuadricula.jpg" width="180" alt="Collage de cinco fotos">
 </p>
 <p align="center">
-  <img src="https://tesela.malvioapps.com/docs/ejemplo-carrusel.svg" width="560" alt="Carrusel panorámico de tres diapositivas">
+  <img src="https://tesela.malvioapps.com/docs/ejemplo-carrusel.jpg" width="560" alt="Carrusel panorámico de tres diapositivas">
 </p>
 
 <p align="center">Español · <a href="https://tesela.malvioapps.com/en/">English</a></p>
@@ -151,7 +151,7 @@ scripts/
 
 **Idiomas:** español en `/` e inglés en `/en/` (`/es/` redirige a `/`). Los textos en inglés están en `src/app/core/i18n-en.ts`.
 
-Los paisajes de los ejemplos son ilustraciones generadas por ordenador.
+Las fotos de los ejemplos son del [WordPress Photo Directory](https://wordpress.org/photos/), con licencia CC0. Se descargan al compilar (`scripts/examples.mjs`).
 
 ---
 

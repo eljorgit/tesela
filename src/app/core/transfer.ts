@@ -16,6 +16,14 @@ export function sendTarget(): string | null {
   return h || null;
 }
 
+/** Parámetro de la URL que abre la pantalla para recibir lo exportado: https://…/?recibir=<id>. */
+export const FETCH_PARAM = 'recibir';
+
+/** Id del dispositivo que ofrece archivos exportados, si la página se abrió desde su QR. */
+export function fetchTarget(): string | null {
+  return new URLSearchParams(location.search).get(FETCH_PARAM);
+}
+
 /** Dirección de la pantalla principal (sin parámetros). */
 export function homeUrl(): string {
   return location.origin + location.pathname;
@@ -97,6 +105,73 @@ function shortId() {
   return `tesela-${s}`;
 }
 
+/** Recibe archivos por una conexión abierta (mismo protocolo en los dos sentidos). */
+function receiveOn(conn: DataConnection, ev: ReceiverEvents) {
+  const eta = new Eta();
+  let current: { meta: Extract<Ctrl, { t: 'file' }>; parts: BlobPart[]; got: number } | null = null;
+  let batch: File[] = [];
+  conn.on('open', () => ev.onConnected());
+  conn.on('data', (data) => {
+    if (typeof data === 'string') {
+      const msg = JSON.parse(data) as Ctrl;
+      if (msg.t === 'file') {
+        current = { meta: msg, parts: [], got: 0 };
+        if (msg.index === 0) eta.reset();
+        ev.onProgress(msg.index, msg.total, msg.totalBytes ? Math.round((msg.before / msg.totalBytes) * 100) : 0, msg.name, eta.update(msg.before, msg.totalBytes));
+      } else if (msg.t === 'end' && current) {
+        batch.push(new File(current.parts, current.meta.name, { type: current.meta.mime }));
+        current = null;
+      } else if (msg.t === 'done') {
+        ev.onFiles(batch);
+        batch = [];
+      }
+      return;
+    }
+    // Según el navegador llega como ArrayBuffer, vista tipada o Blob.
+    const part = data instanceof ArrayBuffer || data instanceof Blob ? data : ArrayBuffer.isView(data) ? data : null;
+    if (current && part) {
+      current.parts.push(part as BlobPart);
+      current.got += part instanceof Blob ? part.size : part.byteLength;
+      // Progreso global (todos los archivos), así la barra nunca vuelve atrás.
+      const m = current.meta;
+      const pct = m.totalBytes ? Math.min(100, Math.round(((m.before + current.got) / m.totalBytes) * 100)) : 100;
+      ev.onProgress(m.index, m.total, pct, m.name, eta.update(m.before + current.got, m.totalBytes));
+    }
+  });
+  conn.on('error', () => ev.onError('Se ha cortado la conexión con el otro dispositivo.'));
+}
+
+type SendProgress = (index: number, total: number, pct: number, name: string, eta: number | null) => void;
+
+/** Envía archivos por una conexión abierta, a trozos y sin desbordar el canal. */
+async function sendOver(conn: DataConnection, files: File[], onProgress: SendProgress) {
+  const drain = async () => {
+    const ch = conn.dataChannel;
+    while (ch.bufferedAmount > HIGH_WATER) {
+      await new Promise((r) => setTimeout(r, 30));
+      if (!conn.open) throw new Error('Se ha cortado la conexión.');
+    }
+  };
+  const eta = new Eta();
+  const totalBytes = files.reduce((a, f) => a + f.size, 0) || 1;
+  let before = 0;
+  for (let i = 0; i < files.length; i++) {
+    const f = files[i];
+    conn.send(JSON.stringify({ t: 'file', name: f.name, mime: f.type, size: f.size, index: i, total: files.length, before, totalBytes } satisfies Ctrl));
+    for (let off = 0; off < f.size; off += CHUNK) {
+      await drain();
+      conn.send(await f.slice(off, off + CHUNK).arrayBuffer());
+      // Progreso global: la barra avanza de 0 a 100 una sola vez para todo el envío.
+      const sent = before + Math.min(f.size, off + CHUNK);
+      onProgress(i, files.length, Math.round((sent / totalBytes) * 100), f.name, eta.update(sent, totalBytes));
+    }
+    before += f.size;
+    conn.send(JSON.stringify({ t: 'end' } satisfies Ctrl));
+  }
+  await drain();
+  conn.send(JSON.stringify({ t: 'done' } satisfies Ctrl));
+}
+
 // ---------------------------------------------------------------------------
 // Receptor (el dispositivo donde se edita)
 // ---------------------------------------------------------------------------
@@ -127,38 +202,7 @@ export class Receiver {
   }
 
   private accept(conn: DataConnection, ev: ReceiverEvents) {
-    const eta = new Eta();
-    let current: { meta: Extract<Ctrl, { t: 'file' }>; parts: BlobPart[]; got: number } | null = null;
-    let batch: File[] = [];
-    conn.on('open', () => ev.onConnected());
-    conn.on('data', (data) => {
-      if (typeof data === 'string') {
-        const msg = JSON.parse(data) as Ctrl;
-        if (msg.t === 'file') {
-          current = { meta: msg, parts: [], got: 0 };
-          if (msg.index === 0) eta.reset();
-          ev.onProgress(msg.index, msg.total, msg.totalBytes ? Math.round((msg.before / msg.totalBytes) * 100) : 0, msg.name, eta.update(msg.before, msg.totalBytes));
-        } else if (msg.t === 'end' && current) {
-          batch.push(new File(current.parts, current.meta.name, { type: current.meta.mime }));
-          current = null;
-        } else if (msg.t === 'done') {
-          ev.onFiles(batch);
-          batch = [];
-        }
-        return;
-      }
-      // Según el navegador llega como ArrayBuffer, vista tipada o Blob.
-      const part = data instanceof ArrayBuffer || data instanceof Blob ? data : ArrayBuffer.isView(data) ? data : null;
-      if (current && part) {
-        current.parts.push(part as BlobPart);
-        current.got += part instanceof Blob ? part.size : part.byteLength;
-        // Progreso global (todos los archivos), así la barra nunca vuelve atrás.
-        const m = current.meta;
-        const pct = m.totalBytes ? Math.min(100, Math.round(((m.before + current.got) / m.totalBytes) * 100)) : 100;
-        ev.onProgress(m.index, m.total, pct, m.name, eta.update(m.before + current.got, m.totalBytes));
-      }
-    });
-    conn.on('error', () => ev.onError('Se ha cortado la conexión con el otro dispositivo.'));
+    receiveOn(conn, ev);
   }
 
   stop() {
@@ -207,36 +251,90 @@ export class Sender {
     this.conn?.on('close', cb);
   }
 
-  private async drain() {
-    const ch = this.conn!.dataChannel;
-    while (ch.bufferedAmount > HIGH_WATER) {
-      await new Promise((r) => setTimeout(r, 30));
-      if (!this.conn?.open) throw new Error('Se ha cortado la conexión.');
-    }
+  async send(files: File[], onProgress: SendProgress) {
+    await sendOver(this.conn!, files, onProgress);
   }
 
-  async send(files: File[], onProgress: (index: number, total: number, pct: number, name: string, eta: number | null) => void) {
-    const conn = this.conn!;
-    const eta = new Eta();
-    const totalBytes = files.reduce((a, f) => a + f.size, 0) || 1;
-    let before = 0;
-    for (let i = 0; i < files.length; i++) {
-      const f = files[i];
-      conn.send(
-        JSON.stringify({ t: 'file', name: f.name, mime: f.type, size: f.size, index: i, total: files.length, before, totalBytes } satisfies Ctrl),
-      );
-      for (let off = 0; off < f.size; off += CHUNK) {
-        await this.drain();
-        conn.send(await f.slice(off, off + CHUNK).arrayBuffer());
-        // Progreso global: la barra avanza de 0 a 100 una sola vez para todo el envío.
-        const sent = before + Math.min(f.size, off + CHUNK);
-        onProgress(i, files.length, Math.round((sent / totalBytes) * 100), f.name, eta.update(sent, totalBytes));
-      }
-      before += f.size;
-      conn.send(JSON.stringify({ t: 'end' } satisfies Ctrl));
-    }
-    await this.drain();
-    conn.send(JSON.stringify({ t: 'done' } satisfies Ctrl));
+  stop() {
+    this.peer?.destroy();
+    this.peer = null;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Al revés: el que exporta ofrece los archivos y otro dispositivo los recoge
+// ---------------------------------------------------------------------------
+
+export interface OfferEvents {
+  onConnected(): void;
+  onProgress(index: number, total: number, pct: number, name: string, eta: number | null): void;
+  onSent(): void;
+  onError(msg: string): void;
+}
+
+/** El dispositivo que ha exportado: espera a que otro escanee el QR y le manda los archivos. */
+export class Offer {
+  private peer: PeerT | null = null;
+  readonly id = shortId();
+
+  static async start(files: File[], ev: OfferEvents): Promise<Offer> {
+    const o = new Offer();
+    o.peer = await createPeer(o.id);
+    o.peer.on('connection', (conn) => {
+      conn.on('open', async () => {
+        ev.onConnected();
+        try {
+          await sendOver(conn, files, ev.onProgress);
+          ev.onSent();
+        } catch (e) {
+          ev.onError((e as Error).message);
+        }
+      });
+      conn.on('error', () => ev.onError('Se ha cortado la conexión con el otro dispositivo.'));
+    });
+    o.peer.on('error', (e) => {
+      if (e.type !== 'peer-unavailable') ev.onError(UNAVAILABLE);
+    });
+    return o;
+  }
+
+  link(): string {
+    return `${homeUrl()}?${FETCH_PARAM}=${this.id}`;
+  }
+
+  stop() {
+    this.peer?.destroy();
+    this.peer = null;
+  }
+}
+
+/** El móvil que ha escaneado el QR del que exporta: recibe los archivos. */
+export class Fetcher {
+  private peer: PeerT | null = null;
+
+  static async connect(targetId: string, ev: ReceiverEvents): Promise<Fetcher> {
+    const f = new Fetcher();
+    f.peer = await createPeer();
+    await new Promise<void>((resolve, reject) => {
+      const conn = f.peer!.connect(targetId, { reliable: true, serialization: 'raw' });
+      const timer = setTimeout(() => reject(new Error('No se encuentra el otro dispositivo. Vuelve a escanear el QR.')), OPEN_TIMEOUT);
+      receiveOn(conn, ev);
+      conn.on('open', () => {
+        clearTimeout(timer);
+        resolve();
+      });
+      f.peer!.on('error', (e) => {
+        clearTimeout(timer);
+        reject(
+          new Error(
+            e.type === 'peer-unavailable'
+              ? 'No se encuentra el otro dispositivo. Comprueba que la pantalla del QR sigue abierta y vuelve a escanearlo.'
+              : UNAVAILABLE,
+          ),
+        );
+      });
+    });
+    return f;
   }
 
   stop() {

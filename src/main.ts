@@ -2,8 +2,11 @@ import { bootstrapApplication } from '@angular/platform-browser';
 import { appConfig } from './app/app.config';
 import { App } from './app/app';
 import { startTranslation } from './app/core/i18n';
+import { listenForInstall } from './app/core/install';
 
 startTranslation();
+// Antes de arrancar: el aviso de instalación del navegador llega muy pronto.
+listenForInstall();
 
 /** env.json (junto a index.html) permite poner la clave sin recompilar. */
 async function runtimeLicense(): Promise<string> {

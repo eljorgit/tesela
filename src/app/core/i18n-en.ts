@@ -52,6 +52,7 @@ export const EN: Record<string, string> = {
   'Añadir desde otro dispositivo': 'Add from another device',
   'Previsualizar a pantalla completa': 'Full-screen preview',
   'Cerrar vista previa': 'Close preview',
+  'Ver de nuevo': 'Watch again',
   Exportar: 'Export',
   Pausa: 'Pause',
   Reproducir: 'Play',
@@ -102,6 +103,8 @@ export const EN: Record<string, string> = {
   '{} seleccionada → mover a': '{} selected → move to',
   '{} seleccionadas → mover a': '{} selected → move to',
   Nueva: 'New',
+  Vacía: 'Empty',
+  '{} archivos · máx. {}': '{} files · max. {}',
   'Reparto automático': 'Automatic split',
   'Cuántas historias': 'How many stories',
   'Cuántos posts': 'How many posts',
@@ -148,8 +151,8 @@ export const EN: Record<string, string> = {
   Proporción: 'Ratio',
   'Girar diseño': 'Rotate layout',
   Igualar: 'Equalize',
-  'Arrastra las barras blancas para cambiar el tamaño. Pellizca una foto para ampliarla o girarla. Mantén pulsada una celda y arrástrala encima de otra para intercambiarlas; tócala para ver sus opciones.':
-    'Drag the white bars to resize. Pinch a photo to zoom or rotate it. Long-press a cell and drag it onto another to swap them; tap it to see its options.',
+  'Arrastra las barras blancas para cambiar el tamaño. Pellizca una foto para ampliarla o girarla, y tócala dos veces para que vuelva a llenar su hueco. Mantén pulsada una celda y arrástrala encima de otra para intercambiarlas; tócala para ver sus opciones.':
+    'Drag the white bars to resize. Pinch a photo to zoom or rotate it, and double-tap it to make it fill its cell again. Long-press a cell and drag it onto another to swap them; tap it to see its options.',
 
   // --- Plantillas ---
   'Mis plantillas': 'My templates',
@@ -443,6 +446,33 @@ export const EN: Record<string, string> = {
   'Quitar esta escena': 'Remove this scene',
   'Cambia de diseño durante la historia: por ejemplo, una foto a pantalla completa que a los 3 s se convierte en el collage. Con escenas se exporta como vídeo.':
     'Change layout during the story: for example, a full-screen photo that turns into the collage at 3 s. With scenes, it exports as a video.',
+
+  // --- Enviar lo exportado a otro dispositivo ---
+  'A otro dispositivo': 'To another device',
+  'Enviar a otro dispositivo': 'Send to another device',
+  'Escanea el código con la cámara del otro dispositivo. Le llegarán el archivo directamente.':
+    'Scan the code with the other device camera. The file will arrive there directly.',
+  'Escanea el código con la cámara del otro dispositivo. Le llegarán los {} archivos directamente.':
+    'Scan the code with the other device camera. The {} files will arrive there directly.',
+  'Enviado. Ya lo tienes en el otro dispositivo.': 'Sent. It is now on the other device.',
+  'Puedes escanear el código otra vez desde otro dispositivo.': 'You can scan the code again from another device.',
+  'Recibir de tesela': 'Receive from tesela',
+  Recibido: 'Received',
+  'Recibidos {} archivos': '{} files received',
+  'Desde Compartir puedes abrirlo en Instagram o guardarlo en la galería.': 'From Share you can open it in Instagram or save it to your gallery.',
+  Reintentar: 'Retry',
+
+  // --- Instalar como app ---
+  'Instalar tesela': 'Install tesela',
+  'Instala tesela como app': 'Install tesela as an app',
+  'Se abre a pantalla completa y funciona sin conexión.': 'Opens full screen and works offline.',
+  Instalar: 'Install',
+  'Instalar en iPhone o iPad': 'Install on iPhone or iPad',
+  'Abre esta página en': 'Open this page in',
+  Pulsa: 'Tap',
+  ', abajo (o arriba en el iPad).': ', at the bottom (or top on iPad).',
+  Elige: 'Choose',
+  'Añadir a pantalla de inicio': 'Add to Home Screen',
 
   // --- Mensajes ---
   'Hay una versión nueva de tesela.': 'A new version of tesela is available.',

@@ -34,7 +34,11 @@ interface Row {
       <span class="muted">{{ rows().length }} archivos · {{ storyCount() }} {{ storyCount() === 1 ? store.unit() : store.units() }}</span>
 
       <div class="auto-box">
-        <div class="auto-title">Reparto automático</div>
+        <button class="auto-title" (click)="autoOpen.set(!autoOpen())" [attr.aria-expanded]="autoOpen()">
+          <span>Reparto automático</span>
+          <i [class]="autoOpen() ? 'bi bi-chevron-up' : 'bi bi-chevron-down'"></i>
+        </button>
+        @if (autoOpen()) {
         <div class="modes" role="radiogroup">
           <button role="radio" [attr.aria-checked]="mode() === 'count'" [class.on]="mode() === 'count'" (click)="mode.set('count')">
             {{ store.isPost() ? 'Cuántos posts' : 'Cuántas historias' }}
@@ -53,28 +57,37 @@ interface Row {
           <span class="muted">Quedaría: {{ preview().join(' · ') }}</span>
           <p-button label="Aplicar" size="small" (onClick)="applyAuto()" />
         </div>
-      </div>
-
-      <div class="stories">
-        @for (s of storyIdx(); track s) {
-          <span class="pill" [class.full]="countOf(s) > max" [style.--c]="color(s)">
-            {{ store.isPost() ? 'Post' : 'Historia' }} {{ s + 1 }} · {{ countOf(s) }}{{ countOf(s) > max ? ' (máx. ' + max + ')' : '' }}
-          </span>
         }
       </div>
 
-      <div class="grid">
-        @for (r of rows(); track r.item.id; let i = $index) {
-          <button class="ph" [class.sel]="selected().has(r.item.id)" (click)="toggle(r.item.id)" [style.--c]="color(r.story)">
-            <img [src]="r.item.thumb" alt="" />
-            @if (r.item.kind === 'video') {
-              <i class="bi bi-camera-video-fill vid"></i>
-            }
-            <span class="badge">{{ r.story + 1 }}</span>
-            @if (selected().has(r.item.id)) {
-              <i class="bi bi-check-circle-fill check"></i>
-            }
-          </button>
+      <!-- Una sección por historia o post, con sus fotos: se ve de un vistazo qué va en cada una -->
+      <div class="groups">
+        @for (s of storyIdx(); track s) {
+          <section class="group" [style.--c]="color(s)">
+            <header>
+              <span class="dot"></span>
+              <b>{{ store.isPost() ? 'Post' : 'Historia' }} {{ s + 1 }}</b>
+              <span class="count" [class.full]="countOf(s) > max">
+                {{ countOf(s) }} {{ countOf(s) === 1 ? 'archivo' : 'archivos' }}{{ countOf(s) > max ? ' · máx. ' + max : '' }}
+              </span>
+            </header>
+            <div class="grid">
+              @for (r of rowsOf(s); track r.item.id) {
+                <button class="ph" [class.sel]="selected().has(r.item.id)" (click)="toggle(r.item.id)">
+                  <img [src]="r.item.thumb" alt="" loading="lazy" />
+                  @if (r.item.kind === 'video') {
+                    <i class="bi bi-camera-video-fill vid"></i>
+                  }
+                  @if (selected().has(r.item.id)) {
+                    <i class="bi bi-check-circle-fill check"></i>
+                  }
+                </button>
+              }
+              @if (!countOf(s)) {
+                <span class="muted empty">Vacía</span>
+              }
+            </div>
+          </section>
         }
       </div>
 
@@ -108,8 +121,18 @@ interface Row {
       border-radius: 12px;
     }
     .auto-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      font: inherit;
       font-size: 13px;
       font-weight: 600;
+      color: var(--text);
+      background: none;
+      border: 0;
+      padding: 0;
+      cursor: pointer;
     }
     .modes {
       display: grid;
@@ -176,40 +199,58 @@ interface Row {
       color: var(--muted);
       font-size: 13px;
     }
-    .stories {
+    .groups {
+      flex: 1 1 auto;
+      min-height: 140px;
+      overflow-y: auto;
       display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
+      flex-direction: column;
+      gap: 14px;
+      padding-right: 2px;
     }
-    .pill {
-      font-size: 12px;
-      padding: 4px 10px;
-      border-radius: 999px;
-      border: 1px solid var(--c);
-      color: var(--text);
+    .group header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+      font-size: 13px;
+    }
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--c);
+      flex: none;
+    }
+    .count {
+      color: var(--muted);
       &.full {
-        background: rgba(220, 38, 38, 0.3);
+        color: #fca5a5;
       }
     }
     .grid {
-      flex: 1;
-      min-height: 0;
-      overflow-y: auto;
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
-      gap: 8px;
-      align-content: start;
+      grid-template-columns: repeat(auto-fill, minmax(58px, 1fr));
+      gap: 6px;
     }
+    .empty {
+      grid-column: 1 / -1;
+      padding: 8px 0;
+    }
+    /* Cuadrado con padding (más fiable que aspect-ratio dentro de una lista que hace scroll). */
     .ph {
       position: relative;
-      aspect-ratio: 1;
-      padding: 0;
-      border: 3px solid var(--c);
-      border-radius: 12px;
+      width: 100%;
+      height: 0;
+      padding: 0 0 100%;
+      border: 2px solid var(--c);
+      border-radius: 10px;
       overflow: hidden;
       background: #000;
       cursor: pointer;
       img {
+        position: absolute;
+        inset: 0;
         width: 100%;
         height: 100%;
         object-fit: cover;
@@ -287,6 +328,8 @@ export class Organizer {
   readonly rows = signal<Row[]>([]);
   readonly selected = signal<Set<string>>(new Set());
   readonly per = signal(5);
+  /** El reparto automático se despliega solo si aún es una sola historia (para dejar sitio a las fotos). */
+  readonly autoOpen = signal(true);
   readonly parts = signal(2);
   /** Reparto automático: por número de historias o por fotos en cada una. */
   readonly mode = signal<'count' | 'per'>('count');
@@ -342,8 +385,13 @@ export class Organizer {
   load() {
     this.rows.set(this.store.allItems());
     this.parts.set(Math.max(2, Math.min(3, this.rows().length)));
+    this.autoOpen.set(this.storyCount() <= 1);
     const pre = this.store.organizerPreselect();
     this.selected.set(pre ? new Set([pre]) : new Set());
+  }
+
+  rowsOf(s: number) {
+    return this.rows().filter((r) => r.story === s);
   }
 
   toggle(id: string) {

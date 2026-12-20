@@ -1,0 +1,263 @@
+import { Component, OnDestroy, OnInit, signal } from '@angular/core';
+import { Button } from 'primeng/button';
+import { ProgressBar } from 'primeng/progressbar';
+import { fmtBytes } from '../../core/format';
+import { SHARE_ICON } from '../../core/platform';
+import { Fetcher, fetchTarget, fmtEta, homeUrl } from '../../core/transfer';
+
+type State = 'connecting' | 'receiving' | 'done' | 'error';
+
+interface Got {
+  file: File;
+  url: string;
+}
+
+/** Pantalla del móvil tras escanear el QR de «Enviar a otro dispositivo»: recibe lo exportado. */
+@Component({
+  selector: 'app-fetch',
+  imports: [Button, ProgressBar],
+  template: `
+    <div class="wrap">
+      <a class="logo" [href]="home" aria-label="Ir a la pantalla principal de tesela">
+        <span></span><span></span><span></span><span></span>
+      </a>
+      <h1>Recibir de tesela</h1>
+
+      @switch (state()) {
+        @case ('connecting') {
+          <p class="muted"><i class="bi bi-arrow-repeat spin"></i> Conectando con el otro dispositivo…</p>
+        }
+        @case ('receiving') {
+          <p class="muted">Recibiendo {{ idx() + 1 }} de {{ total() }} · {{ pct() }}% · {{ eta() }}</p>
+          <p-progressbar [value]="pct()" [showValue]="false" class="bar" />
+          <p class="muted small">No cierres esta pantalla hasta que termine.</p>
+        }
+        @case ('done') {
+          <p class="ok"><i class="bi bi-check-circle-fill"></i> {{ files().length === 1 ? 'Recibido' : 'Recibidos ' + files().length + ' archivos' }}</p>
+          <div class="list">
+            @for (f of files(); track f.url) {
+              <div class="row">
+                @if (f.file.type.startsWith('image/')) {
+                  <img [src]="f.url" alt="" />
+                } @else {
+                  <video [src]="f.url" muted playsinline preload="metadata"></video>
+                }
+                <span class="name" data-no-tr>{{ f.file.name }}<small>{{ size(f.file.size) }}</small></span>
+                <a class="dl" [href]="f.url" [download]="f.file.name" aria-label="Descargar"><i class="bi bi-download"></i></a>
+              </div>
+            }
+          </div>
+          @if (canShare()) {
+            <p-button [label]="files().length === 1 ? 'Compartir' : 'Compartir todo'" [icon]="shareIcon" size="large" (onClick)="share()" />
+            <p class="muted small">Desde Compartir puedes abrirlo en Instagram o guardarlo en la galería.</p>
+          }
+          <p-button
+            [label]="files().length === 1 ? 'Descargar' : 'Descargar todo'"
+            icon="bi bi-download"
+            [severity]="canShare() ? 'secondary' : 'primary'"
+            [outlined]="canShare()"
+            (onClick)="downloadAll()"
+          />
+        }
+        @case ('error') {
+          <p class="error"><i class="bi bi-wifi-off"></i> {{ error() }}</p>
+          <p-button label="Reintentar" icon="bi bi-arrow-clockwise" severity="secondary" [outlined]="true" (onClick)="connect()" />
+        }
+      }
+      <a class="go-home" [href]="home"><i class="bi bi-house"></i> Crear una historia en este dispositivo</a>
+    </div>
+  `,
+  styles: `
+    :host {
+      display: flex;
+      min-height: 100dvh;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      text-align: center;
+      max-width: 380px;
+      width: 100%;
+    }
+    h1 {
+      margin: 0;
+      font-size: 26px;
+      letter-spacing: -0.03em;
+    }
+    .logo {
+      display: grid;
+      grid-template-columns: 22px 14px;
+      grid-template-rows: 14px 22px;
+      gap: 4px;
+      padding: 6px;
+    }
+    .logo span {
+      background: var(--text);
+      border-radius: 4px;
+    }
+    .logo span:nth-child(2),
+    .logo span:nth-child(3) {
+      opacity: 0.45;
+    }
+    .muted {
+      color: var(--muted);
+      line-height: 1.5;
+      margin: 0;
+    }
+    .small {
+      font-size: 12px;
+    }
+    .bar {
+      width: 100%;
+    }
+    .ok {
+      margin: 0;
+    }
+    .error {
+      color: #ff9b9b;
+      margin: 0;
+      line-height: 1.5;
+    }
+    .list {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      text-align: left;
+    }
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+    }
+    .row img,
+    .row video {
+      width: 44px;
+      height: 56px;
+      object-fit: cover;
+      border-radius: 8px;
+      background: #000;
+      flex: none;
+    }
+    .name {
+      flex: 1;
+      min-width: 0;
+      font-size: 13px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      display: flex;
+      flex-direction: column;
+    }
+    .name small {
+      color: var(--muted);
+    }
+    .dl {
+      color: var(--text);
+      font-size: 18px;
+      padding: 6px 10px;
+    }
+    .go-home {
+      margin-top: 14px;
+      font-size: 13px;
+      color: var(--muted);
+      text-decoration: none;
+    }
+    .spin {
+      display: inline-block;
+      animation: spin 1s linear infinite;
+    }
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+  `,
+})
+export class Fetch implements OnInit, OnDestroy {
+  readonly state = signal<State>('connecting');
+  readonly error = signal('');
+  readonly idx = signal(0);
+  readonly total = signal(0);
+  readonly pct = signal(0);
+  readonly eta = signal('');
+  readonly files = signal<Got[]>([]);
+  readonly canShare = signal(false);
+  readonly home = homeUrl();
+  readonly shareIcon = SHARE_ICON;
+  readonly size = fmtBytes;
+  private fetcher: Fetcher | null = null;
+  private target = fetchTarget() ?? '';
+
+  ngOnInit() {
+    this.connect();
+  }
+
+  ngOnDestroy() {
+    this.fetcher?.stop();
+    this.files().forEach((f) => URL.revokeObjectURL(f.url));
+  }
+
+  async connect() {
+    this.fetcher?.stop();
+    this.state.set('connecting');
+    try {
+      this.fetcher = await Fetcher.connect(this.target, {
+        onConnected: () => undefined,
+        onProgress: (i, total, pct, _name, eta) => {
+          this.state.set('receiving');
+          this.idx.set(i);
+          this.total.set(total);
+          this.pct.set(pct);
+          this.eta.set(fmtEta(eta));
+        },
+        onFiles: (files) => {
+          this.files.set(files.map((file) => ({ file, url: URL.createObjectURL(file) })));
+          try {
+            this.canShare.set(!!navigator.canShare?.({ files }));
+          } catch {
+            this.canShare.set(false);
+          }
+          this.state.set('done');
+          this.fetcher?.stop();
+        },
+        onError: (msg) => {
+          if (this.state() === 'done') return;
+          this.error.set(msg);
+          this.state.set('error');
+        },
+      });
+    } catch (e) {
+      this.error.set((e as Error).message);
+      this.state.set('error');
+    }
+  }
+
+  async share() {
+    try {
+      await navigator.share({ files: this.files().map((f) => f.file) });
+    } catch {
+      /* cancelado */
+    }
+  }
+
+  async downloadAll() {
+    for (const f of this.files()) {
+      const a = document.createElement('a');
+      a.href = f.url;
+      a.download = f.file.name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      await new Promise((r) => setTimeout(r, 400));
+    }
+  }
+}

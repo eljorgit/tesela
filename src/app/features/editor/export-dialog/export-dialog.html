@@ -138,6 +138,7 @@
         }
         <div class="result-actions">
           <p-button label="Descargar todo" icon="bi bi-download" (onClick)="downloadAll()" />
+          <p-button label="A otro dispositivo" icon="bi bi-qr-code" severity="secondary" [outlined]="true" (onClick)="offerOpen.set(true)" />
           @if (canShare()) {
             <p-button label="Compartir todo" [icon]="shareIcon" severity="secondary" [outlined]="true" (onClick)="shareAll()" />
           }
@@ -161,6 +162,7 @@
           <a class="p-button p-component download" [href]="r.url" [download]="r.name">
             <i class="bi bi-download"></i>&nbsp; Descargar
           </a>
+          <p-button label="A otro dispositivo" icon="bi bi-qr-code" severity="secondary" [outlined]="true" (onClick)="offerOpen.set(true)" />
           @if (canShare()) {
             <p-button
               label="Compartir"
@@ -174,6 +176,8 @@
       </div>
     }
   </div>
+
+  <app-offer-dialog [(visible)]="offerOpen" [files]="offerFiles()" />
 
   <ng-template #footer>
     @if (busy()) {

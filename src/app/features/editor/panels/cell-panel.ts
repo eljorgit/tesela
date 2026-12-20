@@ -2,7 +2,7 @@ import { Component, computed, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Button } from 'primeng/button';
 import { SelectButton } from 'primeng/selectbutton';
-import { Slider } from 'primeng/slider';
+import { AppSlider } from '../../../shared/slider';
 import { EditorStore } from '../../../core/editor-store';
 import { fmtTime } from '../../../core/format';
 import { ADJUST_PRESETS, Adjust, NO_ADJUST, isNeutral } from '../../../core/models';
@@ -10,7 +10,7 @@ import { FillMode, cleanHolds, playSegments, playbackRate } from '../../../core/
 
 @Component({
   selector: 'app-cell-panel',
-  imports: [FormsModule, Button, Slider, SelectButton],
+  imports: [FormsModule, Button, AppSlider, SelectButton],
   template: `
     @if (store.selected(); as m) {
       <div class="cell-head">
@@ -25,7 +25,7 @@ import { FillMode, cleanHolds, playSegments, playbackRate } from '../../../core/
       @if (m.kind === 'video') {
         <div class="label"><i class="bi bi-scissors"></i> Recortar vídeo · {{ fmt(m.trimStart) }} – {{ fmt(m.trimEnd) }} ({{ fmt(m.trimEnd - m.trimStart) }})</div>
         <div class="trim">
-        <p-slider
+        <app-slider
           [range]="true"
           [min]="0"
           [max]="m.duration"
@@ -38,13 +38,13 @@ import { FillMode, cleanHolds, playSegments, playbackRate } from '../../../core/
 
       <div class="slider-row">
         <span>Zoom</span>
-        <p-slider [min]="20" [max]="500" [ngModel]="zoom()" (ngModelChange)="setZoom($event)" />
+        <app-slider [min]="20" [max]="500" [ngModel]="zoom()" (ngModelChange)="setZoom($event)" />
         <b>{{ zoom() }}%</b>
         <button class="reset" [disabled]="zoom() === 100" (click)="setZoom(100)" aria-label="Restablecer"><i class="bi bi-arrow-counterclockwise"></i></button>
       </div>
       <div class="slider-row">
         <span>Giro</span>
-        <p-slider [min]="-180" [max]="180" [ngModel]="deg()" (ngModelChange)="setDeg($event)" />
+        <app-slider [min]="-180" [max]="180" [ngModel]="deg()" (ngModelChange)="setDeg($event)" />
         <b>{{ deg() }}°</b>
         <button class="reset" [disabled]="deg() === 0" (click)="setDeg(0)" aria-label="Restablecer"><i class="bi bi-arrow-counterclockwise"></i></button>
       </div>
@@ -80,7 +80,7 @@ import { FillMode, cleanHolds, playSegments, playbackRate } from '../../../core/
 
         <div class="slider-row">
           <span>Empieza</span>
-          <p-slider [min]="0" [max]="dur()" [step]="0.1" [ngModel]="m.offset" (ngModelChange)="store.setOffset(m.id, $event)" />
+          <app-slider [min]="0" [max]="dur()" [step]="0.1" [ngModel]="m.offset" (ngModelChange)="store.setOffset(m.id, $event)" />
           <b>{{ m.offset.toFixed(1) }} s</b>
           <button class="reset" [disabled]="m.offset === 0" (click)="store.setOffset(m.id, 0)" aria-label="Restablecer">
             <i class="bi bi-arrow-counterclockwise"></i>
@@ -93,7 +93,7 @@ import { FillMode, cleanHolds, playSegments, playbackRate } from '../../../core/
         </div>
         @for (h of m.holds; track $index; let i = $index) {
           <div class="range-row">
-            <p-slider
+            <app-slider
               [range]="true"
               [min]="0"
               [max]="dur()"
@@ -172,7 +172,7 @@ import { FillMode, cleanHolds, playSegments, playbackRate } from '../../../core/
       @for (s of adjSliders; track s.key) {
         <div class="slider-row">
           <span>{{ s.label }}</span>
-          <p-slider [min]="-100" [max]="100" [ngModel]="adj()[s.key]" (ngModelChange)="setAdj(m.id, s.key, $event)" />
+          <app-slider [min]="-100" [max]="100" [ngModel]="adj()[s.key]" (ngModelChange)="setAdj(m.id, s.key, $event)" />
           <b>{{ adj()[s.key] > 0 ? '+' : '' }}{{ adj()[s.key] }}</b>
           <button class="reset" [disabled]="!adj()[s.key]" (click)="setAdj(m.id, s.key, 0)" aria-label="Restablecer">
             <i class="bi bi-arrow-counterclockwise"></i>
