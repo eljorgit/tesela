@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { Button } from 'primeng/button';
 import { Dialog } from 'primeng/dialog';
 import { EditorStore } from '../../../core/editor-store';
-import { MAX_MEDIA, MediaItem } from '../../../core/models';
+import { MediaItem } from '../../../core/models';
 import { PhotoInfo, analyzePhotos, findDuplicates, groupBySimilarity } from '../../../core/similar';
 
 interface Row {
@@ -418,7 +418,9 @@ interface Row {
 })
 export class Organizer {
   readonly store = inject(EditorStore);
-  readonly max = MAX_MEDIA;
+  get max() {
+    return this.store.maxMedia();
+  }
   readonly rows = signal<Row[]>([]);
   readonly selected = signal<Set<string>>(new Set());
   readonly per = signal(5);
@@ -429,7 +431,7 @@ export class Organizer {
   readonly mode = signal<'count' | 'per'>('count');
   readonly value = computed(() => (this.mode() === 'count' ? this.parts() : this.per()));
   readonly minValue = computed(() => 1);
-  readonly maxValue = computed(() => (this.mode() === 'count' ? Math.max(1, this.rows().length) : MAX_MEDIA));
+  readonly maxValue = computed(() => (this.mode() === 'count' ? Math.max(1, this.rows().length) : this.store.maxMedia()));
   /** Cuántas fotos tendría cada una con el reparto elegido. */
   readonly preview = computed(() => {
     const n = this.rows().length;
@@ -503,7 +505,7 @@ export class Organizer {
     const n = this.rows().length;
     if (this.bySimilar() && this.analyzed()) {
       const k = this.mode() === 'count' ? Math.min(this.parts(), n) : Math.ceil(n / this.per());
-      const cap = this.mode() === 'count' ? MAX_MEDIA : this.per();
+      const cap = this.mode() === 'count' ? this.store.maxMedia() : this.per();
       if (this.splitSimilar(k, cap)) return;
     }
     if (this.mode() === 'count') this.split();
@@ -512,7 +514,7 @@ export class Organizer {
 
   readonly storyCount = computed(() => Math.max(1, ...this.rows().map((r) => r.story + 1)));
   readonly storyIdx = computed(() => Array.from({ length: this.storyCount() }, (_, i) => i));
-  readonly overfull = computed(() => this.storyIdx().some((s) => this.countOf(s) > MAX_MEDIA));
+  readonly overfull = computed(() => this.storyIdx().some((s) => this.countOf(s) > this.store.maxMedia()));
 
   private palette = ['#f4f4f5', '#ffb703', '#06d6a0', '#4cc9f0', '#ff4d6d', '#c77dff', '#f4a261', '#90be6d', '#e9c46a', '#a0c4ff'];
 

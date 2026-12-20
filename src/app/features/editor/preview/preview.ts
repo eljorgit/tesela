@@ -20,20 +20,42 @@ const PHOTO_SECONDS = 5;
       (pointercancel)="onCancel($event)"
       (contextmenu)="$event.preventDefault()"
     >
-      <canvas
-        #cv
-        [style.width.px]="w()"
-        [style.height.px]="h()"
-        [style.transform]="'translate(' + zoom().x + 'px,' + zoom().y + 'px) scale(' + zoom().s + ')'"
-        [class.snap]="!pinching()"
-      ></canvas>
-
-      <!-- Una barra por historia, como en Instagram -->
-      <div class="bars" [style.width.px]="w()">
-        @for (b of bars(); track $index) {
-          <span><i [style.width.%]="b"></i></span>
-        }
+      <!-- En un post deslizable solo se ve una diapositiva: el lienzo entero se mueve por debajo. -->
+      <div class="viewport" [class.clip]="swipe()" [style.width.px]="swipe() ? w() / store.slides() : w()" [style.height.px]="h()">
+        <canvas
+          #cv
+          [style.width.px]="w()"
+          [style.height.px]="h()"
+          [style.transform]="canvasTransform()"
+          [class.snap]="!pinching() && !dragging()"
+        ></canvas>
       </div>
+
+      @if (!store.isPost()) {
+        <!-- Una barra por historia, como en Instagram -->
+        <div class="bars" [style.width.px]="w()">
+          @for (b of bars(); track $index) {
+            <span><i [style.width.%]="b"></i></span>
+          }
+        </div>
+      } @else {
+        @if (store.slides() > 1) {
+          <div class="modes" (pointerdown)="$event.stopPropagation()">
+            <button [class.active]="mode() === 'swipe'" (click)="setMode('swipe')"><i class="bi bi-phone"></i> Deslizar</button>
+            <button [class.active]="mode() === 'pano'" (click)="setMode('pano')"><i class="bi bi-arrows-angle-expand"></i> Panorámica</button>
+          </div>
+        }
+        @if (swipe()) {
+          <div class="dots">
+            @for (d of slideList(); track $index) {
+              <i [class.on]="$index === slide()"></i>
+            }
+          </div>
+        }
+        @if (store.stories().length > 1) {
+          <div class="post-n">{{ store.current() + 1 }} / {{ store.stories().length }}</div>
+        }
+      }
 
       @if (finished()) {
         <button class="replay" (pointerdown)="$event.stopPropagation()" (click)="restart()" aria-label="Ver de nuevo">
@@ -67,6 +89,78 @@ const PHOTO_SECONDS = 5;
       display: block;
       border-radius: 8px;
       transform-origin: center;
+    }
+    .viewport {
+      position: relative;
+      display: flex;
+      justify-content: flex-start;
+    }
+    .viewport.clip {
+      overflow: hidden;
+      border-radius: 8px;
+    }
+    .viewport.clip canvas {
+      border-radius: 0;
+      flex: none;
+    }
+    .modes {
+      position: absolute;
+      top: max(18px, calc(env(safe-area-inset-top) + 8px));
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.55);
+      z-index: 2;
+    }
+    .modes button {
+      border: 0;
+      background: transparent;
+      color: #d4d4d8;
+      font: inherit;
+      font-size: 13px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    .modes button.active {
+      background: #fafafa;
+      color: #09090b;
+    }
+    .dots {
+      position: absolute;
+      bottom: max(22px, calc(env(safe-area-inset-bottom) + 10px));
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 6px;
+      pointer-events: none;
+    }
+    .dots i {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.35);
+      transition: background 0.2s;
+    }
+    .dots i.on {
+      background: #3b82f6;
+    }
+    .post-n {
+      position: absolute;
+      top: max(30px, calc(env(safe-area-inset-top) + 18px));
+      left: 16px;
+      color: #e4e4e7;
+      font-size: 13px;
+      background: rgba(0, 0, 0, 0.5);
+      padding: 4px 10px;
+      border-radius: 999px;
+      pointer-events: none;
     }
     canvas.snap {
       transition: transform 0.25s ease;
@@ -154,6 +248,45 @@ export class Preview implements AfterViewInit, OnDestroy {
   private photoT = 0;
   private lastNow = 0;
   readonly progress = signal(0);
+  /** Posts: ver deslizando (como en Instagram) o la panorámica entera. */
+  readonly mode = signal<'swipe' | 'pano'>('swipe');
+  readonly slide = signal(0);
+  readonly drag = signal(0);
+  readonly dragging = signal(false);
+  private dragX0: number | null = null;
+  readonly swipe = computed(() => this.store.isPost() && this.store.slides() > 1 && this.mode() === 'swipe');
+  readonly slideList = computed(() => Array.from({ length: this.store.slides() }));
+  readonly canvasTransform = computed(() => {
+    const z = this.zoom();
+    const sw = this.w() / this.store.slides();
+    const off = this.swipe() ? -this.slide() * sw + this.drag() : 0;
+    return `translate(${off + z.x}px, ${z.y}px) scale(${z.s})`;
+  });
+
+  setMode(m: 'swipe' | 'pano') {
+    this.mode.set(m);
+    this.slide.set(0);
+    queueMicrotask(() => this.fit());
+  }
+
+  /** Siguiente diapositiva (o el siguiente post al acabar). */
+  private nextSlide() {
+    if (this.swipe() && this.slide() < this.store.slides() - 1) return this.slide.update((v) => v + 1);
+    const n = this.store.stories().length;
+    if (n > 1 && this.store.current() < n - 1) {
+      this.store.switchStory(this.store.current() + 1);
+      this.slide.set(0);
+      this.startStory();
+    }
+  }
+  private prevSlide() {
+    if (this.swipe() && this.slide() > 0) return this.slide.update((v) => v - 1);
+    if (this.store.current() > 0 && this.store.stories().length > 1) {
+      this.store.switchStory(this.store.current() - 1);
+      this.slide.set(this.swipe() ? this.store.slides() - 1 : 0);
+      this.startStory();
+    }
+  }
   readonly held = signal(false);
   readonly finished = signal(false);
   private downAt = 0;
@@ -169,8 +302,8 @@ export class Preview implements AfterViewInit, OnDestroy {
 
   private onKey = (e: KeyboardEvent) => {
     if (e.key === 'Escape') this.close();
-    else if (e.key === 'ArrowRight') this.next();
-    else if (e.key === 'ArrowLeft') this.prev();
+    else if (e.key === 'ArrowRight') (this.store.isPost() ? this.nextSlide() : this.next());
+    else if (e.key === 'ArrowLeft') (this.store.isPost() ? this.prevSlide() : this.prev());
     else if (e.key === ' ') {
       e.preventDefault();
       this.setHeld(!this.held());
@@ -183,7 +316,8 @@ export class Preview implements AfterViewInit, OnDestroy {
       const n = this.store.ended();
       if (n !== this.seenEnded) {
         this.seenEnded = n;
-        queueMicrotask(() => this.next());
+        // En un post no se pasa solo: el vídeo vuelve a empezar.
+        queueMicrotask(() => (this.store.isPost() ? this.startStory() : this.next()));
       }
     });
   }
@@ -204,7 +338,7 @@ export class Preview implements AfterViewInit, OnDestroy {
       this.lastNow = now;
       if (this.store.isVideo()) {
         this.progress.set(Math.min(1, this.store.now() / Math.max(0.1, this.store.duration())));
-      } else if (!this.held() && !this.finished()) {
+      } else if (!this.store.isPost() && !this.held() && !this.finished()) {
         this.photoT += dt;
         this.progress.set(Math.min(1, this.photoT / PHOTO_SECONDS));
         if (this.photoT >= PHOTO_SECONDS) this.next();
@@ -299,6 +433,10 @@ export class Preview implements AfterViewInit, OnDestroy {
     }
     if (this.pts.size > 2) return;
     this.wasPinch = false;
+    if (this.swipe()) {
+      this.dragX0 = e.clientX;
+      this.dragging.set(true);
+    }
     this.downAt = performance.now();
     if (this.holdTimer) clearTimeout(this.holdTimer);
     this.holdTimer = setTimeout(() => this.setHeld(true), 220);
@@ -307,6 +445,13 @@ export class Preview implements AfterViewInit, OnDestroy {
   onMove(e: PointerEvent) {
     if (!this.pts.has(e.pointerId)) return;
     this.pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (this.dragX0 !== null && this.pts.size === 1) {
+      this.drag.set(e.clientX - this.dragX0);
+      if (Math.abs(this.drag()) > 8 && this.holdTimer) {
+        clearTimeout(this.holdTimer);
+        this.holdTimer = null;
+      }
+    }
     if (!this.pinch0 || this.pts.size < 2) return;
     const [a, b] = [...this.pts.values()];
     const d = Math.hypot(b.x - a.x, b.y - a.y);
@@ -330,11 +475,21 @@ export class Preview implements AfterViewInit, OnDestroy {
     }
     if (this.holdTimer) clearTimeout(this.holdTimer);
     this.holdTimer = null;
+    const dx = this.drag();
+    this.dragX0 = null;
+    this.dragging.set(false);
+    this.drag.set(0);
     if (this.held()) {
       this.setHeld(false);
       return;
     }
+    // Deslizar con el dedo o el ratón para cambiar de diapositiva.
+    if (this.swipe() && Math.abs(dx) > 40) return dx < 0 ? this.nextSlide() : this.prevSlide();
     if (performance.now() - this.downAt > 600) return;
+    if (this.store.isPost()) {
+      const r0 = this.wrap().nativeElement.getBoundingClientRect();
+      return e.clientX < r0.left + r0.width * 0.3 ? this.prevSlide() : this.nextSlide();
+    }
     if (this.finished()) return this.restart();
     const r = this.cv().nativeElement.getBoundingClientRect();
     if (e.clientX < r.left + r.width * 0.3) this.prev();
@@ -359,12 +514,16 @@ export class Preview implements AfterViewInit, OnDestroy {
   private fit() {
     const r = this.wrap().nativeElement.getBoundingClientRect();
     const B = this.store.base();
-    let h = r.height - 8;
-    let w = (h * B.w) / B.h;
+    // Deslizando, lo que tiene que caber es una diapositiva; el lienzo mide todas.
+    const per = this.swipe() ? this.store.slides() : 1;
+    const bw = B.w / per;
+    let h = r.height - (this.store.isPost() ? 120 : 8);
+    let w = (h * bw) / B.h;
     if (w > r.width) {
       w = r.width;
-      h = (w * B.h) / B.w;
+      h = (w * B.h) / bw;
     }
+    w *= per;
     this.w.set(Math.floor(w));
     this.h.set(Math.floor(h));
     const cv = this.cv().nativeElement;

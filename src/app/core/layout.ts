@@ -184,7 +184,7 @@ export interface Preset {
 export function presetsFor(n: number): Preset[] {
   if (n <= 1) return [{ id: 'L', node: leaf(0) }];
 
-  const comps = compositions(n, 5, 4).filter((c) => {
+  const comps = (n > 10 ? compositions(n, 6, 5) : compositions(n, 5, 4)).filter((c) => {
     const max = Math.max(...c);
     const min = Math.min(...c);
     if (c.length === 1) return n <= 4; // todas en columnas

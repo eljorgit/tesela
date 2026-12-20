@@ -74,7 +74,7 @@ function splitEmojis(s: string): string[] {
               }
             </button>
           }
-          <button class="stk-thumb add" (click)="holderTarget = s.id; pick(holderInput)" aria-label="Otra foto"><i class="bi bi-plus-lg"></i></button>
+          <button class="stk-thumb add" (click)="holderTarget = s.id; pick(holderInput, remoteHolder(s.id))" aria-label="Otra foto"><i class="bi bi-plus-lg"></i></button>
         </div>
         @if (!slotMedia(s)) {
           <p class="hint">{{ s.clear ? 'El hueco es transparente: se ve lo que hay debajo.' : 'Toca una de tus fotos, o «+» para poner otra.' }}</p>
@@ -171,7 +171,7 @@ function splitEmojis(s: string): string[] {
       <button class="tool" [class.active]="emojiOpen()" (click)="decoOpen.set(null); toggleEmoji()">
         <i class="bi bi-emoji-smile"></i><span>Emoji</span>
       </button>
-      <button class="tool" (click)="closePanels(); photoInput.click()">
+      <button class="tool" (click)="closePanels(); pick(photoInput, remotePhotos)">
         <i [class]="hasPhotos() ? 'bi bi-plus-lg' : 'bi bi-image'"></i><span>{{ hasPhotos() ? 'Otra foto' : 'Foto' }}</span>
       </button>
       <button class="tool" [class.active]="decoOpen() === 'deco'" (click)="toggleDeco('deco')">
@@ -211,6 +211,7 @@ function splitEmojis(s: string): string[] {
 
     @if (emojiOpen()) {
       <div class="emoji-box">
+        <div class="emoji-wrap">
         <input
           #emojiField
           class="emoji-field"
@@ -220,10 +221,23 @@ function splitEmojis(s: string): string[] {
           autocomplete="off"
           [placeholder]="emojiPlaceholder"
           (input)="onEmojiInput($event)"
-          data-no-tr
         />
-        <p class="hint">{{ keyboardHint }}</p>
+        @if (shortcut.length) {
+          <span class="kbd-hint" aria-hidden="true">
+            @for (k of shortcut; track $index) {
+              @if ($index) {
+                <span class="plus">+</span>
+              }
+              <kbd>{{ k }}</kbd>
+            }
+          </span>
+        }
+        </div>
+        @if (!shortcut.length) {
+          <p class="hint">{{ keyboardHint }}</p>
+        }
         <div class="emoji-tabs">
+          <button class="chip" [class.active]="emojiTab() === -1" (click)="emojiTab.set(-1)">Todos</button>
           @for (g of emojiGroups; track g.label; let i = $index) {
             <button class="chip" [class.active]="emojiTab() === i" (click)="emojiTab.set(i)"><span data-no-tr>{{ first(g.list) }}</span> {{ g.label }}</button>
           }
@@ -357,18 +371,28 @@ function splitEmojis(s: string): string[] {
 })
 export class TextPanel {
   readonly pick = openPicker;
+  /** «Desde otro dispositivo» para la foto de dentro de un marco (en el hueco elegido). */
+  remoteHolder(id: string) {
+    return () =>
+      this.store.receiveInto((files) => {
+        const st = this.store.stickers().find((x) => x.id === id);
+        if (files[0]) this.store.setHolderFile(id, files[0], st ? this.curSlot(st) : 0);
+      });
+  }
+  readonly remotePhotos = () => this.store.receiveInto((files) => this.store.addStickerFiles(files.filter((f) => f.type.startsWith('image/'))));
   readonly store = inject(EditorStore);
   readonly fonts = TEXT_FONTS;
   readonly emojiGroups = EMOJI_GROUPS;
-  readonly emojiTab = signal(0);
-  readonly shownEmojis = computed(() => splitEmojis(EMOJI_GROUPS[this.emojiTab()].list));
+  /** -1: todos los emojis juntos. */
+  readonly emojiTab = signal(-1);
+  readonly shownEmojis = computed(() =>
+    this.emojiTab() < 0 ? EMOJI_GROUPS.flatMap((g) => splitEmojis(g.list)) : splitEmojis(EMOJI_GROUPS[this.emojiTab()].list),
+  );
+  /** Atajo del sistema para abrir los emojis, dibujado como teclas. */
+  readonly shortcut: string[] = /Mac/.test(navigator.platform) ? ['Ctrl', '⌘', 'Espacio'] : /Win/.test(navigator.platform) ? ['⊞ Win', '.'] : [];
   readonly emojiField = viewChild<ElementRef<HTMLInputElement>>('emojiField');
   /** En el propio cuadro: cómo abrir los emojis del sistema en cada dispositivo. */
-  readonly emojiPlaceholder = /Mac/.test(navigator.platform)
-    ? 'Escribe un emoji · Ctrl + Cmd + Espacio'
-    : /Win/.test(navigator.platform)
-      ? 'Escribe un emoji · Windows + . (punto)'
-      : 'Toca y elige en el teclado de emojis 😀';
+  readonly emojiPlaceholder = /Mac|Win/.test(navigator.platform) ? 'Escribe un emoji' : 'Toca y elige en el teclado de emojis 😀';
   /** En el ordenador, cómo abrir el selector de emojis del sistema. */
   readonly keyboardHint = /Mac/.test(navigator.platform)
     ? 'En Mac: Ctrl + Cmd + Espacio dentro del cuadro.'

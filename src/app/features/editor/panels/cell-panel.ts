@@ -253,7 +253,7 @@ import { FillMode, cleanHolds, playSegments, playbackRate } from '../../../core/
 
       <div class="label">Archivo</div>
       <div class="tools two">
-        <button class="tool row" (click)="pick(replace)"><i class="bi bi-file-earmark-image"></i><span>Reemplazar</span></button>
+        <button class="tool row" (click)="pick(replace, remoteReplace(m.id))"><i class="bi bi-file-earmark-image"></i><span>Reemplazar</span></button>
         <button class="tool row danger" (click)="store.removeMedia(m.id)"><i class="bi bi-trash3"></i><span>Quitar</span></button>
       </div>
       <input #replace type="file" accept="image/*,video/*" hidden (change)="onReplace(m.id, replace)" />
@@ -269,6 +269,9 @@ import { FillMode, cleanHolds, playSegments, playbackRate } from '../../../core/
 })
 export class CellPanel {
   readonly pick = openPicker;
+  remoteReplace(id: string) {
+    return () => this.store.receiveInto((files) => files[0] && this.store.replaceMedia(id, files[0]));
+  }
   readonly store = inject(EditorStore);
   readonly fmt = fmtTime;
   readonly cutOptions = [
