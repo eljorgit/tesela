@@ -170,7 +170,10 @@ export class ReceiveDialog {
             this.store.notify(tr('Proyecto recibido del otro dispositivo.'));
             return;
           }
-          await this.store.addFiles(files);
+          const handler = this.store.receiveHandler;
+          this.store.receiveHandler = null;
+          if (handler) handler(files);
+          else await this.store.addFiles(files);
           this.store.notify(`Recibidos ${files.length} archivo(s) del otro dispositivo.`);
         },
         onError: (msg) => {

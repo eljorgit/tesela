@@ -4,6 +4,7 @@ import { disposeMedia, isSupportedFile, loadMedia } from './media-loader';
 import {
   DEFAULT_TRANSFORM,
   MAX_MEDIA,
+  MAX_POST_MEDIA,
   MAX_TOTAL,
   MAX_STORY_SECONDS,
   CellTransform,
@@ -202,6 +203,15 @@ export class EditorStore {
   readonly format = signal<Format>(readFormat());
   readonly base = computed(() => baseSize(this.format()));
   readonly isPost = computed(() => this.format().kind === 'post');
+  /** Recibir desde otro dispositivo: la ventana del QR y qué hacer con lo que llegue. */
+  readonly receiveOpen = signal(false);
+  receiveHandler: ((files: File[]) => void) | null = null;
+  receiveInto(handler: ((files: File[]) => void) | null) {
+    this.receiveHandler = handler;
+    this.receiveOpen.set(true);
+  }
+  /** Cuántas fotos caben: 10 en una historia, 20 en un post. */
+  readonly maxMedia = computed(() => (this.isPost() ? MAX_POST_MEDIA : MAX_MEDIA));
   readonly slides = computed(() => slideCount(this.format()));
   /** «historia» o «post», para los textos. */
   readonly unit = computed(() => (this.isPost() ? 'post' : 'historia'));
@@ -1362,7 +1372,7 @@ export class EditorStore {
     this.loading.set(false);
     if (!added.length) return;
     this.pause();
-    const roomHere = MAX_MEDIA - this.media().length;
+    const roomHere = this.maxMedia() - this.media().length;
     if (added.length <= roomHere) {
       this.media.update((m) => [...m, ...added]);
       this.ensureDefaultAudio();

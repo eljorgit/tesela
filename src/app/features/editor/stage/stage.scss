@@ -398,6 +398,23 @@ canvas {
 .rot:active {
   cursor: grabbing;
 }
+.grow {
+  position: absolute;
+  right: -14px;
+  bottom: -14px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #fafafa;
+  color: #09090b;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  cursor: nwse-resize;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+  touch-action: none;
+  z-index: 2;
+}
 
 /* Menú contextual (clic derecho) */
 .ctx-backdrop {

@@ -746,6 +746,36 @@ export class Stage implements AfterViewInit, OnDestroy {
     handle.addEventListener('pointercancel', up);
   }
 
+  /** Tirador de la esquina: arrastrar hacia fuera agranda y hacia dentro achica. */
+  onGrowDown(e: PointerEvent, id: string, kind: 'text' | 'sticker') {
+    e.stopPropagation();
+    e.preventDefault();
+    const handle = e.currentTarget as HTMLElement;
+    const box = handle.parentElement!.getBoundingClientRect();
+    const cx = box.left + box.width / 2;
+    const cy = box.top + box.height / 2;
+    const t = this.layerOf(kind, id);
+    if (!t) return;
+    const d0 = Math.max(8, Math.hypot(e.clientX - cx, e.clientY - cy));
+    const s0 = t.size;
+    handle.setPointerCapture(e.pointerId);
+    const move = (ev: PointerEvent) => {
+      const k = Math.hypot(ev.clientX - cx, ev.clientY - cy) / d0;
+      const size = clamp(s0 * k, kind === 'text' ? 16 : 60, kind === 'text' ? 900 : 4000);
+      this.setLayer(kind, id, { size });
+      this.dragLabel.set({ text: `${Math.round((size / s0) * 100)}%`, x: ev.clientX, y: ev.clientY });
+    };
+    const up = () => {
+      handle.removeEventListener('pointermove', move);
+      handle.removeEventListener('pointerup', up);
+      handle.removeEventListener('pointercancel', up);
+      this.dragLabel.set(null);
+    };
+    handle.addEventListener('pointermove', move);
+    handle.addEventListener('pointerup', up);
+    handle.addEventListener('pointercancel', up);
+  }
+
   onTextWheel(e: WheelEvent, id: string, kind: 'text' | 'sticker' = 'text') {
     e.preventDefault();
     e.stopPropagation();

@@ -5,7 +5,6 @@ import { Button } from 'primeng/button';
 import { AppSlider } from '../../shared/slider';
 import { EditorStore, PanelTab } from '../../core/editor-store';
 import { fmtTime } from '../../core/format';
-import { MAX_MEDIA } from '../../core/models';
 import { ExportDialog } from './export-dialog/export-dialog';
 import { AudioPanel } from './panels/audio-panel';
 import { CellPanel } from './panels/cell-panel';
@@ -64,9 +63,11 @@ export class Editor {
 
   readonly store = inject(EditorStore);
   readonly exportOpen = signal(false);
-  readonly receiveOpen = signal(false);
+  readonly remoteAdd = () => this.store.receiveInto(null);
   readonly fmt = fmtTime;
-  readonly max = MAX_MEDIA;
+  get max() {
+    return this.store.maxMedia();
+  }
 
   readonly tabs: { id: PanelTab; icon: string; label: string }[] = [
     { id: 'layouts', icon: 'bi-grid-1x2', label: 'Diseño' },

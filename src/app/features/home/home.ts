@@ -42,7 +42,6 @@ import { APP_BUILD, APP_VERSION } from '../../license.generated';
 
       <section class="hero">
         <div class="copy">
-          <p class="eyebrow">Gratis · sin registro · sin subir tus fotos</p>
           <h1>Collages de fotos y vídeos para tus redes</h1>
           <p class="sub">
             Monta historias, posts y carruseles en un momento. Para Instagram, TikTok, WhatsApp, Facebook… o donde quieras.
@@ -106,6 +105,8 @@ import { APP_BUILD, APP_VERSION } from '../../license.generated';
           </div>
           <input #input type="file" accept="image/*,video/*" multiple hidden (change)="onPick(input)" />
           <p class="trust">
+            <span><i class="bi bi-gift"></i> Gratis</span>
+            <span><i class="bi bi-person-x"></i> Sin registro</span>
             <span><i class="bi bi-badge-4k"></i> Hasta 4K</span>
             <span><i class="bi bi-wifi-off"></i> Funciona sin conexión</span>
             <span><i class="bi bi-shield-lock"></i> Todo en tu dispositivo</span>
@@ -391,6 +392,28 @@ import { APP_BUILD, APP_VERSION } from '../../license.generated';
       flex-wrap: wrap;
       gap: 10px;
     }
+    /* Móvil: el botón principal a todo el ancho y los otros dos, a medias, debajo. */
+    @media (max-width: 600px) {
+      .cta {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 8px;
+      }
+      .cta ::ng-deep .p-button {
+        width: 100%;
+        justify-content: center;
+        white-space: nowrap;
+        font-size: 15px;
+        padding-left: 10px;
+        padding-right: 10px;
+      }
+      .cta > p-button:not(:first-child) ::ng-deep .p-button {
+        font-size: 14px;
+      }
+      .cta > p-button:nth-child(3) ::ng-deep .p-button {
+        border: 1px solid var(--line);
+      }
+    }
     .trust {
       display: flex;
       flex-wrap: wrap;
@@ -401,6 +424,12 @@ import { APP_BUILD, APP_VERSION } from '../../license.generated';
     }
     .trust i {
       margin-right: 4px;
+    }
+    @media (max-width: 600px) {
+      .trust {
+        justify-content: center;
+        text-align: center;
+      }
     }
     .showcase {
       position: relative;

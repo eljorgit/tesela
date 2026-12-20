@@ -111,6 +111,7 @@
       >
         @if (store.selectedStickerId() === b.s.id) {
           <span class="rot" title="Girar (o Mayús + rueda)" (pointerdown)="onRotDown($event, b.s.id, 'sticker')"><i class="bi bi-arrow-clockwise"></i></span>
+          <span class="grow" title="Agrandar o achicar (o rueda del ratón)" (pointerdown)="onGrowDown($event, b.s.id, 'sticker')"><i class="bi bi-arrows-angle-expand"></i></span>
         }
       </div>
     }
@@ -134,6 +135,7 @@
       >
         @if (store.selectedTextId() === b.t.id) {
           <span class="rot" title="Girar (o Mayús + rueda)" (pointerdown)="onRotDown($event, b.t.id, 'text')"><i class="bi bi-arrow-clockwise"></i></span>
+          <span class="grow" title="Agrandar o achicar (o rueda del ratón)" (pointerdown)="onGrowDown($event, b.t.id, 'text')"><i class="bi bi-arrows-angle-expand"></i></span>
         }
       </div>
     }

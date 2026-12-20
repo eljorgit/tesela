@@ -55,10 +55,16 @@ function toast(text: string) {
   setTimeout(() => t.remove(), 3500);
 }
 
-/** Abre el selector (en Android, después de elegir entre galería y archivos). */
-export function openPicker(input: HTMLInputElement) {
-  if (!IS_ANDROID) {
-    input.accept = GALLERY;
+/**
+ * Abre el selector. En Android antes se elige entre galería y archivos; si se pasa `remote`,
+ * además aparece «Desde otro dispositivo» (en cualquier dispositivo).
+ */
+export function openPicker(input: HTMLInputElement, remote?: () => void) {
+  // Un selector que solo admite fotos se queda así (sin vídeos).
+  const onlyImages = (input.dataset['accept'] ??= input.accept) === 'image/*';
+  const gallery = onlyImages ? 'image/*' : GALLERY;
+  if (!IS_ANDROID && !remote) {
+    input.accept = gallery;
     input.click();
     return;
   }
@@ -69,15 +75,21 @@ export function openPicker(input: HTMLInputElement) {
     <div class="pick-back"></div>
     <div class="pick-box" role="dialog" aria-label="${tr('¿De dónde?')}">
       <div class="pick-title">${tr('¿De dónde?')}</div>
-      <button type="button" data-k="g"><i class="bi bi-images"></i><span><b>${tr('Galería')}</b><small>${tr('Tus fotos y vídeos')}</small></span></button>
-      <button type="button" data-k="f"><i class="bi bi-folder2-open"></i><span><b>${tr('Archivos')}</b><small>${tr('Descargas, Drive y otras carpetas')}</small></span></button>
+      ${
+        IS_ANDROID
+          ? `<button type="button" data-k="g"><i class="bi bi-images"></i><span><b>${tr('Galería')}</b><small>${tr('Tus fotos y vídeos')}</small></span></button>
+      <button type="button" data-k="f"><i class="bi bi-folder2-open"></i><span><b>${tr('Archivos')}</b><small>${tr('Descargas, Drive y otras carpetas')}</small></span></button>`
+          : `<button type="button" data-k="g"><i class="bi bi-folder2-open"></i><span><b>${tr('De este dispositivo')}</b><small>${tr('Tus fotos y vídeos')}</small></span></button>`
+      }
+      ${remote ? `<button type="button" data-k="r"><i class="bi bi-qr-code"></i><span><b>${tr('Desde otro dispositivo')}</b><small>${tr('Escanea un QR con el móvil y envíalas')}</small></span></button>` : ''}
     </div>`;
   const close = () => sheet.remove();
   sheet.querySelector('.pick-back')!.addEventListener('click', close);
   sheet.querySelectorAll('button').forEach((b) =>
     b.addEventListener('click', () => {
-      input.accept = b.dataset['k'] === 'g' ? GALLERY : FILES;
       close();
+      if (b.dataset['k'] === 'r') return remote?.();
+      input.accept = b.dataset['k'] === 'f' ? (onlyImages ? FILES.split(',').filter((t) => !/video|mp4|mov|m4v|webm|3gp|mkv/.test(t)).join(',') : FILES) : gallery;
       input.click();
     }),
   );

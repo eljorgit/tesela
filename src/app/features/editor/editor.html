@@ -32,7 +32,7 @@
     severity="secondary"
     [disabled]="store.media().length >= max || store.loading()"
     [loading]="store.loading()"
-    (onClick)="pick(add)"
+    (onClick)="pick(add, remoteAdd)"
     ariaLabel="Añadir fotos o vídeos"
   />
   <p-button
@@ -41,7 +41,7 @@
     [rounded]="true"
     severity="secondary"
     [disabled]="store.media().length >= max"
-    (onClick)="receiveOpen.set(true)"
+    (onClick)="store.receiveInto(null)"
     ariaLabel="Añadir desde otro dispositivo"
   />
   <p-button
@@ -137,7 +137,7 @@
 </main>
 
 <app-export-dialog [(visible)]="exportOpen" />
-<app-receive-dialog [(visible)]="receiveOpen" />
+<app-receive-dialog [(visible)]="store.receiveOpen" />
 <app-organizer />
 
 

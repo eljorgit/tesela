@@ -2,6 +2,8 @@
 export const BASE_W = 1080;
 export const BASE_H = 1920;
 export const MAX_MEDIA = 10;
+/** En un post (carrusel) caben más fotos: se reparten por las diapositivas. */
+export const MAX_POST_MEDIA = 20;
 /** Máximo de archivos entre todas las historias de un proyecto. */
 export const MAX_TOTAL = 100;
 export const MAX_STORY_SECONDS = 60;
