@@ -1,10 +1,12 @@
 import { bootstrapApplication } from '@angular/platform-browser';
 import { appConfig } from './app/app.config';
 import { App } from './app/app';
-import { startTranslation } from './app/core/i18n';
+import { setLang, startTranslation } from './app/core/i18n';
 import { listenForInstall } from './app/core/install';
 
 startTranslation();
+// La portada estática (pie) cambia de idioma sin recargar con esto.
+(window as unknown as { __teselaSetLang?: typeof setLang }).__teselaSetLang = setLang;
 // Antes de arrancar: el aviso de instalación del navegador llega muy pronto.
 listenForInstall();
 

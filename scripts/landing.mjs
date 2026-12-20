@@ -121,15 +121,15 @@ const realPhotos = await buildExamples(`${DIST}/docs`, ART);
 const T = {
   es: {
     path: '/',
-    title: 'tesela · Collages de fotos y vídeos para historias y posts de Instagram',
+    title: 'tesela · Collages de fotos y vídeos para historias, posts y carruseles',
     description:
-      'Crea collages de fotos y vídeos para historias y posts de Instagram, carruseles panorámicos incluidos. Gratis, sin registro y sin subir nada: todo se hace en tu móvil, hasta 4K.',
-    h1: 'Collages de fotos y vídeos para Instagram',
-    lead: 'Historias, posts y carruseles panorámicos. Gratis, sin cuenta y sin subir tus fotos a ningún sitio.',
+      'Crea collages de fotos y vídeos para Instagram, TikTok, WhatsApp, Facebook y más: historias 9:16, posts y carruseles panorámicos. Gratis, sin registro y sin subir nada, hasta 4K.',
+    h1: 'Collages de fotos y vídeos para tus redes',
+    lead: 'Monta historias, posts y carruseles en un momento. Para Instagram, TikTok, WhatsApp, Facebook… o donde quieras.',
     cta: 'Empezar ahora',
-    examples: 'Algunos ejemplos',
+    examples: 'Hecho con tesela',
     exampleAlts: ['Historia con tres fotos de paisajes', 'Historia con una foto redonda', 'Collage de cinco fotos', 'Carrusel panorámico de tres diapositivas'],
-    featuresTitle: 'Todo lo que necesitas para tus historias',
+    featuresTitle: 'Todo lo que puedes hacer',
     features: [
       ['bi-grid-1x2', 'Diseños para 1 a 10 fotos', 'Decenas de diseños, barras que arrastras con el dedo y proporciones como 50/50 o 33/67.'],
       ['bi-heart', 'Formas creativas', 'Círculos, corazones, estrellas, arcos, diagonales, ondas o cristal roto.'],
@@ -154,11 +154,12 @@ const T = {
     faqTitle: 'Preguntas frecuentes',
     faq: [
       ['¿Es gratis?', 'Sí, es gratis, sin anuncios y sin marcas de agua.'],
+      ['¿Sirve para TikTok, WhatsApp o Facebook?', 'Sí. Las historias en 9:16 valen para Stories de Instagram y Facebook, Reels, TikTok, Shorts y estados de WhatsApp. Los posts cuadrados o verticales, para cualquier publicación o carrusel.'],
       ['¿Se suben mis fotos a algún servidor?', 'No. Todo se procesa en tu dispositivo. Ni siquiera hace falta crear una cuenta.'],
       ['¿Qué tamaños usa?', 'Las historias son 9:16 (1080×1920 o más, hasta 4K). Los posts pueden ser cuadrados (1:1) o verticales (4:5 y 3:4).'],
       ['¿Cómo hago un carrusel panorámico?', 'Elige Post, sube el número de diapositivas y coloca una foto que cruce las líneas discontinuas. Al exportar sale una imagen por diapositiva; súbelas juntas y en orden.'],
       ['¿Funciona en iPhone y Android?', 'Sí, en cualquier navegador moderno. Para exportar vídeo hace falta un navegador actualizado (Safari, Chrome o Edge).'],
-      ['¿Se puede instalar?', 'Sí. Desde el navegador, «Añadir a pantalla de inicio» o «Instalar aplicación», y se abre como una app.'],
+      ['¿Se puede instalar? ¿Funciona sin internet?', 'Sí. Desde el navegador, «Añadir a pantalla de inicio» o «Instalar aplicación», y se abre como una app. Una vez abierta con conexión, funciona sin internet; solo pasar archivos entre dispositivos necesita red.'],
     ],
     footerBy: 'Hecha por Jorge',
     photosCredit: 'Fotos de los ejemplos:',
@@ -168,15 +169,15 @@ const T = {
   },
   en: {
     path: '/en/',
-    title: 'tesela · Photo and video collages for Instagram stories and posts',
+    title: 'tesela · Photo and video collages for stories, posts and carousels',
     description:
-      'Make photo and video collages for Instagram stories and posts, including panoramic carousels. Free, no sign-up and no uploads: everything happens on your phone, up to 4K.',
-    h1: 'Photo and video collages for Instagram',
-    lead: 'Stories, posts and panoramic carousels. Free, no account, and your photos are never uploaded anywhere.',
+      'Make photo and video collages for Instagram, TikTok, WhatsApp, Facebook and more: 9:16 stories, posts and panoramic carousels. Free, no sign-up and no uploads, up to 4K.',
+    h1: 'Photo and video collages for your socials',
+    lead: 'Make stories, posts and carousels in no time. For Instagram, TikTok, WhatsApp, Facebook… or anywhere you like.',
     cta: 'Start now',
-    examples: 'A few examples',
+    examples: 'Made with tesela',
     exampleAlts: ['Story with three landscape photos', 'Story with a round photo', 'Five-photo collage', 'Three-slide panoramic carousel'],
-    featuresTitle: 'Everything you need for your stories',
+    featuresTitle: 'Everything you can do',
     features: [
       ['bi-grid-1x2', 'Layouts for 1 to 10 photos', 'Dozens of layouts, bars you drag with your finger and ratios like 50/50 or 33/67.'],
       ['bi-heart', 'Creative shapes', 'Circles, hearts, stars, arches, diagonals, waves or broken glass.'],
@@ -201,11 +202,12 @@ const T = {
     faqTitle: 'Frequently asked questions',
     faq: [
       ['Is it free?', 'Yes, it is free, with no ads and no watermarks.'],
+      ['Does it work for TikTok, WhatsApp or Facebook?', 'Yes. 9:16 stories work for Instagram and Facebook Stories, Reels, TikTok, Shorts and WhatsApp Status. Square or portrait posts work for any feed post or carousel.'],
       ['Are my photos uploaded to a server?', 'No. Everything is processed on your device. You do not even need an account.'],
       ['What sizes does it use?', 'Stories are 9:16 (1080×1920 or more, up to 4K). Posts can be square (1:1) or portrait (4:5 and 3:4).'],
       ['How do I make a panoramic carousel?', 'Choose Post, increase the number of slides and place a photo across the dashed lines. Export gives one image per slide; upload them together and in order.'],
       ['Does it work on iPhone and Android?', 'Yes, in any modern browser. Exporting video needs an up-to-date browser (Safari, Chrome or Edge).'],
-      ['Can I install it?', 'Yes. From your browser, use “Add to Home Screen” or “Install app” and it opens like an app.'],
+      ['Can I install it? Does it work offline?', 'Yes. From your browser, use “Add to Home Screen” or “Install app” and it opens like an app. Once opened online, it works without internet; only sending files between devices needs a connection.'],
     ],
     footerBy: 'Made by Jorge',
     photosCredit: 'Example photos:',
@@ -222,10 +224,10 @@ function landingHtml(t, prefix) {
   return `
 <div id="landing">
   <section class="l-sec">
-    <h2>${esc(t.examples)}</h2>
-    <div class="l-examples">
-      ${ex.map((f, i) => `<img src="${prefix}docs/${f}" alt="${esc(t.exampleAlts[i])}" loading="lazy" class="${f.includes('carrusel') ? 'wide' : ''}">`).join('\n      ')}
-    </div>
+    <h2>${esc(t.howTitle)}</h2>
+    <ol class="l-steps">
+      ${t.how.map(([h, p]) => `<li><h3>${esc(h)}</h3><p>${esc(p)}</p></li>`).join('\n      ')}
+    </ol>
   </section>
   <section class="l-sec">
     <h2>${esc(t.featuresTitle)}</h2>
@@ -234,10 +236,10 @@ function landingHtml(t, prefix) {
     </div>
   </section>
   <section class="l-sec">
-    <h2>${esc(t.howTitle)}</h2>
-    <ol class="l-steps">
-      ${t.how.map(([h, p]) => `<li><h3>${esc(h)}</h3><p>${esc(p)}</p></li>`).join('\n      ')}
-    </ol>
+    <h2>${esc(t.examples)}</h2>
+    <div class="l-examples">
+      ${ex.map((f, i) => `<img src="${prefix}docs/${f}" alt="${esc(t.exampleAlts[i])}" loading="lazy" class="${f.includes('carrusel') ? 'wide' : ''}">`).join('\n      ')}
+    </div>
   </section>
   <section class="l-sec l-privacy">
     <i class="bi bi-shield-lock"></i>
@@ -251,13 +253,47 @@ function landingHtml(t, prefix) {
       ${t.faq.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('\n      ')}
     </div>
   </section>
-  <p class="l-cta"><a href="#top" class="l-btn">${esc(t.cta)}</a></p>
+  <p class="l-cta"><a href="#top" class="l-btn" onclick="event.preventDefault();window.scrollTo({top:0,behavior:'smooth'})">${esc(t.cta)}</a></p>
   <footer class="l-foot">
     <span>${esc(t.footerBy)} · <a href="https://malvioapps.com" rel="noopener">MalvioApps</a></span>
     ${realPhotos ? `<span>${esc(t.photosCredit)} <a href="https://wordpress.org/photos/" rel="noopener">WordPress Photo Directory</a> (CC0)</span>` : ''}
-    <span><a href="${prefix}privacidad.html">${esc(t.privacyLink)}</a> · <a href="https://github.com/eljorgit/tesela" rel="noopener">GitHub</a> · <a href="${t.other.href}" hreflang="${t.other.lang}">${t.other.label}</a> · v${pkg.version}</span>
+    <span class="l-langs">${langLinks(prefix)}</span>
+    <span><a href="${prefix}privacidad.html">${esc(t.privacyLink)}</a> · <a href="https://github.com/eljorgit/tesela" rel="noopener">GitHub</a> · v${pkg.version}</span>
   </footer>
 </div>`;
+}
+
+const FLAG_ES =
+  '<svg viewBox="0 0 30 20" width="18" height="12" aria-hidden="true"><rect width="30" height="20" fill="#c60b1e"/><rect y="5" width="30" height="10" fill="#ffc400"/></svg>';
+const FLAG_EN =
+  '<svg viewBox="0 0 60 30" width="18" height="12" aria-hidden="true"><clipPath id="tf"><path d="M30,15 h30 v15 z v15 h-30 z h-30 v-15 z v-15 h30 z"/></clipPath><path d="M0,0 v30 h60 v-30 z" fill="#012169"/><path d="M0,0 L60,30 M60,0 L0,30" stroke="#fff" stroke-width="6"/><path d="M0,0 L60,30 M60,0 L0,30" clip-path="url(#tf)" stroke="#C8102E" stroke-width="4"/><path d="M30,0 v30 M0,15 h60" stroke="#fff" stroke-width="10"/><path d="M30,0 v30 M0,15 h60" stroke="#C8102E" stroke-width="6"/></svg>';
+
+/** Enlaces de idioma con bandera; al pulsar se guarda la elección. */
+function langLinks(prefix) {
+  // Sin recargar si la app ya ha arrancado; si no, enlace normal (y se recuerda la elección).
+  const set = (l) =>
+    `onclick="try{localStorage.setItem('tesela.lang','${l}')}catch(e){}if(window.__teselaSetLang){event.preventDefault();window.__teselaSetLang('${l}');}"`;
+  return (
+    `<a href="${prefix}" hreflang="es" ${set('es')}>${FLAG_ES} Español</a> · ` +
+    `<a href="${prefix}en/" hreflang="en" ${set('en')}>${FLAG_EN} English</a>`
+  );
+}
+
+/**
+ * Idioma automático: la primera vez se va al idioma del dispositivo (español si lo prefiere;
+ * inglés para el resto). Si la persona eligió uno a mano, se respeta. No se aplica a los
+ * buscadores ni a los enlaces de QR o de plantillas.
+ */
+function langRedirect(lang) {
+  return `<script>(function(){try{
+var here='${lang}';
+if(/bot|crawl|spider|slurp|lighthouse|preview/i.test(navigator.userAgent))return;
+if(/[?&](enviar|recibir|plantilla)=/.test(location.search))return;
+var want=localStorage.getItem('tesela.lang');
+if(!want){var ls=navigator.languages||[navigator.language||''];want='en';
+for(var i=0;i<ls.length;i++){var l=(ls[i]||'').slice(0,2).toLowerCase();if(l==='es'||l==='en'){want=l;break;}}}
+if(want!==here){location.replace(new URL(want==='en'?'en/':'./',document.baseURI).href+location.search+location.hash);}
+}catch(e){}})();</script>`;
 }
 
 /** Lo que se ve antes de que arranque la app (y lo que lee un buscador sin JavaScript). */
@@ -267,12 +303,13 @@ function heroFallback(t) {
 
 const CSS = `
 <style>
+  html{scroll-behavior:smooth}
   body.home{overflow:auto;height:auto}
   body.home app-root{height:auto;min-height:100dvh}
   #landing{display:none}
   body.home #landing{display:block}
   .l-hero{min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;gap:14px}
-  .l-hero h1{margin:0;font-size:30px;letter-spacing:-.03em}
+  .l-hero h1{margin:0;font-size:clamp(32px,8.5vw,56px);line-height:1.04;letter-spacing:-.04em;max-width:640px}
   .l-hero p{margin:0;color:var(--muted);max-width:420px;line-height:1.5}
   .l-logo{display:grid;grid-template-columns:22px 14px;grid-template-rows:14px 22px;gap:4px}
   .l-logo span{background:var(--text);border-radius:4px}
@@ -303,9 +340,24 @@ const CSS = `
   .l-faq p{margin-top:8px}
   .l-cta{text-align:center;margin:20px 0 34px}
   .l-btn{display:inline-block;background:var(--text);color:var(--bg);padding:12px 22px;border-radius:12px;font-weight:600;text-decoration:none}
+  .l-langs a{display:inline-flex;align-items:center;gap:6px}
+  .l-langs svg{border-radius:2px}
   .l-foot{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:22px}
   @media (max-width:600px){.l-examples{grid-template-columns:1fr 1fr}.l-examples img:nth-child(3){display:none}}
 </style>`;
+
+/** Pares español → inglés de todos los textos de la portada (para cambiar de idioma sin recargar). */
+function pairsOf(a, b, out = []) {
+  if (typeof a === 'string' && typeof b === 'string') {
+    if (a !== b) out.push([a, b]);
+  } else if (Array.isArray(a) && Array.isArray(b)) {
+    a.forEach((x, i) => pairsOf(x, b[i], out));
+  } else if (a && b && typeof a === 'object') {
+    for (const k of Object.keys(a)) if (k !== 'path' && k !== 'other' && k !== 'ogLocale') pairsOf(a[k], b[k], out);
+  }
+  return out;
+}
+const DICT = pairsOf(T.es, T.en);
 
 function page(lang) {
   const t = T[lang];
@@ -356,6 +408,8 @@ function page(lang) {
   <meta name="twitter:image" content="${SITE}/icons/og.png">
   <meta name="twitter:image:alt" content="${esc(t.ogAlt)}">
   <script type="application/ld+json">${JSON.stringify(jsonld)}</script>${CSS}
+  ${langRedirect(lang)}
+  <script>window.__teselaDict=${JSON.stringify(DICT).replace(/</g, '\\u003c')};</script>
 </head>`;
 
   let html = built

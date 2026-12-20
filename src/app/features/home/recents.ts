@@ -1,7 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { EditorStore } from '../../core/editor-store';
 import { fmtBytes } from '../../core/format';
-import { LANG } from '../../core/i18n';
+import { lang } from '../../core/i18n';
 import { ProjectSummary } from '../../core/persistence';
 
 /** Historial: proyectos guardados en este navegador, para volver a abrirlos. */
@@ -11,7 +11,6 @@ import { ProjectSummary } from '../../core/persistence';
     @if (store.projects().length) {
       <section class="recents">
         <div class="head">
-          <h2>Recientes</h2>
           @if (store.storage(); as s) {
             <span class="use">{{ bytes(s.used) }} usados en este navegador</span>
           }
@@ -64,7 +63,6 @@ import { ProjectSummary } from '../../core/persistence';
   styles: `
     .recents {
       width: 100%;
-      margin-top: 18px;
       text-align: left;
     }
     .head {
@@ -84,11 +82,10 @@ import { ProjectSummary } from '../../core/persistence';
       color: var(--muted);
     }
     .list {
-      display: flex;
-      gap: 12px;
-      overflow-x: auto;
-      padding-bottom: 6px;
-      scroll-snap-type: x proximity;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+      gap: 14px;
+      justify-items: center;
     }
     .item {
       flex: 0 0 auto;
@@ -180,17 +177,14 @@ export class Recents {
   readonly store = inject(EditorStore);
   readonly editing = signal<string | null>(null);
   readonly confirm = signal<string | null>(null);
-  private readonly dateFmt = new Intl.DateTimeFormat(LANG === 'en' ? 'en' : 'es', {
-    day: 'numeric',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+  private fmt(l: string) {
+    return new Intl.DateTimeFormat(l, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  }
 
   readonly bytes = fmtBytes;
 
   date(t: number) {
-    return this.dateFmt.format(new Date(t));
+    return this.fmt(lang()).format(new Date(t));
   }
 
   title(p: ProjectSummary) {

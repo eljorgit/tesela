@@ -5,7 +5,7 @@
 <h1 align="center">tesela</h1>
 
 <p align="center">
-  Collages de fotos y vídeos para tus historias de Instagram.<br>
+  Collages de fotos y vídeos para historias, posts y carruseles: Instagram, TikTok, WhatsApp, Facebook…<br>
   Todo se procesa en tu dispositivo: sin cuentas, sin servidores y sin subir tus fotos a ningún sitio.
 </p>
 

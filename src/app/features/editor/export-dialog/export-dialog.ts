@@ -1,6 +1,7 @@
 import { Component, computed, inject, input, model, signal } from '@angular/core';
 import { IS_APPLE, SHARE_ICON } from '../../../core/platform';
-import { Eta, fmtEta } from '../../../core/transfer';
+import { Eta, fmtEta, homeUrl } from '../../../core/transfer';
+import { tr } from '../../../core/i18n';
 import { FormsModule } from '@angular/forms';
 import { InputText } from 'primeng/inputtext';
 import { Button } from 'primeng/button';
@@ -243,6 +244,28 @@ export class ExportDialog {
       a.click();
       a.remove();
       await new Promise((res) => setTimeout(res, 400));
+    }
+  }
+
+  /** Compartir la web de tesela (no el collage): menú del sistema o, si no hay, copiar el enlace. */
+  readonly appCopied = signal(false);
+  async shareApp() {
+    const url = homeUrl();
+    const data = { title: 'tesela', text: tr('Collages de fotos y vídeos para tus redes, gratis y sin subir tus fotos:'), url };
+    try {
+      if (navigator.share) {
+        await navigator.share(data);
+        return;
+      }
+    } catch (e) {
+      if ((e as Error).name === 'AbortError') return;
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      this.appCopied.set(true);
+      setTimeout(() => this.appCopied.set(false), 2500);
+    } catch {
+      /* sin portapapeles */
     }
   }
 

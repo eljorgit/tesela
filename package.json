@@ -1,6 +1,6 @@
 {
   "name": "tesela",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "scripts": {
     "prestart": "node scripts/env.mjs && node scripts/icons.mjs",
     "start": "ng serve --host 0.0.0.0",

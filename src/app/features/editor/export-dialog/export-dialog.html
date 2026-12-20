@@ -177,6 +177,17 @@
     }
   </div>
 
+  @if ((result() || batch().length) && !busy()) {
+    <!-- Compartir la propia web (no el collage) -->
+    <div class="spread">
+      <span>¿Te gusta tesela? Compártela</span>
+      <button class="spread-btn" (click)="shareApp()">
+        <i [class]="appCopied() ? 'bi bi-check2' : shareIcon"></i>
+        {{ appCopied() ? 'Enlace copiado' : 'Compartir tesela' }}
+      </button>
+    </div>
+  }
+
   <app-offer-dialog [(visible)]="offerOpen" [files]="offerFiles()" />
 
   <ng-template #footer>
