@@ -1,4 +1,5 @@
-import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
+import { ApplicationConfig, isDevMode, provideBrowserGlobalErrorListeners } from '@angular/core';
+import { provideServiceWorker } from '@angular/service-worker';
 import { definePreset } from '@primeuix/themes';
 import Aura from '@primeuix/themes/aura';
 import { providePrimeNG } from 'primeng/config';
@@ -60,6 +61,11 @@ const Noir = definePreset(Aura, {
 export const appConfig = (runtimeLicense = ''): ApplicationConfig => ({
   providers: [
     provideBrowserGlobalErrorListeners(),
+    // Instalable como app y funciona sin conexión.
+    provideServiceWorker('ngsw-worker.js', {
+      enabled: !isDevMode(),
+      registrationStrategy: 'registerWhenStable:20000',
+    }),
     providePrimeNG({
       ripple: false,
       // Primero env.json (editable sin recompilar), luego .env (compilado).

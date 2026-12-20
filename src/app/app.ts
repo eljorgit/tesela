@@ -1,4 +1,5 @@
 import { Component, inject } from '@angular/core';
+import { SwUpdate } from '@angular/service-worker';
 import { EditorStore } from './core/editor-store';
 import { Editor } from './features/editor/editor';
 import { Home } from './features/home/home';
@@ -28,5 +29,12 @@ export class App {
 
   constructor() {
     if (!this.sending) this.store.restoreSession();
+    // Aviso cuando se ha descargado una versión nueva de la web.
+    const sw = inject(SwUpdate);
+    if (sw.isEnabled) {
+      sw.versionUpdates.subscribe((e) => {
+        if (e.type === 'VERSION_READY') this.store.notify('Hay una versión nueva de tesela: recarga la página para usarla.');
+      });
+    }
   }
 }

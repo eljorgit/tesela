@@ -47,3 +47,4 @@ Thumbs.db
 .env
 src/app/license.generated.ts
 public/env.json
+public/icons/
