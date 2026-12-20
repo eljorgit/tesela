@@ -377,3 +377,73 @@ canvas {
   background-image: linear-gradient(90deg, #ff3fa4 60%, transparent 60%);
   background-size: 8px 1px;
 }
+
+.rot {
+  position: absolute;
+  right: -14px;
+  top: -14px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #fafafa;
+  color: #09090b;
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  cursor: grab;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+  touch-action: none;
+  z-index: 2;
+}
+.rot:active {
+  cursor: grabbing;
+}
+
+/* Menú contextual (clic derecho) */
+.ctx-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+}
+.ctx-menu {
+  position: fixed;
+  z-index: 1001;
+  min-width: 210px;
+  padding: 6px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface, #18181b);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+  display: flex;
+  flex-direction: column;
+  button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 10px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    font-size: 13px;
+    text-align: left;
+    cursor: pointer;
+    i {
+      width: 16px;
+      color: var(--muted);
+    }
+    &:hover {
+      background: #27272a;
+    }
+    &.danger,
+    &.danger i {
+      color: #f87171;
+    }
+  }
+  hr {
+    border: 0;
+    border-top: 1px solid var(--line);
+    margin: 4px 2px;
+  }
+}

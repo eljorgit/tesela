@@ -1,4 +1,5 @@
-import { Component, computed, inject, input, model, output, signal } from '@angular/core';
+import { Component, ElementRef, computed, inject, input, model, output, signal, viewChild } from '@angular/core';
+import { ChipSelect } from '../../../shared/chip-select';
 import { Button } from 'primeng/button';
 import { Dialog } from 'primeng/dialog';
 import { EditorStore } from '../../../core/editor-store';
@@ -9,7 +10,7 @@ import { EditorStore } from '../../../core/editor-store';
  */
 @Component({
   selector: 'app-cutout-picker',
-  imports: [Button, Dialog],
+  imports: [Button, Dialog, ChipSelect],
   template: `
     <p-dialog
       header="Quitar el fondo"
@@ -23,7 +24,16 @@ import { EditorStore } from '../../../core/editor-store';
       [style]="{ width: 'min(520px, 94vw)' }"
     >
       @if (media(); as m) {
-        <p class="muted">Rodea con el dedo lo que quieras conservar, o tócalo: una persona, un coche, una taza… Todo lo demás desaparece.</p>
+        @if (canRefine()) {
+          <app-chips [options]="modes" [value]="mode()" (valueChange)="setMode($event)" />
+        }
+        <p class="muted">
+          @switch (mode()) {
+            @case ('erase') { Pasa el dedo por lo que sobra (por ejemplo, algo que llevas en la mano) para borrarlo. }
+            @case ('restore') { Pasa el dedo por lo que se ha borrado de más para recuperarlo. }
+            @default { Rodea con el dedo lo que quieras conservar, o tócalo: una persona, un coche, una taza… Todo lo demás desaparece. }
+          }
+        </p>
         <div
           class="frame"
           [class.busy]="busy()"
@@ -33,7 +43,11 @@ import { EditorStore } from '../../../core/editor-store';
           (pointerup)="up($event)"
           (pointercancel)="stroke.set([])"
         >
-          <img [src]="showCut() && m.cutoutEl ? m.cutoutEl.src : $any(m.el).src" alt="" [class.cut]="showCut()" />
+          <img [src]="trial()?.img?.src ?? $any(m.el).src" alt="" [class.cut]="!!trial()" [style.visibility]="mode() === 'cut' ? 'visible' : 'hidden'" />
+          <canvas #editCv class="edit" [style.display]="mode() === 'cut' ? 'none' : 'block'"></canvas>
+          @if (cursor(); as c) {
+            <span class="brush" [style.left.%]="c.x * 100" [style.top.%]="c.y * 100" [style.width.%]="brush() * 200" [style.aspect-ratio]="1"></span>
+          }
           @if (stroke().length > 1) {
             <svg class="lasso" viewBox="0 0 1 1" preserveAspectRatio="none">
               <polygon [attr.points]="strokePoints()" vector-effect="non-scaling-stroke" />
@@ -46,10 +60,19 @@ import { EditorStore } from '../../../core/editor-store';
             <span class="wait"><i class="bi bi-arrow-repeat spin"></i> Recortando…</span>
           }
         </div>
+        @if (mode() !== 'cut') {
+          <div class="brush-row">
+            <span>Pincel</span>
+            <input type="range" min="0.01" max="0.12" step="0.005" [value]="brush()" (input)="brush.set(+$any($event.target).value)" />
+          </div>
+        }
         <div class="actions">
+          @if (mode() === 'cut') {
           <p-button label="Solo personas (automático)" icon="bi bi-person" severity="secondary" [outlined]="true" size="small" [disabled]="busy()" (onClick)="run(null)" />
-          @if (showCut()) {
-            <p-button label="Listo" icon="bi bi-check-lg" size="small" (onClick)="visible.set(false)" />
+          }
+          @if (trial() || edited()) {
+            <p-button label="Otra vez" icon="bi bi-arrow-counterclockwise" severity="secondary" [text]="true" size="small" (onClick)="reset()" />
+            <p-button label="Listo" icon="bi bi-check-lg" size="small" (onClick)="confirm()" />
           }
         </div>
         <p class="muted small">Se hace en tu dispositivo: la foto no se sube a ningún sitio. La primera vez descarga el modelo.</p>
@@ -103,6 +126,32 @@ import { EditorStore } from '../../../core/editor-store';
       stroke: #fff;
       stroke-width: 2.5;
       stroke-dasharray: 6 5;
+    }
+    .edit {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+    .brush {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      border: 2px solid #fff;
+      border-radius: 50%;
+      box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5);
+      pointer-events: none;
+    }
+    .brush-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 10px;
+      font-size: 13px;
+      color: var(--muted);
+      input {
+        flex: 1;
+        accent-color: #fafafa;
+      }
     }
     .dot {
       position: absolute;
@@ -182,13 +231,31 @@ export class CutoutPicker {
     const el = e.currentTarget as HTMLElement;
     el.setPointerCapture(e.pointerId);
     this.rect = el.getBoundingClientRect();
+    if (this.mode() !== 'cut') {
+      this.painting = true;
+      this.lastPaint = this.norm(e);
+      this.paint(this.lastPaint, this.lastPaint);
+      return;
+    }
     this.startPx = { x: e.clientX, y: e.clientY };
     this.moved = 0;
     this.dot.set(null);
+    this.trial.set(null);
+    this.edited.set(false);
     this.stroke.set([this.norm(e)]);
   }
 
   moveP(e: PointerEvent) {
+    if (this.mode() !== 'cut') {
+      const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+      const p = { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height };
+      this.cursor.set(p);
+      if (this.painting && this.lastPaint) {
+        this.paint(this.lastPaint, p);
+        this.lastPaint = p;
+      }
+      return;
+    }
     if (!this.rect || !this.stroke().length) return;
     this.moved = Math.max(this.moved, Math.hypot(e.clientX - this.startPx.x, e.clientY - this.startPx.y));
     const p = this.norm(e);
@@ -197,6 +264,12 @@ export class CutoutPicker {
   }
 
   up(e: PointerEvent) {
+    if (this.mode() !== 'cut') {
+      this.painting = false;
+      this.lastPaint = null;
+      this.rect = null;
+      return;
+    }
     if (!this.rect || !this.stroke().length) return;
     const pts = this.stroke();
     if (this.moved < 12 || pts.length < 4) {
@@ -208,22 +281,118 @@ export class CutoutPicker {
     this.rect = null;
   }
 
+  // ---- Retocar el recorte: borrar lo que sobra o recuperar lo borrado de más ----
+  readonly modes = [
+    { label: 'Recortar', value: 'cut', icon: 'bi-scissors' },
+    { label: 'Borrar', value: 'erase', icon: 'bi-eraser' },
+    { label: 'Recuperar', value: 'restore', icon: 'bi-brush' },
+  ];
+  readonly mode = signal<'cut' | 'erase' | 'restore'>('cut');
+  readonly brush = signal(0.035);
+  readonly cursor = signal<{ x: number; y: number } | null>(null);
+  readonly edited = signal(false);
+  readonly editCv = viewChild<ElementRef<HTMLCanvasElement>>('editCv');
+  private painting = false;
+  private lastPaint: { x: number; y: number } | null = null;
+  private original: HTMLCanvasElement | null = null;
+
+  /** Hay un recorte (probado o ya hecho) que se puede retocar. */
+  readonly canRefine = computed(() => {
+    this.version();
+    return !!(this.trial() || this.media()?.cutoutEl);
+  });
+
+  setMode(m: 'cut' | 'erase' | 'restore') {
+    if (m !== 'cut' && this.mode() === 'cut' && !this.edited()) this.startEdit();
+    this.mode.set(m);
+  }
+
+  /** Lienzo de trabajo con el recorte actual a tamaño real, y la foto original para recuperar. */
+  private startEdit() {
+    const m = this.media();
+    const cv = this.editCv()?.nativeElement;
+    const src = (this.trial()?.img ?? m?.cutoutEl) as HTMLImageElement | undefined;
+    if (!m || !cv || !src) return;
+    cv.width = src.naturalWidth;
+    cv.height = src.naturalHeight;
+    const ctx = cv.getContext('2d')!;
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    ctx.drawImage(src, 0, 0);
+    this.original = document.createElement('canvas');
+    this.original.width = cv.width;
+    this.original.height = cv.height;
+    this.original.getContext('2d')!.drawImage(m.el as HTMLImageElement, 0, 0, cv.width, cv.height);
+  }
+
+  private paint(a: { x: number; y: number }, b: { x: number; y: number }) {
+    const cv = this.editCv()?.nativeElement;
+    if (!cv || !cv.width) return;
+    const ctx = cv.getContext('2d')!;
+    const r = this.brush() * cv.width;
+    const line = (c: CanvasRenderingContext2D) => {
+      c.lineCap = 'round';
+      c.lineJoin = 'round';
+      c.lineWidth = r * 2;
+      c.beginPath();
+      c.moveTo(a.x * cv.width, a.y * cv.height);
+      c.lineTo(b.x * cv.width, b.y * cv.height + 0.01);
+      c.stroke();
+    };
+    if (this.mode() === 'erase') {
+      ctx.save();
+      ctx.globalCompositeOperation = 'destination-out';
+      line(ctx);
+      ctx.restore();
+    } else if (this.original) {
+      // Recuperar: se pinta la foto original solo por donde pasa el pincel.
+      const tmp = document.createElement('canvas');
+      tmp.width = cv.width;
+      tmp.height = cv.height;
+      const t = tmp.getContext('2d')!;
+      line(t);
+      t.globalCompositeOperation = 'source-in';
+      t.drawImage(this.original, 0, 0);
+      ctx.drawImage(tmp, 0, 0);
+    }
+    this.edited.set(true);
+  }
+
+  /** Lo retocado pasa a ser el recorte de prueba (y «Listo» lo guarda). */
+  private async bakeEdit() {
+    const cv = this.editCv()?.nativeElement;
+    if (!cv) return;
+    const blob: Blob = await new Promise((res, rej) => cv.toBlob((b) => (b ? res(b) : rej(new Error('PNG'))), 'image/png'));
+    const m = this.media()!;
+    const file = new File([blob], (m.file.name || 'foto').replace(/\.[^.]+$/, '') + '-recorte.png', { type: 'image/png' });
+    const img = new Image();
+    img.src = URL.createObjectURL(file);
+    await img.decode();
+    this.trial.set({ file, img, point: m.cutPoint ?? null });
+  }
+
+  /** Resultado de prueba: no se aplica hasta pulsar «Listo». */
+  readonly trial = signal<{ file: File; img: HTMLImageElement; point: { x: number; y: number } | null } | null>(null);
+
   async run(point: { x: number; y: number } | null, lasso: { x: number; y: number }[] | null = null) {
     const id = this.mediaId();
     if (!id) return;
     this.dot.set(point);
     if (!lasso) this.stroke.set([]);
     this.busy.set(true);
-    const ok =
-      this.target() === 'cell'
-        ? await this.store.setBgRemoved(id, true, point, lasso).then(() => !!this.media()?.bgRemoved)
-        : await this.store.cutAt(id, point, lasso);
+    const r = await this.store.previewCutout(id, point, lasso);
     this.busy.set(false);
-    if (ok) {
-      this.done_.set(true);
-      this.version.update((v) => v + 1);
-      this.done.emit();
-    }
+    if (r) this.trial.set(r);
+  }
+
+  async confirm() {
+    const id = this.mediaId();
+    if (this.edited()) await this.bakeEdit();
+    const t = this.trial();
+    if (!id || !t) return;
+    await this.store.applyCutout(id, t, this.target());
+    this.done.emit();
+    this.visible.set(false);
+    this.reset();
   }
 
   /** Al abrir de nuevo, se empieza mostrando la foto original. */
@@ -231,5 +400,8 @@ export class CutoutPicker {
     this.done_.set(false);
     this.dot.set(null);
     this.stroke.set([]);
+    this.trial.set(null);
+    this.mode.set('cut');
+    this.edited.set(false);
   }
 }

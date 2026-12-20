@@ -308,6 +308,8 @@ export class Stage implements AfterViewInit, OnDestroy {
   readonly layerActive = computed(() => !!this.store.selectedTextId() || !!this.store.selectedStickerId());
 
   onPointerDown(e: PointerEvent) {
+    // El botón derecho es para el menú contextual, no para mover.
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
     const layer = this.gesture ? null : this.activeLayer();
     if (layer) {
       // Con un texto o una foto elegida, cualquier dedo en el lienzo la mueve, la amplía o la gira.
@@ -510,6 +512,7 @@ export class Stage implements AfterViewInit, OnDestroy {
   }
 
   onTextDown(e: PointerEvent, id: string, kind: 'text' | 'sticker' = 'text', outside = false) {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
     // Si se está moviendo una foto de una celda, este dedo es para esa foto.
     if (this.gesture) return;
     // Si ya hay dedos sobre otra capa, este dedo se suma a esa.
@@ -628,6 +631,121 @@ export class Stage implements AfterViewInit, OnDestroy {
     }
   }
 
+  // -------------------------------------------------------------------------
+  // Menú contextual (clic derecho): acciones rápidas sobre lo que hay debajo del ratón
+  // -------------------------------------------------------------------------
+
+  readonly menu = signal<{ x: number; y: number; items: MenuItem[] } | null>(null);
+
+  onContext(e: MouseEvent) {
+    e.preventDefault();
+    // Lo que hay debajo del ratón (aunque otro elemento tenga capturado el puntero).
+    const under = document.elementsFromPoint(e.clientX, e.clientY) as HTMLElement[];
+    const t = under.find((el) => el.closest('.txt') || el.closest('.cell')) ?? (e.target as HTMLElement);
+    const items: MenuItem[] = [];
+    const st = this.store;
+    const layerEl = t.closest<HTMLElement>('.txt');
+    if (layerEl) {
+      const isStk = layerEl.classList.contains('stk');
+      const boxes = isStk ? this.stickerBoxes() : this.textBoxes();
+      const idx = [...(layerEl.parentElement?.querySelectorAll(isStk ? '.txt.stk' : '.txt:not(.stk)') ?? [])].indexOf(layerEl);
+      const b = boxes[idx] as { s?: { id: string; kind?: string }; t?: { id: string } } | undefined;
+      if (isStk && b?.s) {
+        const id = b.s.id;
+        const s = st.stickers().find((x) => x.id === id);
+        st.selectSticker(id);
+        items.push(
+          { label: 'Traer al frente', icon: 'bi-front', run: () => st.stickerToEdge(id, true) },
+          { label: 'Delante', icon: 'bi-chevron-up', run: () => st.reorderSticker(id, 1) },
+          { label: 'Detrás', icon: 'bi-chevron-down', run: () => st.reorderSticker(id, -1) },
+          { label: 'Enviar al fondo', icon: 'bi-back', run: () => st.stickerToEdge(id, false) },
+          { sep: true },
+          { label: 'Duplicar', icon: 'bi-copy', run: () => st.duplicateSticker(id) },
+        );
+        if (!s?.kind || s.kind === 'photo') {
+          items.push(
+            { label: 'Recortar…', icon: 'bi-crop', run: () => st.request('crop', id) },
+            { label: 'Quitar el fondo…', icon: 'bi-scissors', run: () => st.request('cut', id) },
+          );
+        }
+        items.push({ label: 'Girar a 0°', icon: 'bi-arrow-counterclockwise', run: () => st.updateSticker(id, { rotation: 0 }) });
+        items.push({ sep: true }, { label: 'Quitar', icon: 'bi-trash3', danger: true, run: () => st.removeSticker(id) });
+      } else if (b?.t) {
+        const id = b.t.id;
+        st.selectText(id);
+        items.push(
+          { label: 'Traer al frente', icon: 'bi-front', run: () => st.textToEdge(id, true) },
+          { label: 'Delante', icon: 'bi-chevron-up', run: () => st.reorderText(id, 1) },
+          { label: 'Detrás', icon: 'bi-chevron-down', run: () => st.reorderText(id, -1) },
+          { label: 'Enviar al fondo', icon: 'bi-back', run: () => st.textToEdge(id, false) },
+          { sep: true },
+          { label: 'Duplicar', icon: 'bi-copy', run: () => st.duplicateText(id) },
+          { label: 'Girar a 0°', icon: 'bi-arrow-counterclockwise', run: () => st.updateText(id, { rotation: 0 }) },
+          { sep: true },
+          { label: 'Quitar', icon: 'bi-trash3', danger: true, run: () => st.removeText(id) },
+        );
+      }
+    } else {
+      const cellEl = t.closest<HTMLElement>('.cell');
+      const id = cellEl?.dataset['id'];
+      const m = id ? st.media().find((x) => x.id === id) : undefined;
+      if (m) {
+        st.select(m.id);
+        if (m.kind === 'image') {
+          items.push(
+            { label: 'Quitar el fondo…', icon: 'bi-scissors', run: () => st.request('cut', m.id) },
+            { label: 'Poner encima, sin fondo', icon: 'bi-layers', run: () => st.request('cut', 'top:' + m.id) },
+          );
+        }
+        items.push(
+          { label: m.smart === true ? 'Quitar el encuadre automático' : 'Encuadrar esta', icon: 'bi-magic', run: () => st.setSmart(m.id, m.smart !== true) },
+          { label: 'Ajustar / Rellenar', icon: 'bi-arrows-angle-expand', run: () => st.toggleFill(m.id) },
+          { label: 'Girar 90°', icon: 'bi-arrow-clockwise', run: () => st.rotate90(m.id) },
+          { sep: true },
+          { label: 'Quitar del collage', icon: 'bi-trash3', danger: true, run: () => st.removeMedia(m.id) },
+        );
+      }
+    }
+    if (!items.length) return this.menu.set(null);
+    // Que no se salga de la pantalla.
+    const w = 230;
+    const h = items.length * 34;
+    this.menu.set({ x: Math.min(e.clientX, innerWidth - w - 8), y: Math.min(e.clientY, innerHeight - h - 8), items });
+  }
+
+  /** Asa de girar (en la esquina de lo elegido): arrastrarla gira alrededor del centro. */
+  onRotDown(e: PointerEvent, id: string, kind: 'text' | 'sticker') {
+    e.stopPropagation();
+    e.preventDefault();
+    const handle = e.currentTarget as HTMLElement;
+    const box = handle.parentElement!.getBoundingClientRect();
+    const cx = box.left + box.width / 2;
+    const cy = box.top + box.height / 2;
+    const t = this.layerOf(kind, id);
+    if (!t) return;
+    const a0 = Math.atan2(e.clientY - cy, e.clientX - cx);
+    const r0 = t.rotation;
+    handle.setPointerCapture(e.pointerId);
+    const move = (ev: PointerEvent) => {
+      const a = Math.atan2(ev.clientY - cy, ev.clientX - cx);
+      let r = r0 + (a - a0);
+      // Con Mayús, de 15 en 15 grados.
+      if (ev.shiftKey) r = Math.round(r / (Math.PI / 12)) * (Math.PI / 12);
+      else r = snapAngle(r);
+      this.setLayer(kind, id, { rotation: r });
+      this.dragLabel.set({ text: `${Math.round(((((r * 180) / Math.PI) % 360) + 540) % 360 - 180)}°`, x: ev.clientX, y: ev.clientY });
+    };
+    const up = () => {
+      handle.removeEventListener('pointermove', move);
+      handle.removeEventListener('pointerup', up);
+      handle.removeEventListener('pointercancel', up);
+      this.dragLabel.set(null);
+    };
+    handle.addEventListener('pointermove', move);
+    handle.addEventListener('pointerup', up);
+    handle.addEventListener('pointercancel', up);
+  }
+
   onTextWheel(e: WheelEvent, id: string, kind: 'text' | 'sticker' = 'text') {
     e.preventDefault();
     e.stopPropagation();
@@ -728,4 +846,12 @@ function snapAngle(r: number) {
   const q = Math.PI / 2;
   const n = Math.round(r / q);
   return Math.abs(r - n * q) < (4 * Math.PI) / 180 ? n * q : r;
+}
+
+interface MenuItem {
+  label?: string;
+  icon?: string;
+  danger?: boolean;
+  sep?: boolean;
+  run?: () => void;
 }

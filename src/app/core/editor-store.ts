@@ -189,7 +189,7 @@ export class EditorStore {
   readonly holderMedia = computed(() => {
     this.version();
     const inCells = new Set(this.media().map((m) => m.id));
-    const ids = [...new Set(this.stickers().filter((s) => s.kind === 'holder' && s.mediaId).map((s) => s.mediaId))];
+    const ids = [...new Set(this.stickers().filter((s) => s.kind === 'holder').flatMap((s) => [s.mediaId, ...(s.extra ?? []).map((e) => e.mediaId)]).filter(Boolean))];
     return ids.filter((id) => !inCells.has(id)).map((id) => this.registry.get(id)).filter((m): m is MediaItem => !!m);
   });
   /** Todo lo que se pinta: las celdas y lo de dentro de los marcos. */
@@ -414,8 +414,9 @@ export class EditorStore {
           if (!art || art.key !== this.artKey(s)) this.buildArt(s);
           if (!art) return [];
           const hd = s.kind === 'holder' ? holderDef(s.decoId!) : undefined;
-          const holder = hd && s.mediaId ? { path: holePath(hd.hole), vw: hd.w, vh: hd.h, ...hd.hole } : undefined;
-          return [{ ...s, el: art.canvas as unknown as HTMLImageElement, file: undefined as File | undefined, holder }];
+          const holder = hd ? { path: holePath(hd.hole), vw: hd.w, vh: hd.h, ...hd.hole } : undefined;
+          const more = (hd?.holes ?? []).map((h, i) => ({ path: holePath(h), x: h.x, y: h.y, w: h.w, h: h.h, mediaId: s.extra?.[i]?.mediaId, inner: s.extra?.[i]?.inner }));
+          return [{ ...s, el: art.canvas as unknown as HTMLImageElement, file: undefined as File | undefined, holder, more, empty: !s.clear }];
         }
         const m = this.registry.get(s.mediaId);
         if (!m) return [];
@@ -457,7 +458,7 @@ export class EditorStore {
   private building = new Set<string>();
 
   private artKey(s: Sticker) {
-    return JSON.stringify([s.kind, s.decoId, s.color ?? null, s.color2 ?? null, s.texts ?? null, s.kind === 'holder' && !!s.mediaId]);
+    return JSON.stringify([s.kind, s.decoId, s.color ?? null, s.color2 ?? null, s.texts ?? null, !!s.plain]);
   }
 
   /** Prepara el dibujo de una pegatina o un marco (en segundo plano) y repinta al acabar. */
@@ -466,8 +467,8 @@ export class EditorStore {
     const tag = s.id + key;
     if (this.building.has(tag)) return;
     this.building.add(tag);
-    const o = { color: s.color, color2: s.color2, texts: s.texts };
-    const p = s.kind === 'deco' ? stickerCanvas(s.decoId!, o) : holderCanvas(s.decoId!, o, !s.mediaId);
+    const o = { color: s.color, color2: s.color2, texts: s.texts, plain: s.plain };
+    const p = s.kind === 'deco' ? stickerCanvas(s.decoId!, o) : holderCanvas(s.decoId!, o, false);
     p.then((canvas) => {
       this.layerArt.set(s.id, { key, canvas });
       this.version.update((v) => v + 1);
@@ -514,10 +515,26 @@ export class EditorStore {
   }
 
   /** Foto dentro de un marco: una del proyecto o una nueva. */
-  setHolderMedia(id: string, mediaId: string) {
+  setHolderMedia(id: string, mediaId: string, slot = 0) {
     const m = this.registry.get(mediaId);
     if (m) this.soundOnIfAlone(m);
-    this.updateSticker(id, { mediaId });
+    if (slot > 0) return this.setSlot(id, slot, { mediaId, inner: null });
+    this.updateSticker(id, { mediaId, clear: false, inner: null });
+  }
+
+  /** Foto y encuadre de un hueco que no es el primero. */
+  setSlot(id: string, slot: number, p: { mediaId?: string; inner?: { x: number; y: number; z: number } | null }) {
+    const s = this.stickers().find((x) => x.id === id);
+    if (!s) return;
+    const extra = [...(s.extra ?? [])];
+    while (extra.length < slot) extra.push({ mediaId: '' });
+    extra[slot - 1] = { ...extra[slot - 1], ...p } as { mediaId: string };
+    this.updateSticker(id, { extra, clear: false });
+  }
+
+  /** Marco sin foto, con el hueco transparente (se ve lo de debajo). */
+  setHolderClear(id: string) {
+    this.updateSticker(id, { mediaId: '', clear: true, extra: [] });
   }
 
   /** Un vídeo con sonido que entra en un marco suena, salvo que ya suene otro. */
@@ -527,13 +544,14 @@ export class EditorStore {
     m.audioRanges = [[0, MAX_STORY_SECONDS]];
   }
 
-  async setHolderFile(id: string, file: File) {
+  async setHolderFile(id: string, file: File, slot = 0) {
     try {
       const m = await loadMedia(file);
       this.registry.set(m.id, m);
       this.persistFile(m);
       this.soundOnIfAlone(m);
-      this.updateSticker(id, { mediaId: m.id });
+      if (slot > 0) this.setSlot(id, slot, { mediaId: m.id, inner: null });
+      else this.updateSticker(id, { mediaId: m.id, clear: false, inner: null });
     } catch (e) {
       this.notify((e as Error).message);
     }
@@ -562,6 +580,41 @@ export class EditorStore {
     } finally {
       this.cutting.set(null);
     }
+  }
+
+  /** Prueba de recorte (no se aplica): para verlo antes de pulsar «Listo». */
+  async previewCutout(mediaId: string, point: { x: number; y: number } | null, lasso?: { x: number; y: number }[] | null) {
+    const m = this.registry.get(mediaId);
+    if (!m || m.kind !== 'image') return null;
+    this.cutting.set(m.id);
+    try {
+      const file = await removeBackground(m.file, point, m.el as HTMLImageElement, lasso ?? null);
+      const img = new Image();
+      img.src = URL.createObjectURL(file);
+      await img.decode();
+      return { file, img, point };
+    } catch (e) {
+      this.notify(e instanceof NoPersonError ? tr('No se ha encontrado ninguna persona en esta foto.') : (e as Error).message);
+      return null;
+    } finally {
+      this.cutting.set(null);
+    }
+  }
+
+  /** «Listo»: se queda el recorte probado y se usa donde toque. */
+  async applyCutout(mediaId: string, cut: { file: File; img: HTMLImageElement; point: { x: number; y: number } | null }, target: 'cell' | 'sticker' | 'top') {
+    const m = this.registry.get(mediaId);
+    if (!m) return;
+    m.cutout = cut.file;
+    m.cutoutEl = cut.img;
+    m.cutPoint = cut.point;
+    putFile(m.id + '.cut', cut.file).catch(() => this.warnSave());
+    if (target === 'cell') m.bgRemoved = true;
+    else if (target === 'sticker') {
+      const sel = this.selectedStickerId();
+      if (sel) this.updateSticker(sel, { cut: true });
+    } else await this.stickerFromCell(mediaId);
+    this.touch();
   }
 
   /** Quitar o devolver el fondo a la foto de una celda. */
@@ -855,6 +908,38 @@ export class EditorStore {
     this.touch();
   }
 
+  /** Del todo delante (last) o del todo detrás (first). */
+  textToEdge(id: string, front: boolean) {
+    const l = this.texts().filter((t) => t.id !== id);
+    const t = this.texts().find((x) => x.id === id);
+    if (!t) return;
+    this.texts.set(front ? [...l, t] : [t, ...l]);
+    this.touch();
+  }
+
+  stickerToEdge(id: string, front: boolean) {
+    const l = this.stickers().filter((s) => s.id !== id);
+    const s = this.stickers().find((x) => x.id === id);
+    if (!s) return;
+    this.stickers.set(front ? [...l, s] : [s, ...l]);
+    this.touch();
+  }
+
+  duplicateSticker(id: string) {
+    const src = this.stickers().find((s) => s.id === id);
+    if (!src) return;
+    const s = { ...src, id: `s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, x: src.x + 0.03, y: src.y + 0.03 };
+    this.stickers.update((l) => [...l, s]);
+    this.selectSticker(s.id);
+    this.touch();
+  }
+
+  /** Peticiones del menú contextual para abrir ventanas de los paneles (recortar, quitar fondo). */
+  readonly openRequest = signal<{ what: 'crop' | 'cut'; id: string; n: number } | null>(null);
+  request(what: 'crop' | 'cut', id: string) {
+    this.openRequest.set({ what, id, n: Date.now() });
+  }
+
   /** Carga las fuentes que usan los textos (el lienzo no las pide solo) y repinta. */
   async ensureFonts() {
     if (typeof document === 'undefined' || !document.fonts) return;
@@ -1011,11 +1096,11 @@ export class EditorStore {
 
   /** Fotos de las capas de todas las historias. */
   private allStickerMediaIds(): string[] {
-    const out = new Set(this.stickers().map((s) => s.mediaId).filter(Boolean));
+    const out = new Set(this.stickers().flatMap((s) => [s.mediaId, ...(s.extra ?? []).map((e) => e.mediaId)]).filter(Boolean));
     this.stories().forEach((js, i) => {
       if (i === this.current()) return;
       try {
-        for (const s of (JSON.parse(js).stickers ?? []) as Sticker[]) if (s.mediaId) out.add(s.mediaId);
+        for (const s of (JSON.parse(js).stickers ?? []) as Sticker[]) for (const id of [s.mediaId, ...(s.extra ?? []).map((e) => e.mediaId)]) if (id) out.add(id);
       } catch {
         /* nada */
       }

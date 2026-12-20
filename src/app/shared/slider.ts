@@ -1,4 +1,4 @@
-import { Component, ElementRef, computed, forwardRef, inject, input, signal } from '@angular/core';
+import { Component, ElementRef, afterNextRender, computed, forwardRef, inject, input, signal } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
 /**
@@ -99,6 +99,39 @@ export class AppSlider implements ControlValueAccessor {
   readonly values = signal<number[]>([0]);
   readonly disabled = signal(false);
   readonly active = signal(-1);
+
+  constructor() {
+    // Estilo Photoshop: con el ratón, arrastrar la etiqueta de al lado (p. ej. «Tamaño») cambia el valor.
+    afterNextRender(() => this.attachScrub());
+  }
+
+  private attachScrub() {
+    if (this.range()) return;
+    const label = (this.host.nativeElement as HTMLElement).previousElementSibling as HTMLElement | null;
+    if (!label || label.tagName !== 'SPAN') return;
+    label.style.cursor = 'ew-resize';
+    label.style.userSelect = 'none';
+    label.title = label.title || '↔';
+    label.addEventListener('pointerdown', (e: PointerEvent) => {
+      if (e.pointerType === 'touch' || this.disabled()) return;
+      e.preventDefault();
+      label.setPointerCapture(e.pointerId);
+      const x0 = e.clientX;
+      const v0 = this.values()[0];
+      // 250 px de arrastre recorren todo el rango (con Mayús, más fino).
+      const span = this.max() - this.min();
+      const move = (ev: PointerEvent) => this.emit(0, v0 + ((ev.clientX - x0) / (ev.shiftKey ? 1000 : 250)) * span);
+      const up = () => {
+        label.removeEventListener('pointermove', move);
+        label.removeEventListener('pointerup', up);
+        label.removeEventListener('pointercancel', up);
+        this.onTouched();
+      };
+      label.addEventListener('pointermove', move);
+      label.addEventListener('pointerup', up);
+      label.addEventListener('pointercancel', up);
+    });
+  }
 
   private onChange: (v: number | number[]) => void = () => {};
   private onTouched: () => void = () => {};

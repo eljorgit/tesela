@@ -14,6 +14,8 @@ let deferred: InstallPromptEvent | null = null;
 /** Hay instalación nativa disponible (botón «Instalar»). */
 export const canPrompt = signal(false);
 export const installed = signal(isStandalone());
+/** Ventana con los pasos para iPhone/iPad (la abre el aviso o el botón de la barra). */
+export const iosHelpOpen = signal(false);
 
 export function isStandalone(): boolean {
   if (typeof window === 'undefined') return false;

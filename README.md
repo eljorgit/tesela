@@ -157,6 +157,8 @@ scripts/
 
 Las fotos de los ejemplos son del [WordPress Photo Directory](https://wordpress.org/photos/), con licencia CC0. Se descargan al compilar (`scripts/examples.mjs`).
 
+Los marcos realistas de `public/frames/` (cámaras, fotomatón, ventanilla, álbum y tele) son imágenes generadas con Gemini para tesela, sin marcas, y recortadas para dejar el hueco de la foto.
+
 ---
 
 Hecha por Jorge · [MalvioApps](https://malvioapps.com) · [Privacidad y condiciones](https://tesela.malvioapps.com/privacidad/)

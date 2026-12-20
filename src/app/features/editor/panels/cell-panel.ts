@@ -1,5 +1,5 @@
 import { ChipSelect } from '../../../shared/chip-select';
-import { Component, computed, inject, signal, viewChild } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { CutoutPicker } from './cutout-picker';
 import { TextPanel } from './text-panel';
 import { FormsModule } from '@angular/forms';
@@ -277,6 +277,19 @@ export class CellPanel {
   readonly cutPicker = viewChild<CutoutPicker>('cutPicker');
 
   readonly cutTarget = signal<'cell' | 'top'>('cell');
+  private readonly onRequest = effect(() => {
+    const r = this.store.openRequest();
+    if (!r || r.what !== 'cut') return;
+    const top = r.id.startsWith('top:');
+    const id = top ? r.id.slice(4) : r.id;
+    const m = untracked(() => this.store.selected());
+    if (!m || m.id !== id) return;
+    untracked(() => {
+      this.store.openRequest.set(null);
+      if (top) this.cutToTop(id);
+      else this.openCut(id);
+    });
+  });
 
   openCut(_id: string, target: 'cell' | 'top' = 'cell') {
     this.cutTarget.set(target);
@@ -285,10 +298,9 @@ export class CellPanel {
   }
 
   /** Recorte hecho desde «Poner encima»: se crea la capa y se cierra. */
-  onCutDone(id: string) {
-    if (this.cutTarget() !== 'top') return;
+  onCutDone(_id: string) {
+    // El recorte ya se ha aplicado (y, desde «Poner encima», ya está la capa creada).
     this.cutOpen.set(false);
-    this.store.stickerFromCell(id);
   }
 
   setCut(id: string, on: boolean) {
