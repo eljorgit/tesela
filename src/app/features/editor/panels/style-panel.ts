@@ -1,7 +1,7 @@
 import { Component, computed, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { SelectButton } from 'primeng/selectbutton';
-import { Slider } from 'primeng/slider';
+import { AppSlider } from '../../../shared/slider';
 import { EditorStore } from '../../../core/editor-store';
 import { BackgroundMode, FRAMES, Gradient } from '../../../core/models';
 import { ColorField } from '../../../shared/color-field';
@@ -10,7 +10,7 @@ const DEFAULT_GRADIENT: Gradient = { from: '#ff4d6d', to: '#4361ee', angle: 180 
 
 @Component({
   selector: 'app-style-panel',
-  imports: [FormsModule, SelectButton, Slider, ColorField],
+  imports: [FormsModule, SelectButton, AppSlider, ColorField],
   template: `
     <div class="label">Fondo</div>
     <p-selectbutton
@@ -54,7 +54,7 @@ const DEFAULT_GRADIENT: Gradient = { from: '#ff4d6d', to: '#4361ee', angle: 180 
       </div>
       <div class="slider-row">
         <span>Ángulo</span>
-        <p-slider [min]="0" [max]="360" [ngModel]="grad().angle" (ngModelChange)="patchGrad({ angle: $event })" />
+        <app-slider [min]="0" [max]="360" [ngModel]="grad().angle" (ngModelChange)="patchGrad({ angle: $event })" />
         <b>{{ grad().angle }}°</b>
         <button class="reset" [disabled]="grad().angle === 180" (click)="patchGrad({ angle: 180 })" aria-label="Restablecer">
           <i class="bi bi-arrow-counterclockwise"></i>
@@ -101,7 +101,7 @@ const DEFAULT_GRADIENT: Gradient = { from: '#ff4d6d', to: '#4361ee', angle: 180 
     </div>
     <div class="slider-row">
       <span>Grosor</span>
-      <p-slider [min]="0" [max]="80" [ngModel]="store.style().gap" (ngModelChange)="store.setStyle({ gap: $event })" />
+      <app-slider [min]="0" [max]="80" [ngModel]="store.style().gap" (ngModelChange)="store.setStyle({ gap: $event })" />
       <b>{{ store.style().gap }}</b>
       <button class="reset" [disabled]="store.style().gap === 0" (click)="store.setStyle({ gap: 0 })" aria-label="Restablecer">
         <i class="bi bi-arrow-counterclockwise"></i>
@@ -109,7 +109,7 @@ const DEFAULT_GRADIENT: Gradient = { from: '#ff4d6d', to: '#4361ee', angle: 180 
     </div>
     <div class="slider-row">
       <span>Margen</span>
-      <p-slider [min]="0" [max]="160" [ngModel]="store.style().padding" (ngModelChange)="store.setStyle({ padding: $event })" />
+      <app-slider [min]="0" [max]="160" [ngModel]="store.style().padding" (ngModelChange)="store.setStyle({ padding: $event })" />
       <b>{{ store.style().padding }}</b>
       <button class="reset" [disabled]="store.style().padding === 0" (click)="store.setStyle({ padding: 0 })" aria-label="Restablecer">
         <i class="bi bi-arrow-counterclockwise"></i>
@@ -117,7 +117,7 @@ const DEFAULT_GRADIENT: Gradient = { from: '#ff4d6d', to: '#4361ee', angle: 180 
     </div>
     <div class="slider-row">
       <span>Esquinas</span>
-      <p-slider [min]="0" [max]="100" [ngModel]="store.style().radius" (ngModelChange)="store.setStyle({ radius: $event })" />
+      <app-slider [min]="0" [max]="100" [ngModel]="store.style().radius" (ngModelChange)="store.setStyle({ radius: $event })" />
       <b>{{ store.style().radius }}</b>
       <button class="reset" [disabled]="store.style().radius === 0" (click)="store.setStyle({ radius: 0 })" aria-label="Restablecer">
         <i class="bi bi-arrow-counterclockwise"></i>

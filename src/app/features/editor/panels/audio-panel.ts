@@ -2,7 +2,7 @@ import { Component, computed, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Button } from 'primeng/button';
 import { SelectButton } from 'primeng/selectbutton';
-import { Slider } from 'primeng/slider';
+import { AppSlider } from '../../../shared/slider';
 import { EditorStore } from '../../../core/editor-store';
 import { mergeRanges } from '../../../core/exporter';
 import { fmtTime } from '../../../core/format';
@@ -10,7 +10,7 @@ import { MAX_STORY_SECONDS, MediaItem } from '../../../core/models';
 
 @Component({
   selector: 'app-audio-panel',
-  imports: [FormsModule, Button, SelectButton, Slider],
+  imports: [FormsModule, Button, SelectButton, AppSlider],
   template: `
     @if (!store.isVideo()) {
       <p class="hint">Añade algún vídeo para elegir duración y sonido. Con solo fotos se exporta una imagen.</p>
@@ -30,7 +30,7 @@ import { MAX_STORY_SECONDS, MediaItem } from '../../../core/models';
       @if (store.story().durationMode === 'manual' || !store.hasVideo()) {
         <div class="slider-row">
           <span>Segundos</span>
-          <p-slider
+          <app-slider
             [min]="1"
             [max]="maxSeconds"
             [step]="0.5"
@@ -82,13 +82,13 @@ import { MAX_STORY_SECONDS, MediaItem } from '../../../core/models';
             @if (v.on) {
               <div class="slider-row">
                 <span>Volumen</span>
-                <p-slider [min]="0" [max]="100" [ngModel]="v.m.volume * 100" (ngModelChange)="store.setVolume(v.m.id, $event / 100)" />
+                <app-slider [min]="0" [max]="100" [ngModel]="v.m.volume * 100" (ngModelChange)="store.setVolume(v.m.id, $event / 100)" />
                 <b>{{ (v.m.volume * 100).toFixed(0) }}</b>
         <button class="reset" [disabled]="v.m.volume === 1" (click)="store.setVolume(v.m.id, 1)" aria-label="Restablecer"><i class="bi bi-arrow-counterclockwise"></i></button>
               </div>
               @for (r of v.m.audioRanges; track $index; let i = $index) {
                 <div class="range-row">
-                  <p-slider
+                  <app-slider
                     [range]="true"
                     [min]="0"
                     [max]="dur()"
