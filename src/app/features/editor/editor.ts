@@ -38,7 +38,7 @@ export class Editor {
   readonly sideFrac = signal(readFrac());
 
   setSideFrac(f: number) {
-    const v = Math.max(0.2, Math.min(0.55, f));
+    const v = Math.max(0.22, Math.min(0.72, f));
     this.sideFrac.set(v);
     try {
       localStorage.setItem('tesela.sideFrac', String(v));
@@ -133,7 +133,7 @@ export class Editor {
 function readFrac(): number {
   try {
     const v = parseFloat(localStorage.getItem('tesela.sideFrac') ?? '');
-    return v >= 0.2 && v <= 0.55 ? v : 0.3;
+    return v >= 0.22 && v <= 0.72 ? v : 0.3;
   } catch {
     return 0.3;
   }

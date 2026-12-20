@@ -10,7 +10,7 @@ import { EditorStore } from '../../../core/editor-store';
         <span class="single">Un{{ store.isPost() ? '' : 'a' }} {{ store.unit() }} · {{ store.media().length }} archivos</span>
         <button class="organize" (click)="store.openOrganizer()">
           <i class="bi bi-layout-split"></i>
-          <span>Dividir en {{ store.units() }}</span>
+          <span>{{ store.isPost() ? 'Dividir en varias publicaciones' : 'Dividir en historias' }}</span>
         </button>
       } @else {
       @for (s of store.storyList(); track s.index) {
