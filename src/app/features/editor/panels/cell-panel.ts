@@ -1,7 +1,8 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { ChipSelect } from '../../../shared/chip-select';
+import { Component, computed, inject, signal, viewChild } from '@angular/core';
+import { CutoutPicker } from './cutout-picker';
 import { FormsModule } from '@angular/forms';
 import { Button } from 'primeng/button';
-import { SelectButton } from 'primeng/selectbutton';
 import { AppSlider } from '../../../shared/slider';
 import { EditorStore } from '../../../core/editor-store';
 import { fmtTime } from '../../../core/format';
@@ -13,7 +14,7 @@ import { FillMode, cleanHolds, playSegments, playbackRate } from '../../../core/
 
 @Component({
   selector: 'app-cell-panel',
-  imports: [FormsModule, Button, AppSlider, SelectButton, SubjectPicker],
+  imports: [ChipSelect, CutoutPicker, FormsModule, Button, AppSlider, SubjectPicker],
   template: `
     @if (store.selected(); as m) {
       <div class="cell-head">
@@ -68,15 +69,7 @@ import { FillMode, cleanHolds, playSegments, playbackRate } from '../../../core/
         </div>
 
         <div class="sub">Si dura menos que {{ store.isPost() ? 'el post' : 'la historia' }}</div>
-        <p-selectbutton
-          [options]="fillOptions"
-          optionLabel="label"
-          optionValue="value"
-          [allowEmpty]="false"
-          [ngModel]="m.fill"
-          (ngModelChange)="store.setFill(m.id, $event)"
-          size="small"
-        />
+        <app-chips [options]="fillOptions" [value]="m.fill" (valueChange)="store.setFill(m.id, $event)" />
         @if (m.fill === 'stretch') {
           <p class="hint">Velocidad {{ rate().toFixed(2) }}× para ocupar todo el tiempo{{ rate() < 1 ? ' (más lento)' : rate() > 1 ? ' (más rápido)' : '' }}. El sonido cambia de tono.</p>
         }
@@ -145,15 +138,7 @@ import { FillMode, cleanHolds, playSegments, playbackRate } from '../../../core/
           </button>
         </div>
         @if (m.keyframes.length > 1) {
-          <p-selectbutton
-            [options]="easeOptions"
-            optionLabel="label"
-            optionValue="value"
-            [allowEmpty]="false"
-            [ngModel]="m.ease"
-            (ngModelChange)="store.setEase(m.id, $event)"
-            size="small"
-          />
+          <app-chips [options]="easeOptions" [value]="m.ease" (valueChange)="store.setEase(m.id, $event)" />
         }
         <p class="hint">
           @if (m.keyframes.length) {
@@ -164,6 +149,25 @@ import { FillMode, cleanHolds, playSegments, playbackRate } from '../../../core/
             con una curva suave.
           }
         </p>
+      }
+
+      @if (m.kind === 'image') {
+        <div class="label">Fondo de la foto</div>
+        <app-chips [options]="cutOptions" [value]="!!m.bgRemoved" (valueChange)="setCut(m.id, $event)" [disabled]="!!store.cutting()" />
+        <div class="chips" style="margin-top: 8px">
+          @if (m.bgRemoved) {
+            <button class="chip" (click)="openCut(m.id)"><i class="bi bi-hand-index"></i> Elegir qué recortar</button>
+          }
+          <button class="chip" (click)="cutToTop(m.id)" [disabled]="!!store.cutting()"><i class="bi bi-layers"></i> Poner encima, sin fondo</button>
+        </div>
+        <p class="hint">
+          @if (store.cutting() === m.id) {
+            <i class="bi bi-arrow-repeat spin"></i> Quitando el fondo…
+          } @else {
+            «Poner encima» saca lo recortado fuera de la cuadrícula: muévelo libremente, por ejemplo cruzando el corte entre dos diapositivas.
+          }
+        </p>
+        <app-cutout-picker #cutPicker [(visible)]="cutOpen" [mediaId]="m.id" target="cell" />
       }
 
       <div class="label">Encuadre inteligente</div>
@@ -260,6 +264,28 @@ import { FillMode, cleanHolds, playSegments, playbackRate } from '../../../core/
 export class CellPanel {
   readonly store = inject(EditorStore);
   readonly fmt = fmtTime;
+  readonly cutOptions = [
+    { label: 'Con fondo', value: false },
+    { label: 'Sin fondo', value: true, icon: 'bi-scissors' },
+  ];
+  readonly cutOpen = signal(false);
+  readonly cutPicker = viewChild<CutoutPicker>('cutPicker');
+
+  openCut(_id: string) {
+    this.cutPicker()?.reset();
+    this.cutOpen.set(true);
+  }
+
+  setCut(id: string, on: boolean) {
+    const m = this.store.mediaById(id);
+    if (on && !m?.cutoutEl) this.openCut(id);
+    else this.store.setBgRemoved(id, on);
+  }
+
+  /** Copia lo recortado como foto libre encima (si aún no hay recorte, primero personas automático). */
+  async cutToTop(id: string) {
+    await this.store.stickerFromCell(id);
+  }
 
   readonly index = computed(() => {
     const s = this.store.selected();
