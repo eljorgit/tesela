@@ -23,7 +23,7 @@ type State = 'connecting' | 'ready' | 'sending' | 'done' | 'error';
           <p-button label="Elegir y enviar" icon="bi bi-send" size="large" (onClick)="input.click()" />
         }
         @case ('sending') {
-          <p class="muted">Enviando {{ idx() + 1 }} de {{ total() }} · {{ name() }}</p>
+          <p class="muted">Enviando {{ idx() + 1 }} de {{ total() }} · {{ pct() }}%</p>
           <p-progressbar [value]="pct()" [showValue]="false" class="bar" />
           <p class="muted small">No cierres esta pantalla hasta que termine.</p>
         }

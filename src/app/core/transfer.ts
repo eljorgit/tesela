@@ -14,7 +14,7 @@ export const UNAVAILABLE =
   'Ahora mismo no se puede conectar con el servicio para pasar archivos entre dispositivos. Inténtalo más tarde.';
 
 type Ctrl =
-  | { t: 'file'; name: string; mime: string; size: number; index: number; total: number }
+  | { t: 'file'; name: string; mime: string; size: number; index: number; total: number; before: number; totalBytes: number }
   | { t: 'end' }
   | { t: 'done' };
 
@@ -86,7 +86,7 @@ export class Receiver {
         const msg = JSON.parse(data) as Ctrl;
         if (msg.t === 'file') {
           current = { meta: msg, parts: [], got: 0 };
-          ev.onProgress(msg.index, msg.total, 0, msg.name);
+          ev.onProgress(msg.index, msg.total, msg.totalBytes ? Math.round((msg.before / msg.totalBytes) * 100) : 0, msg.name);
         } else if (msg.t === 'end' && current) {
           batch.push(new File(current.parts, current.meta.name, { type: current.meta.mime }));
           current = null;
@@ -101,7 +101,9 @@ export class Receiver {
       if (current && part) {
         current.parts.push(part as BlobPart);
         current.got += part instanceof Blob ? part.size : part.byteLength;
-        const pct = current.meta.size ? Math.round((current.got / current.meta.size) * 100) : 100;
+        // Progreso global (todos los archivos), así la barra nunca vuelve atrás.
+        const m = current.meta;
+        const pct = m.totalBytes ? Math.min(100, Math.round(((m.before + current.got) / m.totalBytes) * 100)) : 100;
         ev.onProgress(current.meta.index, current.meta.total, pct, current.meta.name);
       }
     });
@@ -164,14 +166,20 @@ export class Sender {
 
   async send(files: File[], onProgress: (index: number, total: number, pct: number, name: string) => void) {
     const conn = this.conn!;
+    const totalBytes = files.reduce((a, f) => a + f.size, 0) || 1;
+    let before = 0;
     for (let i = 0; i < files.length; i++) {
       const f = files[i];
-      conn.send(JSON.stringify({ t: 'file', name: f.name, mime: f.type, size: f.size, index: i, total: files.length } satisfies Ctrl));
+      conn.send(
+        JSON.stringify({ t: 'file', name: f.name, mime: f.type, size: f.size, index: i, total: files.length, before, totalBytes } satisfies Ctrl),
+      );
       for (let off = 0; off < f.size; off += CHUNK) {
         await this.drain();
         conn.send(await f.slice(off, off + CHUNK).arrayBuffer());
-        onProgress(i, files.length, Math.round((Math.min(f.size, off + CHUNK) / f.size) * 100), f.name);
+        // Progreso global: la barra avanza de 0 a 100 una sola vez para todo el envío.
+        onProgress(i, files.length, Math.round(((before + Math.min(f.size, off + CHUNK)) / totalBytes) * 100), f.name);
       }
+      before += f.size;
       conn.send(JSON.stringify({ t: 'end' } satisfies Ctrl));
     }
     await this.drain();

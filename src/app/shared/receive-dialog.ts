@@ -49,7 +49,7 @@ type State = 'starting' | 'ready' | 'connected' | 'receiving' | 'error';
             <div class="center"><i class="bi bi-phone"></i> Conectado. Elige las fotos en el otro dispositivo…</div>
           }
           @case ('receiving') {
-            <div class="muted">Recibiendo {{ fileIdx() + 1 }} de {{ fileTotal() }} · {{ fileName() }}</div>
+            <div class="muted">Recibiendo {{ fileIdx() + 1 }} de {{ fileTotal() }} · {{ pct() }}%</div>
             <p-progressbar [value]="pct()" [showValue]="false" />
           }
           @case ('error') {
