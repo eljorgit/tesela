@@ -414,6 +414,10 @@ canvas {
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
   touch-action: none;
   z-index: 2;
+  /* La flecha, en la diagonal de la esquina (de arriba-izquierda a abajo-derecha). */
+  i {
+    transform: rotate(90deg);
+  }
 }
 
 /* Menú contextual (clic derecho) */

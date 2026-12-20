@@ -164,7 +164,7 @@ function splitEmojis(s: string): string[] {
 
     } @else {
 
-    <div class="tools five">
+    <div class="tools five sticky-tools" #toolsRow>
       <button class="tool" (click)="closePanels(); store.addText()">
         <i [class]="store.texts().length ? 'bi bi-plus-lg' : 'bi bi-fonts'"></i><span>{{ store.texts().length ? 'Otro texto' : 'Texto' }}</span>
       </button>
@@ -183,7 +183,8 @@ function splitEmojis(s: string): string[] {
     </div>
 
     @if (decoOpen() === 'deco') {
-      <div class="emoji-tabs deco-tabs">
+      <div class="emoji-tabs deco-tabs sticky-sub">
+        <button class="chip" [class.active]="decoGroup() === ''" (click)="decoGroup.set('')">Todos</button>
         @for (g of stickerGroups; track g) {
           <button class="chip" [class.active]="decoGroup() === g" (click)="decoGroup.set(g)">{{ g }}</button>
         }
@@ -211,6 +212,7 @@ function splitEmojis(s: string): string[] {
 
     @if (emojiOpen()) {
       <div class="emoji-box">
+        <div class="sticky-sub stack">
         <div class="emoji-wrap">
         <input
           #emojiField
@@ -242,6 +244,7 @@ function splitEmojis(s: string): string[] {
             <button class="chip" [class.active]="emojiTab() === i" (click)="emojiTab.set(i)"><span data-no-tr>{{ first(g.list) }}</span> {{ g.label }}</button>
           }
         </div>
+        </div>
         <div class="emoji-grid" data-no-tr>
           @for (e of shownEmojis(); track $index) {
             <button (click)="store.addEmoji(e); emojiOpen.set(false)" [attr.aria-label]="e">{{ e }}</button>
@@ -254,7 +257,7 @@ function splitEmojis(s: string): string[] {
       <div class="label">Encima del collage</div>
       <div class="stk-list">
         @for (s of store.stickers(); track s.id) {
-          <button class="stk-thumb" [class.active]="store.selectedStickerId() === s.id" (click)="store.selectSticker(s.id)" [attr.aria-label]="'Foto ' + ($index + 1)">
+          <button class="stk-thumb layer" [class.active]="store.selectedStickerId() === s.id" (click)="store.selectSticker(s.id)" [attr.aria-label]="'Foto ' + ($index + 1)">
             <img [src]="thumbOf(s)" alt="" />
           </button>
         }
@@ -371,6 +374,18 @@ function splitEmojis(s: string): string[] {
 })
 export class TextPanel {
   readonly pick = openPicker;
+  /** La fila de herramientas se queda arriba; lo de debajo (categorías) se pega justo debajo. */
+  private toolsRow = viewChild<ElementRef<HTMLElement>>('toolsRow');
+  private host = inject(ElementRef<HTMLElement>);
+  private toolsRo = new ResizeObserver(() => {
+    const h = this.toolsRow()?.nativeElement.offsetHeight ?? 0;
+    this.host.nativeElement.style.setProperty('--tools-h', `${h}px`);
+  });
+  private toolsWatch = effect(() => {
+    const el = this.toolsRow()?.nativeElement;
+    this.toolsRo.disconnect();
+    if (el) this.toolsRo.observe(el);
+  });
   /** «Desde otro dispositivo» para la foto de dentro de un marco (en el hueco elegido). */
   remoteHolder(id: string) {
     return () =>
@@ -520,9 +535,10 @@ export class TextPanel {
   }
   readonly shapes = LAYER_SHAPES;
   readonly stickerGroups = [...new Set(STICKERS.map((s) => s.group))];
-  readonly decoGroup = signal(this.stickerGroups[0]);
+  /** '' = todas las pegatinas. */
+  readonly decoGroup = signal('');
   private readonly stickerItems = STICKERS.map((s) => ({ ...s, thumb: thumbUrl(s.svg) }));
-  readonly groupStickers = computed(() => this.stickerItems.filter((s) => s.group === this.decoGroup()));
+  readonly groupStickers = computed(() => (this.decoGroup() ? this.stickerItems.filter((s) => s.group === this.decoGroup()) : this.stickerItems));
   holderShine(id?: string) {
     return !!(id && holderDef(id)?.shine);
   }
