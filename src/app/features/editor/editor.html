@@ -71,7 +71,15 @@
     <app-stage />
   </section>
 
-  <aside class="side">
+  <aside class="side" [class.collapsed]="collapsed()">
+    <button
+      class="collapse"
+      (click)="toggleCollapsed()"
+      [attr.aria-label]="collapsed() ? 'Mostrar el panel' : 'Ocultar el panel'"
+      [attr.aria-expanded]="!collapsed()"
+    >
+      <i [class]="collapsed() ? 'bi bi-chevron-up' : 'bi bi-chevron-down'"></i>
+    </button>
     @if (store.isVideo()) {
       <div class="transport">
         <p-button
@@ -86,7 +94,7 @@
       </div>
     }
 
-    <div class="panel">
+    <div class="panel" [hidden]="collapsed()">
       @switch (store.tab()) {
         @case ('layouts') {
           <app-layout-panel />
