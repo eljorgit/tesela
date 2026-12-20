@@ -1,6 +1,7 @@
 import { ChipSelect } from '../../../shared/chip-select';
 import { Component, computed, inject, signal, viewChild } from '@angular/core';
 import { CutoutPicker } from './cutout-picker';
+import { TextPanel } from './text-panel';
 import { FormsModule } from '@angular/forms';
 import { Button } from 'primeng/button';
 import { AppSlider } from '../../../shared/slider';
@@ -14,8 +15,11 @@ import { FillMode, cleanHolds, playSegments, playbackRate } from '../../../core/
 
 @Component({
   selector: 'app-cell-panel',
-  imports: [ChipSelect, CutoutPicker, FormsModule, Button, AppSlider, SubjectPicker],
+  imports: [ChipSelect, CutoutPicker, TextPanel, FormsModule, Button, AppSlider, SubjectPicker],
   template: `
+    @if (store.selectedSticker()) {
+      <app-text-panel mode="layer" />
+    } @else {
     @if (store.selected(); as m) {
       <div class="cell-head">
         <img [src]="m.thumb" alt="" />
@@ -167,22 +171,22 @@ import { FillMode, cleanHolds, playSegments, playbackRate } from '../../../core/
             «Poner encima» saca lo recortado fuera de la cuadrícula: muévelo libremente, por ejemplo cruzando el corte entre dos diapositivas.
           }
         </p>
-        <app-cutout-picker #cutPicker [(visible)]="cutOpen" [mediaId]="m.id" target="cell" />
+        <app-cutout-picker #cutPicker [(visible)]="cutOpen" [mediaId]="m.id" [target]="cutTarget()" (done)="onCutDone(m.id)" />
       }
 
       <div class="label">Encuadre inteligente</div>
       <div class="tools two">
-        <button class="tool row" [class.active]="m.smart !== false" (click)="store.setSmart(m.id, m.smart === false)">
-          <i [class]="m.smart !== false ? 'bi bi-bullseye' : 'bi bi-circle'"></i>
-          <span>{{ m.smart !== false ? 'Activado' : 'Desactivado' }}</span>
+        <button class="tool row" [class.active]="m.smart === true" (click)="store.setSmart(m.id, m.smart !== true)">
+          <i [class]="m.smart === true ? 'bi bi-bullseye' : 'bi bi-magic'"></i>
+          <span>{{ m.smart === true ? 'Encuadrada (quitar)' : 'Encuadrar esta' }}</span>
         </button>
-        @if (m.kind === 'video' && m.smart !== false) {
+        @if (m.kind === 'video' && m.smart === true) {
           <button class="tool row" (click)="pickerOpen.set(true)" [disabled]="!!store.smartBusy()">
             <i class="bi bi-person-bounding-box"></i><span>Elegir a quién seguir</span>
           </button>
         }
       </div>
-      @if (m.smart !== false) {
+      @if (m.smart === true) {
         <p class="hint">
           @if (store.smartBusy()) {
             <i class="bi bi-arrow-repeat spin"></i> Buscando… {{ store.smartBusy() }}
@@ -258,6 +262,7 @@ import { FillMode, cleanHolds, playSegments, playbackRate } from '../../../core/
         <p>Toca una foto o un vídeo del collage para ajustarlo: recorte, zoom, giro, posición…</p>
       </div>
     }
+    }
   `,
   styleUrl: './panels.scss',
 })
@@ -266,14 +271,24 @@ export class CellPanel {
   readonly fmt = fmtTime;
   readonly cutOptions = [
     { label: 'Con fondo', value: false },
-    { label: 'Sin fondo', value: true, icon: 'bi-scissors' },
+    { label: 'Quitar el fondo', value: true, icon: 'bi-scissors' },
   ];
   readonly cutOpen = signal(false);
   readonly cutPicker = viewChild<CutoutPicker>('cutPicker');
 
-  openCut(_id: string) {
+  readonly cutTarget = signal<'cell' | 'top'>('cell');
+
+  openCut(_id: string, target: 'cell' | 'top' = 'cell') {
+    this.cutTarget.set(target);
     this.cutPicker()?.reset();
     this.cutOpen.set(true);
+  }
+
+  /** Recorte hecho desde «Poner encima»: se crea la capa y se cierra. */
+  onCutDone(id: string) {
+    if (this.cutTarget() !== 'top') return;
+    this.cutOpen.set(false);
+    this.store.stickerFromCell(id);
   }
 
   setCut(id: string, on: boolean) {
@@ -284,7 +299,10 @@ export class CellPanel {
 
   /** Copia lo recortado como foto libre encima (si aún no hay recorte, primero personas automático). */
   async cutToTop(id: string) {
-    await this.store.stickerFromCell(id);
+    // Si aún no hay recorte, primero se elige qué recortar (tocando o rodeando).
+    const m = this.store.mediaById(id);
+    if (m?.cutoutEl) await this.store.stickerFromCell(id);
+    else this.openCut(id, 'top');
   }
 
   readonly index = computed(() => {
