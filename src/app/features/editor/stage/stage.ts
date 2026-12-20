@@ -11,9 +11,9 @@ import {
 } from '@angular/core';
 import { EditorStore } from '../../../core/editor-store';
 import { DividerInfo, MIN_SIZE } from '../../../core/layout';
-import { BASE_H, BASE_W, CellTransform } from '../../../core/models';
+import { CellTransform, TextItem, slideHeight } from '../../../core/models';
 import { previewDrawable } from '../../../core/frame-cache';
-import { Drawable, layoutAtBase, renderScene, sceneGeometry } from '../../../core/render';
+import { Drawable, layoutAtBase, layoutText, renderScene, sceneGeometry } from '../../../core/render';
 import { polyToSvg } from '../../../core/shapes';
 
 interface Pt {
@@ -49,8 +49,36 @@ export class Stage implements AfterViewInit, OnDestroy {
   /** Tamaño en CSS px del lienzo. */
   readonly w = signal(270);
   readonly h = signal(480);
-  readonly k = computed(() => this.w() / BASE_W);
+  readonly k = computed(() => this.w() / this.store.base().w);
+  /** Posiciones (en px) de los cortes entre diapositivas de un carrusel. */
+  readonly cuts = computed(() => Array.from({ length: this.store.slides() - 1 }, (_, i) => (i + 1) * 1080 * this.k()));
   readonly dragLabel = signal<{ text: string; x: number; y: number } | null>(null);
+
+  /** Guías de alineación visibles mientras se arrastra (en px del lienzo). */
+  readonly guides = signal<{ v: number[]; h: number[] }>({ v: [], h: [] });
+
+  /** Zona que se ve en la cuadrícula del perfil (3:4, centrada en la primera diapositiva). */
+  readonly gridCrop = computed(() => {
+    if (!this.store.isPost()) return null;
+    const k = this.k();
+    const sw = 1080 * k;
+    const sh = slideHeight(this.store.format()) * k;
+    const w = Math.min(sw, (sh * 3) / 4);
+    const h = Math.min(sh, (sw * 4) / 3);
+    return { sw, sh, x: (sw - w) / 2, y: (sh - h) / 2, w, h, full: Math.abs(w - sw) < 1 && Math.abs(h - sh) < 1 };
+  });
+
+  /** Cajas de los textos (para tocarlos y moverlos). */
+  readonly textBoxes = computed(() => {
+    this.store.version();
+    const k = this.k();
+    const W = this.w();
+    const H = this.h();
+    return this.store.texts().map((t) => {
+      const L = layoutText(t, t.size * k);
+      return { t, w: L.w, h: L.h, x: t.x * W, y: t.y * H, deg: (t.rotation * 180) / Math.PI };
+    });
+  });
 
   /** Arrastre para intercambiar celdas (tras mantener pulsado). */
   readonly swapDrag = signal<{ fromId: string; thumb: string; x: number; y: number; overId: string | null } | null>(null);
@@ -61,7 +89,7 @@ export class Stage implements AfterViewInit, OnDestroy {
     const scene = this.store.scene();
     return {
       cells: sceneGeometry(scene),
-      dividers: scene.creative ? [] : layoutAtBase(scene.layout, scene.style).dividers,
+      dividers: scene.creative ? [] : layoutAtBase(scene.layout, scene.style, scene.format).dividers,
     };
   });
 
@@ -102,6 +130,11 @@ export class Stage implements AfterViewInit, OnDestroy {
 
   constructor() {
     effect(() => {
+      // Otro formato (historia / post / diapositivas) → otro tamaño de lienzo.
+      this.store.base();
+      if (this.ro) queueMicrotask(() => this.fit());
+    });
+    effect(() => {
       // Cualquier cambio de estado → repintar.
       this.store.scene();
       this.store.time();
@@ -141,20 +174,21 @@ export class Stage implements AfterViewInit, OnDestroy {
 
   private fit() {
     const r = this.host.nativeElement.getBoundingClientRect();
+    const B = this.store.base();
     let h = r.height;
-    let w = (h * BASE_W) / BASE_H;
+    let w = (h * B.w) / B.h;
     if (w > r.width) {
       w = r.width;
-      h = (w * BASE_H) / BASE_W;
+      h = (w * B.h) / B.w;
     }
     this.w.set(Math.floor(w));
     this.h.set(Math.floor(h));
     const cv = this.canvasRef().nativeElement;
     // Vista previa: hasta 2x de densidad (más no se aprecia y cuesta mucho en el móvil).
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const pw = Math.min(BASE_W, Math.round(Math.floor(w) * dpr));
+    const pw = Math.min(B.w, Math.round(Math.floor(w) * dpr));
     cv.width = pw;
-    cv.height = Math.round((pw * BASE_H) / BASE_W);
+    cv.height = Math.round((pw * B.h) / B.w);
     this.dirty = true;
   }
 
@@ -191,6 +225,7 @@ export class Stage implements AfterViewInit, OnDestroy {
     if (t.closest('.cell, .divider')) return;
     if (this.pointers.size) return;
     this.store.selectedId.set(null);
+    this.store.selectedTextId.set(null);
   }
 
   onPointerDown(e: PointerEvent) {
@@ -279,7 +314,22 @@ export class Stage implements AfterViewInit, OnDestroy {
       if (!g.moved && Math.hypot(dx, dy) < 6) return;
       g.moved = true;
       this.cancelLongPress();
-      this.store.applyTransform(m, { ...g.base, x: g.base.x + dx / g.cellW, y: g.base.y + dy / g.cellH });
+      // Imán al centro de la celda, con guía.
+      let nx = g.base.x + dx / g.cellW;
+      let ny = g.base.y + dy / g.cellH;
+      const cell = this.cells().find((c) => c.id === m.id);
+      const v: number[] = [];
+      const hh: number[] = [];
+      if (Math.abs(nx) < 0.02) {
+        nx = 0;
+        if (cell) v.push(cell.x + cell.w / 2);
+      }
+      if (Math.abs(ny) < 0.02) {
+        ny = 0;
+        if (cell) hh.push(cell.y + cell.h / 2);
+      }
+      this.guides.set({ v, h: hh });
+      this.store.applyTransform(m, { ...g.base, x: nx, y: ny });
     } else if (ids.length >= 2) {
       const a0 = g.basePts.get(ids[0])!;
       const b0 = g.basePts.get(ids[1])!;
@@ -317,6 +367,7 @@ export class Stage implements AfterViewInit, OnDestroy {
     const g = this.gesture;
     if (!g) return;
     if (this.pointers.size === 0) {
+      this.guides.set({ v: [], h: [] });
       if (!g.moved && performance.now() - g.t0 < 400) {
         this.store.select(g.mediaId);
       }
@@ -336,6 +387,106 @@ export class Stage implements AfterViewInit, OnDestroy {
     if (e.shiftKey || e.altKey) t.rotation = snapAngle(t.rotation + e.deltaY * 0.003);
     else t.scale = clamp(t.scale * Math.exp(-e.deltaY * 0.0015), 0.2, 12);
     this.store.applyTransform(m, t);
+  }
+
+  // -------------------------------------------------------------------------
+  // Textos: tocar para elegir, arrastrar para mover, pellizcar para tamaño y giro
+  // -------------------------------------------------------------------------
+
+  private tg: { id: string; base: TextItem; pts: Map<number, Pt>; basePts: Map<number, Pt>; moved: boolean; t0: number } | null = null;
+
+  onTextDown(e: PointerEvent, id: string) {
+    e.stopPropagation();
+    e.preventDefault();
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    const t = this.store.texts().find((x) => x.id === id);
+    if (!t) return;
+    if (!this.tg || this.tg.id !== id) {
+      this.tg = { id, base: { ...t }, pts: new Map(), basePts: new Map(), moved: false, t0: performance.now() };
+    }
+    this.tg.pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    this.tg.base = { ...t };
+    this.tg.basePts = new Map([...this.tg.pts].map(([k, v]) => [k, { ...v }]));
+  }
+
+  onTextMove(e: PointerEvent) {
+    const g = this.tg;
+    if (!g || !g.pts.has(e.pointerId)) return;
+    g.pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const ids = [...g.basePts.keys()].filter((i) => g.pts.has(i));
+    const W = this.w();
+    const H = this.h();
+    if (ids.length === 1) {
+      const p0 = g.basePts.get(ids[0])!;
+      const p = g.pts.get(ids[0])!;
+      const dx = p.x - p0.x;
+      const dy = p.y - p0.y;
+      if (!g.moved && Math.hypot(dx, dy) < 5) return;
+      g.moved = true;
+      let x = g.base.x + dx / W;
+      let y = g.base.y + dy / H;
+      // Imán al centro del lienzo y de cada diapositiva.
+      const n = this.store.slides();
+      const centersX = n > 1 ? [...Array.from({ length: n }, (_, i) => (i + 0.5) / n), 0.5] : [0.5];
+      const v: number[] = [];
+      const hh: number[] = [];
+      for (const c of centersX) {
+        if (Math.abs(x - c) * W < 6) {
+          x = c;
+          v.push(c * W);
+          break;
+        }
+      }
+      if (Math.abs(y - 0.5) * H < 6) {
+        y = 0.5;
+        hh.push(H / 2);
+      }
+      this.guides.set({ v, h: hh });
+      this.store.updateText(g.id, { x, y });
+    } else if (ids.length >= 2) {
+      const a0 = g.basePts.get(ids[0])!;
+      const b0 = g.basePts.get(ids[1])!;
+      const a = g.pts.get(ids[0])!;
+      const b = g.pts.get(ids[1])!;
+      const d0 = Math.hypot(b0.x - a0.x, b0.y - a0.y) || 1;
+      const d = Math.hypot(b.x - a.x, b.y - a.y);
+      const ang0 = Math.atan2(b0.y - a0.y, b0.x - a0.x);
+      const ang = Math.atan2(b.y - a.y, b.x - a.x);
+      const mid0 = { x: (a0.x + b0.x) / 2, y: (a0.y + b0.y) / 2 };
+      const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+      g.moved = true;
+      this.store.updateText(g.id, {
+        size: clamp(g.base.size * (d / d0), 16, 900),
+        rotation: snapAngle(g.base.rotation + (ang - ang0)),
+        x: g.base.x + (mid.x - mid0.x) / W,
+        y: g.base.y + (mid.y - mid0.y) / H,
+      });
+    }
+  }
+
+  onTextUp(e: PointerEvent) {
+    const g = this.tg;
+    if (!g || !g.pts.has(e.pointerId)) return;
+    g.pts.delete(e.pointerId);
+    if (g.pts.size === 0) {
+      if (!g.moved && performance.now() - g.t0 < 500) this.store.selectText(g.id);
+      else if (g.moved) this.store.selectText(g.id);
+      this.guides.set({ v: [], h: [] });
+      this.tg = null;
+    } else {
+      const t = this.store.texts().find((x) => x.id === g.id);
+      if (t) g.base = { ...t };
+      g.basePts = new Map([...g.pts].map(([k, v]) => [k, { ...v }]));
+    }
+  }
+
+  onTextWheel(e: WheelEvent, id: string) {
+    e.preventDefault();
+    e.stopPropagation();
+    const t = this.store.texts().find((x) => x.id === id);
+    if (!t) return;
+    if (e.shiftKey || e.altKey) this.store.updateText(id, { rotation: snapAngle(t.rotation + e.deltaY * 0.003) });
+    else this.store.updateText(id, { size: clamp(t.size * Math.exp(-e.deltaY * 0.0015), 16, 900) });
   }
 
   // -------------------------------------------------------------------------
