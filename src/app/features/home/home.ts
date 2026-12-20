@@ -87,15 +87,6 @@ import { LANG } from '../../core/i18n';
         <li><i class="bi bi-shield-lock"></i> Todo se procesa en tu dispositivo</li>
       </ul>
 
-      <footer class="credits">
-        <span>Hecha por Jorge · <a href="https://malvioapps.com" target="_blank" rel="noopener">MalvioApps</a></span>
-        <span>
-          <a href="privacidad.html">Privacidad y condiciones</a> ·
-          <a href="https://github.com/eljorgit/tesela" target="_blank" rel="noopener">Código</a> ·
-          <span [title]="build">v{{ version }}</span> ·
-          <a [href]="otherLang.href" [attr.hreflang]="otherLang.lang" data-no-tr>{{ otherLang.label }}</a>
-        </span>
-      </footer>
     </div>
   `,
   styles: `
