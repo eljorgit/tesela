@@ -1,4 +1,4 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Button } from 'primeng/button';
 import { SelectButton } from 'primeng/selectbutton';
@@ -6,11 +6,14 @@ import { AppSlider } from '../../../shared/slider';
 import { EditorStore } from '../../../core/editor-store';
 import { fmtTime } from '../../../core/format';
 import { ADJUST_PRESETS, Adjust, NO_ADJUST, isNeutral } from '../../../core/models';
+import { VideoFocus, labelEs } from '../../../core/smart-crop';
+import { lang } from '../../../core/i18n';
+import { SubjectPicker } from './subject-picker';
 import { FillMode, cleanHolds, playSegments, playbackRate } from '../../../core/timing';
 
 @Component({
   selector: 'app-cell-panel',
-  imports: [FormsModule, Button, AppSlider, SelectButton],
+  imports: [FormsModule, Button, AppSlider, SelectButton, SubjectPicker],
   template: `
     @if (store.selected(); as m) {
       <div class="cell-head">
@@ -163,6 +166,36 @@ import { FillMode, cleanHolds, playSegments, playbackRate } from '../../../core/
         </p>
       }
 
+      <div class="label">Encuadre inteligente</div>
+      <div class="tools two">
+        <button class="tool row" [class.active]="m.smart !== false" (click)="store.setSmart(m.id, m.smart === false)">
+          <i [class]="m.smart !== false ? 'bi bi-bullseye' : 'bi bi-circle'"></i>
+          <span>{{ m.smart !== false ? 'Activado' : 'Desactivado' }}</span>
+        </button>
+        @if (m.kind === 'video' && m.smart !== false) {
+          <button class="tool row" (click)="pickerOpen.set(true)" [disabled]="!!store.smartBusy()">
+            <i class="bi bi-person-bounding-box"></i><span>Elegir a quién seguir</span>
+          </button>
+        }
+      </div>
+      @if (m.smart !== false) {
+        <p class="hint">
+          @if (store.smartBusy()) {
+            <i class="bi bi-arrow-repeat spin"></i> Buscando… {{ store.smartBusy() }}
+          } @else {
+            {{ smartText() }}
+          }
+        </p>
+        @if (hasTrack()) {
+          <div class="tools">
+            <button class="tool row" [class.active]="m.follow !== false" (click)="store.setFollow(m.id, m.follow === false)">
+              <i class="bi bi-crosshair"></i><span>{{ m.follow !== false ? 'Siguiendo al sujeto' : 'Seguir al sujeto' }}</span>
+            </button>
+          </div>
+        }
+      }
+      <app-subject-picker [(visible)]="pickerOpen" [item]="m" />
+
       <div class="label">Ajustes de color</div>
       <div class="chips">
         @for (p of presets; track p.id) {
@@ -239,6 +272,24 @@ export class CellPanel {
     return m ? this.store.currentTransform(m) : null;
   });
   readonly zoom = computed(() => Math.round((this.cur()?.scale ?? 1) * 100));
+
+  readonly pickerOpen = signal(false);
+  /** Qué ha encontrado el encuadre inteligente en esta foto o vídeo. */
+  readonly smartText = computed(() => {
+    this.store.version();
+    const f = this.store.selected()?.focus;
+    if (f === undefined) return 'Pendiente de analizar.';
+    if (!f) return 'No se ha podido analizar.';
+    const en = lang() === 'en';
+    if (f.kind === 'face') return 'Centrado en las caras.';
+    if (f.kind === 'object') return `Centrado en: ${en ? f.label : labelEs(f.label)}.`;
+    return 'Centrado en lo que más destaca.';
+  });
+  readonly hasTrack = computed(() => {
+    this.store.version();
+    const m = this.store.selected();
+    return m?.kind === 'video' && !!(m.focus as VideoFocus | null | undefined)?.track?.length;
+  });
 
   readonly presets = ADJUST_PRESETS;
   readonly noAdjust = NO_ADJUST;
