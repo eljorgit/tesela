@@ -214,3 +214,33 @@ export function presetsFor(n: number): Preset[] {
 
   return list.slice(0, 24);
 }
+
+/**
+ * Diseños para un carrusel de `slides` diapositivas: reparte las fotos en columnas que
+ * coinciden con cada diapositiva, y una variante con una foto panorámica que cruza todas.
+ */
+export function slidePresets(n: number, slides: number): Preset[] {
+  if (slides <= 1 || n < 1) return [];
+  const out: Preset[] = [];
+  if (n >= slides) {
+    const counts = Array.from({ length: slides }, (_, i) => Math.floor(n / slides) + (i < n % slides ? 1 : 0));
+    // Columnas: una por diapositiva, cada una con sus fotos apiladas.
+    const cols = grid(counts, 'h');
+    out.push({ id: `S${slides}:${signature(cols)}`, node: cols });
+    // Fotos en fila dentro de cada diapositiva.
+    let slot = 0;
+    const side = split(
+      'h',
+      counts.map((c) => (c === 1 ? leaf(slot++) : split('h', Array.from({ length: c }, () => leaf(slot++))))),
+    );
+    out.push({ id: `S${slides}r:${signature(side)}`, node: side });
+  }
+  if (n >= 2) {
+    // Una foto panorámica arriba que cruza todas las diapositivas, y el resto debajo.
+    const rest = n - 1;
+    const below = rest === 1 ? leaf(1) : split('h', Array.from({ length: rest }, (_, i) => leaf(i + 1)));
+    const pano = split('v', [leaf(0), below], [0.6, 0.4]);
+    out.push({ id: `S${slides}p:${signature(pano)}`, node: pano });
+  }
+  return out;
+}

@@ -4,7 +4,7 @@
  * la plantilla entera dentro, sin servidor.
  */
 import { LayoutNode } from './layout';
-import { StyleSettings } from './models';
+import { Format, StyleSettings, normalizeFormat } from './models';
 import { CreativeLayout } from './shapes';
 
 export const TEMPLATE_PARAM = 'plantilla';
@@ -18,6 +18,8 @@ export interface Template {
   layout: LayoutNode;
   creative: CreativeLayout | null;
   style: StyleSettings;
+  /** Formato para el que está hecha (sin él: historia). */
+  format?: Format;
   createdAt: number;
 }
 
@@ -75,7 +77,14 @@ export function templateFromUrl(): Omit<Template, 'id' | 'createdAt'> | null {
   try {
     const t = JSON.parse(fromB64url(p));
     if (!t || typeof t.count !== 'number' || !t.layout || !t.style) return null;
-    return { name: String(t.name || 'Plantilla'), count: t.count, layout: t.layout, creative: t.creative ?? null, style: t.style };
+    return {
+      name: String(t.name || 'Plantilla'),
+      count: t.count,
+      layout: t.layout,
+      creative: t.creative ?? null,
+      style: t.style,
+      format: normalizeFormat(t.format),
+    };
   } catch {
     return null;
   }
@@ -85,4 +94,19 @@ export function clearTemplateFromUrl() {
   const u = new URL(location.href);
   u.searchParams.delete(TEMPLATE_PARAM);
   history.replaceState(null, '', u.pathname + u.search + u.hash);
+}
+
+/** Mismo formato (historia, o post con la misma proporción y número de diapositivas). */
+export function sameFormat(a: Format | undefined, b: Format | undefined): boolean {
+  const x = normalizeFormat(a);
+  const y = normalizeFormat(b);
+  if (x.kind !== y.kind) return false;
+  return x.kind === 'story' || (x.ratio === y.ratio && x.slides === y.slides);
+}
+
+/** Texto corto del formato: «Historia», «Post 4:5», «Carrusel 4:5 · 3». */
+export function formatLabel(f: Format | undefined): string {
+  const x = normalizeFormat(f);
+  if (x.kind === 'story') return 'Historia';
+  return x.slides > 1 ? `Carrusel ${x.ratio} · ${x.slides}` : `Post ${x.ratio}`;
 }

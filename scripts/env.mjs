@@ -11,8 +11,15 @@ if (existsSync('.env')) {
 }
 
 const key = (env.PRIMEUI_LICENSE ?? process.env.PRIMEUI_LICENSE ?? '').trim();
+// Versión (package.json), fecha de compilación y commit (en GitHub Actions viene en GITHUB_SHA).
+const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
+const commit = (env.GITHUB_SHA ?? process.env.GITHUB_SHA ?? '').slice(0, 7);
+const built = new Date().toISOString().slice(0, 10);
 writeFileSync(
   'src/app/license.generated.ts',
-  `// Generado por scripts/env.mjs a partir de .env. No editar.\nexport const PRIMEUI_LICENSE = ${JSON.stringify(key)};\n`,
+  `// Generado por scripts/env.mjs a partir de .env. No editar.\n` +
+    `export const PRIMEUI_LICENSE = ${JSON.stringify(key)};\n` +
+    `export const APP_VERSION = ${JSON.stringify(pkg.version)};\n` +
+    `export const APP_BUILD = ${JSON.stringify(commit ? `${built} · ${commit}` : built)};\n`,
 );
 console.log(key ? '✔ Licencia de PrimeUI cargada desde .env' : '⚠ PRIMEUI_LICENSE vacía en .env (PrimeNG mostrará el aviso de licencia)');
