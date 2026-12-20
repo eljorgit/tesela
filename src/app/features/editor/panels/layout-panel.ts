@@ -39,6 +39,15 @@ const TH = 64;
       }
     }
 
+    <div class="label">Encuadre inteligente</div>
+    <div class="tools">
+      <button class="tool row" (click)="store.reframeAll()" [disabled]="!!store.smartBusy()">
+        <i [class]="store.smartBusy() ? 'bi bi-arrow-repeat spin' : 'bi bi-magic'"></i>
+        <span>{{ store.smartBusy() ? 'Buscando… ' + store.smartBusy() : 'Encuadrar todo' }}</span>
+      </button>
+    </div>
+    <p class="hint">Busca caras, personas y objetos en cada foto y vídeo y los centra en su hueco. Se hace solo al añadirlas.</p>
+
     <div class="label">Escenas</div>
     <div class="chips">
       @for (s of store.scenes(); track $index) {

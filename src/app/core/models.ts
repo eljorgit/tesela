@@ -45,6 +45,12 @@ export interface MediaItem {
   ease: Ease;
   /** Ajustes de color (sin ellos, la foto tal cual). */
   adjust?: Adjust;
+  /** Encuadre inteligente: punto de interés encontrado (cara, objeto o lo que destaca). */
+  focus?: import('./smart-crop').Focus | null;
+  /** false: la persona ha apagado el encuadre inteligente para esta foto. */
+  smart?: boolean;
+  /** Vídeos: false para no seguir al sujeto (se queda fijo en su posición media). */
+  follow?: boolean;
 
   // --- solo vídeo ---
   duration: number;
