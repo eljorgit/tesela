@@ -7,15 +7,15 @@ import { EditorStore } from '../../../core/editor-store';
   template: `
     <div class="strip">
       @if (store.stories().length <= 1) {
-        <span class="single">Una historia · {{ store.media().length }} archivos</span>
+        <span class="single">Un{{ store.isPost() ? '' : 'a' }} {{ store.unit() }} · {{ store.media().length }} archivos</span>
         <button class="organize" (click)="store.openOrganizer()">
           <i class="bi bi-layout-split"></i>
-          <span>Dividir en historias</span>
+          <span>Dividir en {{ store.units() }}</span>
         </button>
       } @else {
       @for (s of store.storyList(); track s.index) {
         <div class="story" [class.active]="s.index === store.current()">
-          <button class="thumb" (click)="store.switchStory(s.index)" [attr.aria-label]="'Historia ' + (s.index + 1)">
+          <button class="thumb" (click)="store.switchStory(s.index)" [attr.aria-label]="(store.isPost() ? 'Post ' : 'Historia ') + (s.index + 1)">
             @if (s.thumb) {
               <img [src]="s.thumb" alt="" />
             }
