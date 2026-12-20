@@ -62,6 +62,10 @@
   <input #add type="file" accept="image/*,video/*" multiple hidden (change)="onAdd(add)" />
 </header>
 
+@if (store.stories().length > 1 || store.media().length > 1) {
+  <app-story-strip />
+}
+
 <main class="workspace">
   <section class="stage-wrap" (pointerdown)="onWrapDown($event)">
     <app-stage />
@@ -115,6 +119,7 @@
 
 <app-export-dialog [(visible)]="exportOpen" />
 <app-receive-dialog [(visible)]="receiveOpen" />
+<app-organizer />
 
 <p-dialog
   header="¿Empezar una historia nueva?"

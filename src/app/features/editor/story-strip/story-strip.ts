@@ -1,0 +1,133 @@
+import { Component, inject } from '@angular/core';
+import { EditorStore } from '../../../core/editor-store';
+
+/** Tira con las historias del proyecto: cambiar de historia, reordenarlas y organizarlas. */
+@Component({
+  selector: 'app-story-strip',
+  template: `
+    <div class="strip">
+      @if (store.stories().length <= 1) {
+        <span class="single">Una historia · {{ store.media().length }} archivos</span>
+        <button class="organize" (click)="store.openOrganizer()">
+          <i class="bi bi-layout-split"></i>
+          <span>Dividir en historias</span>
+        </button>
+      } @else {
+      @for (s of store.storyList(); track s.index) {
+        <div class="story" [class.active]="s.index === store.current()">
+          <button class="thumb" (click)="store.switchStory(s.index)" [attr.aria-label]="'Historia ' + (s.index + 1)">
+            @if (s.thumb) {
+              <img [src]="s.thumb" alt="" />
+            }
+            <span class="num">{{ s.index + 1 }}</span>
+          </button>
+          @if (s.index === store.current() && store.storyList().length > 1) {
+            <div class="acts">
+              <button (click)="store.moveStory(s.index, -1)" [disabled]="s.index === 0" aria-label="Mover a la izquierda">
+                <i class="bi bi-chevron-left"></i>
+              </button>
+              <button (click)="store.moveStory(s.index, 1)" [disabled]="s.index === store.storyList().length - 1" aria-label="Mover a la derecha">
+                <i class="bi bi-chevron-right"></i>
+              </button>
+            </div>
+          }
+        </div>
+      }
+      <button class="organize" (click)="store.openOrganizer()">
+        <i class="bi bi-grid-3x3-gap"></i>
+        <span>Organizar</span>
+      </button>
+      }
+    </div>
+  `,
+  styles: `
+    :host {
+      display: block;
+      flex: none;
+      border-bottom: 1px solid var(--line);
+    }
+    .strip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      overflow-x: auto;
+    }
+    .story {
+      flex: none;
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      padding: 3px;
+      border-radius: 12px;
+      border: 1px solid transparent;
+    }
+    .story.active {
+      border-color: var(--text);
+      background: rgba(255, 255, 255, 0.05);
+    }
+    .thumb {
+      position: relative;
+      width: 30px;
+      height: 46px;
+      border-radius: 7px;
+      overflow: hidden;
+      padding: 0;
+      border: none;
+      background: #26262b;
+      cursor: pointer;
+    }
+    .thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      opacity: 0.85;
+    }
+    .num {
+      position: absolute;
+      inset: auto 0 2px 0;
+      text-align: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: #fff;
+      text-shadow: 0 0 3px #000, 0 0 2px #000;
+    }
+    .acts {
+      display: flex;
+      flex-direction: column;
+    }
+    .acts button {
+      background: none;
+      border: none;
+      color: var(--muted);
+      padding: 2px 4px;
+      cursor: pointer;
+    }
+    .acts button:disabled {
+      opacity: 0.25;
+    }
+    .single {
+      font-size: 12px;
+      color: var(--muted);
+      flex: 1;
+    }
+    .organize {
+      font: inherit;
+      flex: none;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1px dashed var(--line);
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      cursor: pointer;
+    }
+  `,
+})
+export class StoryStrip {
+  readonly store = inject(EditorStore);
+}

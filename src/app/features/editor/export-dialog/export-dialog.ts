@@ -104,53 +104,45 @@ export class ExportDialog {
     if (!this.fileName()) this.fileName.set(defaultName());
   }
 
+  /** Qué exportar cuando hay varias historias: solo la actual o todas. */
+  readonly scope = signal<'one' | 'all'>('one');
+  readonly scopeOptions = computed(() => [
+    { label: 'Esta historia', value: 'one' },
+    { label: `Todas (${this.store.stories().length})`, value: 'all' },
+  ]);
+  readonly batch = signal<Result[]>([]);
+
   async start() {
     this.clearResult();
+    this.batch().forEach((r) => URL.revokeObjectURL(r.url));
+    this.batch.set([]);
     this.error.set(null);
     this.busy.set(true);
     this.progress.set(0);
     this.store.pause();
-    const scene = this.store.scene();
-    const media = this.store.media();
     const base = cleanName(this.fileName()) || defaultName();
+    this.abort = new AbortController();
     try {
-      if (!this.store.hasVideo()) {
-        this.stage.set('Creando la imagen…');
-        const fmt = this.imageFormat();
-        const blob = await exportImage(scene, media, this.res(), fmt);
-        this.setResult(blob, `${base}.${fmt === 'png' ? 'png' : 'jpg'}`, `${this.res().w}×${this.res().h} · ${fmt.toUpperCase()}`, []);
+      if (this.scope() === 'all' && this.store.stories().length > 1) {
+        const n = this.store.stories().length;
+        const orig = this.store.current();
+        const out: Result[] = [];
+        try {
+          for (let i = 0; i < n; i++) {
+            if (this.abort.signal.aborted) throw new ExportCancelled();
+            this.store.switchStory(i);
+            await new Promise((r) => setTimeout(r, 50));
+            const r = await this.exportCurrent(`${base} ${i + 1}`, `Historia ${i + 1}/${n} · `);
+            out.push({ ...r, url: URL.createObjectURL(r.blob) });
+            this.batch.set([...out]);
+          }
+        } finally {
+          this.store.switchStory(orig);
+        }
+        this.canShare.set(!!navigator.canShare?.({ files: out.map((r) => new File([r.blob], r.name, { type: r.blob.type })) }));
       } else {
-        this.abort = new AbortController();
-        const r = this.res();
-        const eta = new Eta();
-        let lastUi = 0;
-        this.eta.set('');
-        const out = await exportVideo(
-          scene,
-          media,
-          {
-            res: r,
-            fps: this.fps(),
-            duration: this.store.duration(),
-            bitrate: maxBitrate(r.w, r.h, this.fps()),
-          },
-          (p, label) => {
-            // Máximo ~8 actualizaciones por segundo y tiempo restante real.
-            const now = performance.now();
-            if (p < 1 && now - lastUi < 120) return;
-            lastUi = now;
-            this.progress.set(Math.round(p * 100));
-            this.stage.set(label);
-            this.eta.set(p > 0 && p < 1 ? fmtEta(eta.update(p * 1000, 1000)) : '');
-          },
-          this.abort.signal,
-        );
-        this.setResult(
-          out.blob,
-          `${base}.mp4`,
-          `${out.res.w}×${out.res.h} · ${this.fps()} fps · ${out.codec.toUpperCase()} · ${fmtTime(this.store.duration())}`,
-          out.warnings,
-        );
+        const r = await this.exportCurrent(base, '');
+        this.setResult(r.blob, r.name, r.info, r.warnings);
       }
     } catch (e) {
       if (!(e instanceof ExportCancelled)) {
@@ -162,13 +154,72 @@ export class ExportDialog {
     }
   }
 
+  /** Exporta la historia que está abierta ahora. */
+  private async exportCurrent(base: string, prefix: string): Promise<Omit<Result, 'url'>> {
+    const scene = this.store.scene();
+    const media = this.store.media();
+    if (!this.store.hasVideo()) {
+      this.stage.set(prefix + 'Creando la imagen…');
+      const fmt = this.imageFormat();
+      const blob = await exportImage(scene, media, this.res(), fmt);
+      const name = `${base}.${fmt === 'png' ? 'png' : 'jpg'}`;
+      return { blob, name, info: `${this.res().w}×${this.res().h} · ${fmt.toUpperCase()} · ${fmtBytes(blob.size)}`, warnings: [] };
+    }
+    const r = this.res();
+    const eta = new Eta();
+    let lastUi = 0;
+    this.eta.set('');
+    const out = await exportVideo(
+      scene,
+      media,
+      { res: r, fps: this.fps(), duration: this.store.duration(), bitrate: maxBitrate(r.w, r.h, this.fps()) },
+      (p, label) => {
+        // Máximo ~8 actualizaciones por segundo y tiempo restante real.
+        const now = performance.now();
+        if (p < 1 && now - lastUi < 120) return;
+        lastUi = now;
+        this.progress.set(Math.round(p * 100));
+        this.stage.set(prefix + label);
+        this.eta.set(p > 0 && p < 1 ? fmtEta(eta.update(p * 1000, 1000)) : '');
+      },
+      this.abort!.signal,
+    );
+    return {
+      blob: out.blob,
+      name: `${base}.mp4`,
+      info: `${out.res.w}×${out.res.h} · ${this.fps()} fps · ${out.codec.toUpperCase()} · ${fmtTime(this.store.duration())} · ${fmtBytes(out.blob.size)}`,
+      warnings: out.warnings,
+    };
+  }
+
+  /** Descarga todos los archivos del lote, uno detrás de otro. */
+  async downloadAll() {
+    for (const r of this.batch()) {
+      const a = document.createElement('a');
+      a.href = r.url;
+      a.download = r.name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      await new Promise((res) => setTimeout(res, 400));
+    }
+  }
+
+  async shareAll() {
+    try {
+      await navigator.share({ files: this.batch().map((r) => new File([r.blob], r.name, { type: r.blob.type })) });
+    } catch {
+      /* cancelado */
+    }
+  }
+
   cancel() {
     this.abort?.abort();
   }
 
   private setResult(blob: Blob, name: string, info: string, warnings: string[]) {
     const url = URL.createObjectURL(blob);
-    this.result.set({ blob, url, name, info: `${info} · ${fmtBytes(blob.size)}`, warnings });
+    this.result.set({ blob, url, name, info, warnings });
     if (this.intent() === 'download') {
       // Guardar directamente, sin pulsar otro botón.
       const a = document.createElement('a');

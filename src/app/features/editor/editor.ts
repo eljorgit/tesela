@@ -14,10 +14,12 @@ import { StylePanel } from './panels/style-panel';
 import { Preview } from './preview/preview';
 import { ReceiveDialog } from '../../shared/receive-dialog';
 import { Stage } from './stage/stage';
+import { StoryStrip } from './story-strip/story-strip';
+import { Organizer } from './organizer/organizer';
 
 @Component({
   selector: 'app-editor',
-  imports: [FormsModule, Button, Dialog, Slider, Stage, LayoutPanel, StylePanel, AudioPanel, CellPanel, ExportDialog, Preview, ReceiveDialog],
+  imports: [FormsModule, Button, Dialog, Slider, Stage, LayoutPanel, StylePanel, AudioPanel, CellPanel, ExportDialog, Preview, ReceiveDialog, StoryStrip, Organizer],
   templateUrl: './editor.html',
   styleUrl: './editor.scss',
 })

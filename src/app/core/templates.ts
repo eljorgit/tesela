@@ -1,0 +1,88 @@
+/**
+ * Plantillas propias: el diseño de una historia (huecos, barras, forma, fondo, separación…)
+ * sin las fotos. Se guardan en el navegador y se comparten con un enlace o un QR que lleva
+ * la plantilla entera dentro, sin servidor.
+ */
+import { LayoutNode } from './layout';
+import { StyleSettings } from './models';
+import { CreativeLayout } from './shapes';
+
+export const TEMPLATE_PARAM = 'plantilla';
+const KEY = 'tesela.templates';
+
+export interface Template {
+  id: string;
+  name: string;
+  /** Número de fotos/vídeos para el que está hecha. */
+  count: number;
+  layout: LayoutNode;
+  creative: CreativeLayout | null;
+  style: StyleSettings;
+  createdAt: number;
+}
+
+export function loadTemplates(): Template[] {
+  try {
+    const raw = localStorage.getItem(KEY);
+    const list = raw ? (JSON.parse(raw) as Template[]) : [];
+    return Array.isArray(list) ? list : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveTemplates(list: Template[]) {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(list));
+  } catch {
+    /* sin almacenamiento */
+  }
+}
+
+// --- Enlace: la plantilla va codificada en la propia URL (base64url) ---
+
+function toB64url(s: string) {
+  const bytes = new TextEncoder().encode(s);
+  let bin = '';
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function fromB64url(s: string) {
+  const b64 = s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4);
+  const bin = atob(b64);
+  return new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)));
+}
+
+/** Redondea los números para que el enlace (y el QR) sean más cortos. */
+function compact(v: unknown): unknown {
+  if (typeof v === 'number') return Math.round(v * 10000) / 10000;
+  if (Array.isArray(v)) return v.map(compact);
+  if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, compact(x)]));
+  return v;
+}
+
+export function templateLink(t: Template): string {
+  const { id: _id, createdAt: _c, ...rest } = t;
+  const payload = toB64url(JSON.stringify(compact({ v: 1, ...rest })));
+  return `${location.origin}${location.pathname}?${TEMPLATE_PARAM}=${payload}`;
+}
+
+/** Lee una plantilla de la URL (si la hay). */
+export function templateFromUrl(): Omit<Template, 'id' | 'createdAt'> | null {
+  const p = new URLSearchParams(location.search).get(TEMPLATE_PARAM);
+  if (!p) return null;
+  try {
+    const t = JSON.parse(fromB64url(p));
+    if (!t || typeof t.count !== 'number' || !t.layout || !t.style) return null;
+    return { name: String(t.name || 'Plantilla'), count: t.count, layout: t.layout, creative: t.creative ?? null, style: t.style };
+  } catch {
+    return null;
+  }
+}
+
+export function clearTemplateFromUrl() {
+  const u = new URL(location.href);
+  u.searchParams.delete(TEMPLATE_PARAM);
+  history.replaceState(null, '', u.pathname + u.search + u.hash);
+}

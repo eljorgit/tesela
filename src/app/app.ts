@@ -29,6 +29,7 @@ export class App {
 
   constructor() {
     if (!this.sending) this.store.restoreSession();
+    this.store.importTemplateFromUrl();
     // Aviso cuando se ha descargado una versión nueva de la web.
     const sw = inject(SwUpdate);
     if (sw.isEnabled) {

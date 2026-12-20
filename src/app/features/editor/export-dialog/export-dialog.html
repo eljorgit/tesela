@@ -27,6 +27,25 @@
       </div>
     </div>
 
+    @if (store.stories().length > 1) {
+      <div class="field">
+        <label>Qué exportar</label>
+        <p-selectbutton
+          [options]="scopeOptions()"
+          optionLabel="label"
+          optionValue="value"
+          [allowEmpty]="false"
+          [ngModel]="scope()"
+          (ngModelChange)="scope.set($event)"
+          [disabled]="busy()"
+          size="small"
+        />
+        @if (scope() === 'all') {
+          <span class="hint">Se exporta cada historia por separado, con el nombre seguido de su número.</span>
+        }
+      </div>
+    }
+
     <div class="field">
       <label>Resolución</label>
       <p-select
@@ -88,6 +107,27 @@
       <div class="error"><i class="bi bi-exclamation-triangle"></i> {{ e }}</div>
     }
 
+    @if (batch().length && !busy()) {
+      <div class="result">
+        <div class="ok"><i class="bi bi-check-circle-fill"></i> {{ batch().length }} historias listas</div>
+        @for (r of batch(); track r.url) {
+          <div class="batch-row">
+            <span class="info">{{ r.name }} · {{ r.info }}</span>
+            <a class="dl" [href]="r.url" [download]="r.name" aria-label="Descargar"><i class="bi bi-download"></i></a>
+          </div>
+          @for (w of r.warnings; track $index) {
+            <div class="warn">{{ w }}</div>
+          }
+        }
+        <div class="result-actions">
+          <p-button label="Descargar todas" icon="bi bi-download" (onClick)="downloadAll()" />
+          @if (canShare()) {
+            <p-button label="Compartir todas" [icon]="shareIcon" severity="secondary" [outlined]="true" (onClick)="shareAll()" />
+          }
+        </div>
+      </div>
+    }
+
     @if (result(); as r) {
       <div class="result">
         <div class="ok"><i class="bi bi-check-circle-fill"></i> Listo</div>
@@ -124,10 +164,10 @@
     } @else {
       <p-button label="Cerrar" severity="secondary" [text]="true" (onClick)="close()" />
       <p-button
-        [label]="result() ? 'Exportar de nuevo' : 'Exportar'"
-        [icon]="result() ? 'bi bi-arrow-repeat' : store.hasVideo() ? 'bi bi-film' : 'bi bi-image'"
-        [severity]="result() ? 'secondary' : 'primary'"
-        [outlined]="!!result()"
+        [label]="result() || batch().length ? 'Exportar de nuevo' : scope() === 'all' && store.stories().length > 1 ? 'Exportar todas' : 'Exportar'"
+        [icon]="result() || batch().length ? 'bi bi-arrow-repeat' : store.hasVideo() ? 'bi bi-film' : 'bi bi-image'"
+        [severity]="result() || batch().length ? 'secondary' : 'primary'"
+        [outlined]="!!result() || !!batch().length"
         (onClick)="start()"
       />
     }

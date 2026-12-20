@@ -102,3 +102,25 @@
     font-size: 14px;
   }
 }
+
+.batch-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+
+  .info {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .dl {
+    color: var(--text);
+    padding: 6px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+  }
+}
