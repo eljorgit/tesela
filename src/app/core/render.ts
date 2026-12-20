@@ -71,6 +71,8 @@ export interface Scene {
   texts?: TextItem[];
   /** Escenas (si hay más de una): cada una con su diseño desde un segundo. */
   segments?: SceneSegment[];
+  /** Fotos libres encima del collage (su dibujo va en drawables con la clave «stk:<id>»). */
+  stickers?: { id: string; x: number; y: number; w: number; rotation: number; shadow: boolean; el?: HTMLImageElement; file?: Blob }[];
 }
 
 // ---------------------------------------------------------------------------
@@ -501,6 +503,22 @@ export function renderScene(
     ctx.restore();
   } else {
     drawMorph(ctx, W, H, m.a, m.b, m.p, drawables, time, k);
+  }
+  for (const s of scene.stickers ?? []) {
+    const d = drawables.get('stk:' + s.id) ?? (s.el ? elementDrawable(s.el) : null);
+    if (!d) continue;
+    const w = s.w * k;
+    const h = (w * d.h) / d.w;
+    ctx.save();
+    ctx.translate(s.x * W, s.y * H);
+    ctx.rotate(s.rotation);
+    if (s.shadow) {
+      ctx.shadowColor = 'rgba(0,0,0,0.45)';
+      ctx.shadowBlur = w * 0.05;
+      ctx.shadowOffsetY = w * 0.02;
+    }
+    d.draw(ctx, -w / 2, -h / 2, w, h);
+    ctx.restore();
   }
   for (const t of scene.texts ?? []) drawText(ctx, t, W, H, k);
 }
