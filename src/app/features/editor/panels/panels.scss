@@ -656,6 +656,8 @@
 }
 
 .emoji-grid {
+  max-height: 260px;
+  overflow-y: auto;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(40px, 1fr));
   gap: 4px;
@@ -781,4 +783,118 @@
 .swatches.small .sw {
   width: 26px;
   height: 26px;
+}
+
+.stk-list {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.stk-thumb {
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: repeating-conic-gradient(#27272a 0 25%, #18181b 0 50%) 0 0 / 12px 12px;
+  overflow: hidden;
+  cursor: pointer;
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+  }
+  &.active {
+    border-color: var(--text);
+    box-shadow: 0 0 0 1px var(--text);
+  }
+}
+
+.label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  .label {
+    margin-bottom: 6px;
+  }
+}
+.mini-actions {
+  display: flex;
+  gap: 4px;
+  button {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--text);
+    cursor: pointer;
+    font-size: 15px;
+    &:disabled {
+      opacity: 0.35;
+      cursor: default;
+    }
+    &.danger {
+      color: #f87171;
+      border-color: rgba(248, 113, 113, 0.35);
+    }
+  }
+}
+.more-btn {
+  font: inherit;
+  font-size: 12px;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  padding: 4px 0;
+  i {
+    margin-left: 4px;
+  }
+}
+.fonts.grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  overflow: visible;
+  .font {
+    padding: 8px 4px;
+    font-size: 15px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+.emoji-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+  .hint {
+    margin: 0;
+  }
+}
+.emoji-field {
+  font: inherit;
+  font-size: 15px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--text);
+  outline: none;
+  &:focus {
+    border-color: var(--text);
+  }
+}
+.emoji-tabs {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  .chip {
+    flex: 0 0 auto;
+  }
 }

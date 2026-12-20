@@ -162,6 +162,7 @@ const DEFAULT_GRADIENT: Gradient = { from: '#ff4d6d', to: '#4361ee', angle: 180 
 })
 export class StylePanel {
   readonly frames = FRAMES;
+  readonly frameColor = frameDefaultColor;
   readonly store = inject(EditorStore);
   readonly backgrounds: { label: string; value: BackgroundMode }[] = [
     { label: 'Blanco', value: 'white' },
@@ -183,7 +184,6 @@ export class StylePanel {
   ];
 
   readonly grad = computed(() => this.store.style().gradient ?? DEFAULT_GRADIENT);
-  readonly frameColor = frameDefaultColor;
 
   /** Colores principales de las fotos del collage (se recalcula al cambiar las fotos). */
   readonly palette = computed(() => {
