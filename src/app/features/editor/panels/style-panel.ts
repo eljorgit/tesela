@@ -1,13 +1,16 @@
-import { Component, inject } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { SelectButton } from 'primeng/selectbutton';
 import { Slider } from 'primeng/slider';
 import { EditorStore } from '../../../core/editor-store';
-import { BackgroundMode } from '../../../core/models';
+import { BackgroundMode, Gradient } from '../../../core/models';
+import { ColorField } from '../../../shared/color-field';
+
+const DEFAULT_GRADIENT: Gradient = { from: '#ff4d6d', to: '#4361ee', angle: 180 };
 
 @Component({
   selector: 'app-style-panel',
-  imports: [FormsModule, SelectButton, Slider],
+  imports: [FormsModule, SelectButton, Slider, ColorField],
   template: `
     <div class="label">Fondo</div>
     <p-selectbutton
@@ -23,19 +26,46 @@ import { BackgroundMode } from '../../../core/models';
     @if (store.style().background === 'color') {
       <div class="row">
         <span>Color</span>
-        <input
-          type="color"
-          class="color"
-          [value]="store.style().color"
-          (input)="store.setStyle({ color: $any($event.target).value })"
-        />
+        <app-color-field [value]="store.style().color" (valueChange)="store.setStyle({ color: $event })" />
+      </div>
+    }
+
+    @if (store.style().background === 'gradient') {
+      <div class="grad-presets">
+        @for (g of gradients; track $index) {
+          <button
+            class="grad"
+            [style.background]="css(g)"
+            [class.active]="isGrad(g)"
+            (click)="setGrad(g)"
+            aria-label="Degradado predefinido"
+          ></button>
+        }
+      </div>
+      <div class="row">
+        <span>Colores</span>
+        <span class="grad-colors">
+          <app-color-field [value]="grad().from" (valueChange)="patchGrad({ from: $event })" />
+          <button class="reset" (click)="patchGrad({ from: grad().to, to: grad().from })" aria-label="Invertir colores">
+            <i class="bi bi-arrow-left-right"></i>
+          </button>
+          <app-color-field [value]="grad().to" (valueChange)="patchGrad({ to: $event })" />
+        </span>
+      </div>
+      <div class="slider-row">
+        <span>Ángulo</span>
+        <p-slider [min]="0" [max]="360" [ngModel]="grad().angle" (ngModelChange)="patchGrad({ angle: $event })" />
+        <b>{{ grad().angle }}°</b>
+        <button class="reset" [disabled]="grad().angle === 180" (click)="patchGrad({ angle: 180 })" aria-label="Restablecer">
+          <i class="bi bi-arrow-counterclockwise"></i>
+        </button>
       </div>
     }
 
     @if (store.style().background === 'blur') {
       <div class="label">Desenfocar a partir de</div>
       <div class="thumb-pick">
-        @for (m of store.media(); track m.id; let i = $index) {
+        @for (m of store.media(); track m.id) {
           <button
             class="thumb"
             [class.active]="(store.style().blurSourceId ?? store.media()[0]?.id) === m.id"
@@ -47,25 +77,37 @@ import { BackgroundMode } from '../../../core/models';
       </div>
     }
 
+    <div class="label">Separación entre fotos</div>
+    <div class="row">
+      <span>Color</span>
+      <span class="grad-colors">
+        <button class="pill" [class.active]="!store.style().gapColor" (click)="store.setStyle({ gapColor: null })">Como el fondo</button>
+        <app-color-field [value]="store.style().gapColor ?? '#ffffff'" (valueChange)="store.setStyle({ gapColor: $event })" />
+      </span>
+    </div>
     <div class="slider-row">
-      <span>Separación</span>
+      <span>Grosor</span>
       <p-slider [min]="0" [max]="80" [ngModel]="store.style().gap" (ngModelChange)="store.setStyle({ gap: $event })" />
       <b>{{ store.style().gap }}</b>
+      <button class="reset" [disabled]="store.style().gap === 12" (click)="store.setStyle({ gap: 12 })" aria-label="Restablecer">
+        <i class="bi bi-arrow-counterclockwise"></i>
+      </button>
     </div>
     <div class="slider-row">
       <span>Margen</span>
-      <p-slider
-        [min]="0"
-        [max]="160"
-        [ngModel]="store.style().padding"
-        (ngModelChange)="store.setStyle({ padding: $event })"
-      />
+      <p-slider [min]="0" [max]="160" [ngModel]="store.style().padding" (ngModelChange)="store.setStyle({ padding: $event })" />
       <b>{{ store.style().padding }}</b>
+      <button class="reset" [disabled]="store.style().padding === 0" (click)="store.setStyle({ padding: 0 })" aria-label="Restablecer">
+        <i class="bi bi-arrow-counterclockwise"></i>
+      </button>
     </div>
     <div class="slider-row">
       <span>Esquinas</span>
       <p-slider [min]="0" [max]="100" [ngModel]="store.style().radius" (ngModelChange)="store.setStyle({ radius: $event })" />
       <b>{{ store.style().radius }}</b>
+      <button class="reset" [disabled]="store.style().radius === 0" (click)="store.setStyle({ radius: 0 })" aria-label="Restablecer">
+        <i class="bi bi-arrow-counterclockwise"></i>
+      </button>
     </div>
   `,
   styleUrl: './panels.scss',
@@ -77,7 +119,38 @@ export class StylePanel {
     { label: 'Negro', value: 'black' },
     { label: 'Desenfoque', value: 'blur' },
     { label: 'Color', value: 'color' },
+    { label: 'Degradado', value: 'gradient' },
   ];
+
+  readonly gradients: Gradient[] = [
+    { from: '#ff4d6d', to: '#4361ee', angle: 180 },
+    { from: '#ffb703', to: '#fb5607', angle: 180 },
+    { from: '#06d6a0', to: '#118ab2', angle: 180 },
+    { from: '#f4e3c3', to: '#d4a373', angle: 180 },
+    { from: '#c77dff', to: '#3a0ca3', angle: 135 },
+    { from: '#18181b', to: '#52525b', angle: 180 },
+    { from: '#ff8fab', to: '#ffe5ec', angle: 180 },
+    { from: '#0b132b', to: '#5bc0be', angle: 200 },
+  ];
+
+  readonly grad = computed(() => this.store.style().gradient ?? DEFAULT_GRADIENT);
+
+  css(g: Gradient) {
+    return `linear-gradient(${g.angle}deg, ${g.from}, ${g.to})`;
+  }
+
+  isGrad(g: Gradient) {
+    const c = this.grad();
+    return c.from === g.from && c.to === g.to;
+  }
+
+  setGrad(g: Gradient) {
+    this.store.setStyle({ gradient: { ...g } });
+  }
+
+  patchGrad(p: Partial<Gradient>) {
+    this.store.setStyle({ gradient: { ...this.grad(), ...p } });
+  }
 
   setBg(v: BackgroundMode) {
     this.store.setStyle({ background: v });

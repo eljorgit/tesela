@@ -1,0 +1,154 @@
+import { Component, computed, input, output, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { ColorPicker } from 'primeng/colorpicker';
+import { Popover } from 'primeng/popover';
+
+const PALETTE = [
+  '#ffffff', '#f4f4f5', '#a1a1aa', '#3f3f46', '#18181b', '#000000',
+  '#ff4d6d', '#ff8fab', '#ffb703', '#fb8500', '#f4e3c3', '#d4a373',
+  '#06d6a0', '#2a9d8f', '#118ab2', '#4361ee', '#7209b7', '#c77dff',
+];
+
+function normalize(v: string): string | null {
+  let s = v.trim().replace(/^#/, '');
+  if (/^[0-9a-f]{3}$/i.test(s)) s = s.split('').map((c) => c + c).join('');
+  return /^[0-9a-f]{6}$/i.test(s) ? `#${s.toLowerCase()}` : null;
+}
+
+/** Selector de color: muestra el color y abre una rueda completa, código hexadecimal y paleta. */
+@Component({
+  selector: 'app-color-field',
+  imports: [FormsModule, ColorPicker, Popover],
+  template: `
+    <button class="field" type="button" (click)="pop.toggle($event)" [attr.aria-label]="'Color ' + value()">
+      <span class="chip" [style.background]="value()"></span>
+      <span class="hex">{{ value().toUpperCase() }}</span>
+    </button>
+
+    <p-popover #pop appendTo="body">
+      <div class="picker">
+        <p-colorpicker [inline]="true" format="hex" [ngModel]="value()" (ngModelChange)="fromPicker($event)" />
+        <div class="hex-row">
+          <span class="chip big" [style.background]="value()"></span>
+          <span class="hash">#</span>
+          <input
+            class="hex-input"
+            [value]="hexText()"
+            (input)="onHex($any($event.target).value)"
+            maxlength="7"
+            spellcheck="false"
+            autocomplete="off"
+            aria-label="Código hexadecimal"
+          />
+        </div>
+        <div class="palette">
+          @for (c of palette; track c) {
+            <button type="button" class="sw" [style.background]="c" [class.active]="value() === c" (click)="set(c)"></button>
+          }
+        </div>
+      </div>
+    </p-popover>
+  `,
+  styles: `
+    :host {
+      display: inline-block;
+    }
+    .field {
+      font: inherit;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 10px 4px 4px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: transparent;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .chip {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.15);
+      flex: none;
+    }
+    .chip.big {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+    }
+    .hex {
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.02em;
+    }
+    .picker {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      width: 214px;
+    }
+    .hex-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .hash {
+      color: var(--muted);
+    }
+    .hex-input {
+      flex: 1;
+      min-width: 0;
+      font: inherit;
+      font-size: 16px;
+      text-transform: uppercase;
+      padding: 6px 8px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: #0b0b0d;
+      color: var(--text);
+    }
+    .palette {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 6px;
+    }
+    .sw {
+      aspect-ratio: 1;
+      border-radius: 50%;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.15);
+    }
+    .sw.active {
+      box-shadow: 0 0 0 2px #111, 0 0 0 4px #fff;
+    }
+    :host ::ng-deep .p-colorpicker-panel {
+      width: 214px;
+    }
+  `,
+})
+export class ColorField {
+  readonly value = input.required<string>();
+  readonly valueChange = output<string>();
+  readonly palette = PALETTE;
+  private typing = signal<string | null>(null);
+  readonly hexText = computed(() => this.typing() ?? this.value().replace('#', '').toUpperCase());
+
+  set(c: string) {
+    this.typing.set(null);
+    this.valueChange.emit(c);
+  }
+
+  fromPicker(v: string) {
+    const c = normalize(String(v ?? ''));
+    if (c && c !== this.value()) this.set(c);
+  }
+
+  onHex(v: string) {
+    this.typing.set(v.replace('#', '').toUpperCase());
+    const c = normalize(v);
+    if (c) this.valueChange.emit(c);
+  }
+}
