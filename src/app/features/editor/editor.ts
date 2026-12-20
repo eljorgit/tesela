@@ -41,7 +41,7 @@ export class Editor {
   readonly tabs: { id: PanelTab; icon: string; label: string }[] = [
     { id: 'layouts', icon: 'bi-grid-1x2', label: 'Diseño' },
     { id: 'style', icon: 'bi-palette2', label: 'Fondo' },
-    { id: 'text', icon: 'bi-fonts', label: 'Texto' },
+    { id: 'text', icon: 'bi-layers', label: 'Encima' },
     { id: 'audio', icon: 'bi-music-note-beamed', label: 'Sonido' },
     { id: 'cell', icon: 'bi-bounding-box-circles', label: 'Celda' },
   ];
