@@ -1,6 +1,8 @@
 import { ChipSelect } from '../../../shared/chip-select';
-import { Component, ElementRef, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
+import { Component, ElementRef, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { CutoutPicker } from './cutout-picker';
+import { CropDialog } from './crop-dialog';
+import { LAYER_SHAPES } from '../../../core/crop-shape';
 import { STICKERS } from '../../../core/stickers';
 import { HOLDERS } from '../../../core/holders';
 import { defaultColors, editableTexts, holderDef, holderThumb, stickerDef, thumbUrl } from '../../../core/decor';
@@ -29,94 +31,13 @@ function splitEmojis(s: string): string[] {
 
 @Component({
   selector: 'app-text-panel',
-  imports: [ChipSelect, CutoutPicker, FormsModule, AppSlider, ColorField, DecimalPipe],
+  imports: [ChipSelect, CutoutPicker, CropDialog, FormsModule, AppSlider, ColorField, DecimalPipe],
   template: `
-    <div class="tools five">
-      <button class="tool" (click)="closePanels(); store.addText()">
-        <i [class]="store.texts().length ? 'bi bi-plus-lg' : 'bi bi-fonts'"></i><span>{{ store.texts().length ? 'Otro texto' : 'Texto' }}</span>
-      </button>
-      <button class="tool" [class.active]="emojiOpen()" (click)="decoOpen.set(null); toggleEmoji()">
-        <i class="bi bi-emoji-smile"></i><span>Emoji</span>
-      </button>
-      <button class="tool" (click)="closePanels(); photoInput.click()">
-        <i [class]="hasPhotos() ? 'bi bi-plus-lg' : 'bi bi-image'"></i><span>{{ hasPhotos() ? 'Otra foto' : 'Foto' }}</span>
-      </button>
-      <button class="tool" [class.active]="decoOpen() === 'deco'" (click)="toggleDeco('deco')">
-        <i class="bi bi-star"></i><span>Pegatina</span>
-      </button>
-      <button class="tool" [class.active]="decoOpen() === 'holder'" (click)="toggleDeco('holder')">
-        <i class="bi bi-phone"></i><span>Marco</span>
-      </button>
-    </div>
-
-    @if (decoOpen() === 'deco') {
-      <div class="emoji-tabs deco-tabs">
-        @for (g of stickerGroups; track g) {
-          <button class="chip" [class.active]="decoGroup() === g" (click)="decoGroup.set(g)">{{ g }}</button>
-        }
-      </div>
-      <div class="deco-grid">
-        @for (d of groupStickers(); track d.id) {
-          <button (click)="store.addDeco(d.id); decoOpen.set(null)" [attr.aria-label]="d.label" [title]="d.label">
-            <img [src]="d.thumb" alt="" loading="lazy" />
-          </button>
-        }
-      </div>
-    }
-    @if (decoOpen() === 'holder') {
-      <p class="hint">Un marco con hueco: ponlo donde quieras y dentro va una foto o un vídeo.</p>
-      <div class="deco-grid holders">
-        @for (h of holders; track h.id) {
-          <button (click)="store.addHolder(h.id); decoOpen.set(null)" [attr.aria-label]="h.label">
-            <img [src]="h.thumb" alt="" loading="lazy" />
-            <span>{{ h.label }}</span>
-          </button>
-        }
-      </div>
-    }
-    <input #holderInput type="file" accept="image/*,video/*" hidden (change)="setHolderFile($event)" />
     <app-cutout-picker #picker [(visible)]="cutOpen" [mediaId]="cutMedia()" target="sticker" />
     <input #photoInput type="file" accept="image/*" multiple hidden (change)="addPhotos($event)" />
-
-    @if (emojiOpen()) {
-      <div class="emoji-box">
-        <input
-          #emojiField
-          class="emoji-field"
-          type="text"
-          inputmode="text"
-          enterkeyhint="done"
-          autocomplete="off"
-          [placeholder]="emojiPlaceholder"
-          (input)="onEmojiInput($event)"
-          data-no-tr
-        />
-        <p class="hint">{{ keyboardHint }}</p>
-        <div class="emoji-tabs">
-          @for (g of emojiGroups; track g.label; let i = $index) {
-            <button class="chip" [class.active]="emojiTab() === i" (click)="emojiTab.set(i)"><span data-no-tr>{{ first(g.list) }}</span> {{ g.label }}</button>
-          }
-        </div>
-        <div class="emoji-grid" data-no-tr>
-          @for (e of shownEmojis(); track $index) {
-            <button (click)="store.addEmoji(e); emojiOpen.set(false)" [attr.aria-label]="e">{{ e }}</button>
-          }
-        </div>
-      </div>
-    }
-
-    @if (store.stickers().length) {
-      <div class="label">Encima del collage</div>
-      <div class="stk-list">
-        @for (s of store.stickers(); track s.id) {
-          <button class="stk-thumb" [class.active]="store.selectedStickerId() === s.id" (click)="store.selectSticker(s.id)" [attr.aria-label]="'Foto ' + ($index + 1)">
-            <img [src]="thumbOf(s)" alt="" />
-          </button>
-        }
-      </div>
-    }
-
-    @if (!emojiOpen() && !decoOpen() && store.selectedSticker(); as s) {
+    <input #holderInput type="file" accept="image/*,video/*" hidden (change)="setHolderFile($event)" />
+    @if (mode() === 'layer') {
+    @if (store.selectedSticker(); as s) {
       <div class="label-row">
         <div class="label">{{ s.kind === 'deco' ? 'Pegatina elegida' : s.kind === 'holder' ? 'Marco elegido' : 'Foto elegida' }}</div>
         <div class="mini-actions">
@@ -160,6 +81,16 @@ function splitEmojis(s: string): string[] {
           }
         }
       } @else {
+        <div class="sub-label">Recorte y forma</div>
+        <div class="chips">
+          <button class="chip" (click)="cropOpen.set(true)"><i class="bi bi-crop"></i> Recortar</button>
+          @if (s.crop) {
+            <button class="chip" (click)="store.updateSticker(s.id, { crop: null })"><i class="bi bi-arrow-counterclockwise"></i> Sin recorte</button>
+          }
+        </div>
+        <app-chips style="margin-top: 8px" [options]="shapes" [value]="s.shape ?? 'rect'" (valueChange)="store.updateSticker(s.id, { shape: $event })" />
+        <app-crop-dialog [(visible)]="cropOpen" [stickerId]="s.id" />
+        <div class="sub-label">Fondo</div>
         <app-chips [options]="cutOptions" [value]="s.cut" (valueChange)="setCut(s, $event)" [disabled]="!!store.cutting()" />
         @if (s.cut) {
           <div class="chips" style="margin-top: 8px">
@@ -184,6 +115,91 @@ function splitEmojis(s: string): string[] {
         <button class="chip" (click)="centerSticker(s.id)"><i class="bi bi-align-center"></i> Centrar</button>
       </div>
       <p class="hint">Arrástrala por donde quieras, incluso entre diapositivas de un carrusel. Pellízcala para cambiar el tamaño o girarla.</p>
+    }
+
+    } @else {
+
+    <div class="tools five">
+      <button class="tool" (click)="closePanels(); store.addText()">
+        <i [class]="store.texts().length ? 'bi bi-plus-lg' : 'bi bi-fonts'"></i><span>{{ store.texts().length ? 'Otro texto' : 'Texto' }}</span>
+      </button>
+      <button class="tool" [class.active]="emojiOpen()" (click)="decoOpen.set(null); toggleEmoji()">
+        <i class="bi bi-emoji-smile"></i><span>Emoji</span>
+      </button>
+      <button class="tool" (click)="closePanels(); photoInput.click()">
+        <i [class]="hasPhotos() ? 'bi bi-plus-lg' : 'bi bi-image'"></i><span>{{ hasPhotos() ? 'Otra foto' : 'Foto' }}</span>
+      </button>
+      <button class="tool" [class.active]="decoOpen() === 'deco'" (click)="toggleDeco('deco')">
+        <i class="bi bi-star"></i><span>Pegatina</span>
+      </button>
+      <button class="tool" [class.active]="decoOpen() === 'holder'" (click)="toggleDeco('holder')">
+        <i class="bi bi-phone"></i><span>Marco</span>
+      </button>
+    </div>
+
+    @if (decoOpen() === 'deco') {
+      <div class="emoji-tabs deco-tabs">
+        @for (g of stickerGroups; track g) {
+          <button class="chip" [class.active]="decoGroup() === g" (click)="decoGroup.set(g)">{{ g }}</button>
+        }
+      </div>
+      <div class="deco-grid">
+        @for (d of groupStickers(); track d.id) {
+          <button (click)="store.addDeco(d.id); decoOpen.set(null)" [attr.aria-label]="d.label" [title]="d.label">
+            <img [src]="d.thumb" alt="" loading="lazy" />
+          </button>
+        }
+      </div>
+    }
+    @if (decoOpen() === 'holder') {
+      <p class="hint">Un marco con hueco: ponlo donde quieras y dentro va una foto o un vídeo.</p>
+      <div class="deco-grid holders">
+        @for (h of holders; track h.id) {
+          <button (click)="store.addHolder(h.id); decoOpen.set(null)" [attr.aria-label]="h.label">
+            <img [src]="h.thumb" alt="" loading="lazy" />
+            <span>{{ h.label }}</span>
+          </button>
+        }
+      </div>
+    }
+
+
+    @if (emojiOpen()) {
+      <div class="emoji-box">
+        <input
+          #emojiField
+          class="emoji-field"
+          type="text"
+          inputmode="text"
+          enterkeyhint="done"
+          autocomplete="off"
+          [placeholder]="emojiPlaceholder"
+          (input)="onEmojiInput($event)"
+          data-no-tr
+        />
+        <p class="hint">{{ keyboardHint }}</p>
+        <div class="emoji-tabs">
+          @for (g of emojiGroups; track g.label; let i = $index) {
+            <button class="chip" [class.active]="emojiTab() === i" (click)="emojiTab.set(i)"><span data-no-tr>{{ first(g.list) }}</span> {{ g.label }}</button>
+          }
+        </div>
+        <div class="emoji-grid" data-no-tr>
+          @for (e of shownEmojis(); track $index) {
+            <button (click)="store.addEmoji(e); emojiOpen.set(false)" [attr.aria-label]="e">{{ e }}</button>
+          }
+        </div>
+      </div>
+    }
+
+    @if (store.stickers().length) {
+      <div class="label">Encima del collage</div>
+      <div class="stk-list">
+        @for (s of store.stickers(); track s.id) {
+          <button class="stk-thumb" [class.active]="store.selectedStickerId() === s.id" (click)="store.selectSticker(s.id)" [attr.aria-label]="'Foto ' + ($index + 1)">
+            <img [src]="thumbOf(s)" alt="" />
+          </button>
+        }
+      </div>
     }
 
     @if (store.texts().length > 1) {
@@ -290,6 +306,7 @@ function splitEmojis(s: string): string[] {
     } @else {
       <p class="hint">Toca un texto o una foto del lienzo para editarla.</p>
     }
+    }
   `,
   styleUrl: './panels.scss',
 })
@@ -355,7 +372,7 @@ export class TextPanel {
 
   readonly cutOptions = [
     { label: 'Con fondo', value: false },
-    { label: 'Sin fondo', value: true, icon: 'bi-scissors' },
+    { label: 'Quitar el fondo', value: true, icon: 'bi-scissors' },
   ];
   readonly cutOpen = signal(false);
   readonly cutMedia = signal<string | null>(null);
@@ -378,6 +395,10 @@ export class TextPanel {
 
   // ---- Pegatinas y marcos ----
   readonly decoOpen = signal<'deco' | 'holder' | null>(null);
+  /** 'layer': solo los ajustes de lo elegido encima (en la pestaña Selección). */
+  readonly mode = input<'all' | 'layer'>('all');
+  readonly cropOpen = signal(false);
+  readonly shapes = LAYER_SHAPES;
   readonly stickerGroups = [...new Set(STICKERS.map((s) => s.group))];
   readonly decoGroup = signal(this.stickerGroups[0]);
   private readonly stickerItems = STICKERS.map((s) => ({ ...s, thumb: thumbUrl(s.svg) }));
