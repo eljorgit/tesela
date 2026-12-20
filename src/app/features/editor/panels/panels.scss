@@ -746,3 +746,13 @@
   margin-top: 10px;
   color: #fca5a5;
 }
+
+.spin {
+  display: inline-block;
+  animation: spin 1s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
