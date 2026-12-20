@@ -13,8 +13,47 @@ const DEFAULT_GRADIENT: Gradient = { from: '#ff4d6d', to: '#4361ee', angle: 180 
   selector: 'app-style-panel',
   imports: [ChipSelect, FormsModule, AppSlider, ColorField],
   template: `
+    <div class="label first">Espacio y esquinas</div>
+    <div class="space-presets">
+      @for (p of spacePresets; track p.label) {
+        <button class="sp" [class.active]="isSpace(p)" (click)="store.setStyle({ gap: p.gap, padding: p.padding, radius: p.radius })" [attr.aria-label]="p.label">
+          <svg viewBox="0 0 36 64" width="30" height="52" aria-hidden="true">
+            <rect x="0" y="0" width="36" height="64" rx="3" class="bgr" />
+            @for (r of spaceRects(p); track $index) {
+              <rect [attr.x]="r.x" [attr.y]="r.y" [attr.width]="r.w" [attr.height]="r.h" [attr.rx]="r.r" class="cel" />
+            }
+          </svg>
+          <span>{{ p.label }}</span>
+        </button>
+      }
+    </div>
+    <div class="slider-row">
+      <span>Separación</span>
+      <app-slider [min]="0" [max]="80" [ngModel]="store.style().gap" (ngModelChange)="store.setStyle({ gap: $event })" />
+      <b>{{ store.style().gap }}</b>
+      <button class="reset" [disabled]="store.style().gap === 0" (click)="store.setStyle({ gap: 0 })" aria-label="Restablecer">
+        <i class="bi bi-arrow-counterclockwise"></i>
+      </button>
+    </div>
+    <div class="slider-row">
+      <span>Margen</span>
+      <app-slider [min]="0" [max]="160" [ngModel]="store.style().padding" (ngModelChange)="store.setStyle({ padding: $event })" />
+      <b>{{ store.style().padding }}</b>
+      <button class="reset" [disabled]="store.style().padding === 0" (click)="store.setStyle({ padding: 0 })" aria-label="Restablecer">
+        <i class="bi bi-arrow-counterclockwise"></i>
+      </button>
+    </div>
+    <div class="slider-row">
+      <span>Esquinas</span>
+      <app-slider [min]="0" [max]="100" [ngModel]="store.style().radius" (ngModelChange)="store.setStyle({ radius: $event })" />
+      <b>{{ store.style().radius }}</b>
+      <button class="reset" [disabled]="store.style().radius === 0" (click)="store.setStyle({ radius: 0 })" aria-label="Restablecer">
+        <i class="bi bi-arrow-counterclockwise"></i>
+      </button>
+    </div>
+
     @if (palette().colors.length) {
-      <div class="label first">Colores de tus fotos</div>
+      <div class="label">Colores de tus fotos</div>
       <div class="swatches">
         @for (c of palette().colors; track c) {
           <button
@@ -105,13 +144,31 @@ const DEFAULT_GRADIENT: Gradient = { from: '#ff4d6d', to: '#4361ee', angle: 180 
     </div>
     @if ((store.style().frame ?? 'none') !== 'none') {
       <div class="sub-label">Color del marco</div>
-      <app-color-field
-        [value]="store.style().frameColor || frameColor(store.style().frame)"
-        (valueChange)="store.setStyle({ frameColor: $event })"
-      />
+      <div class="row">
+        <span class="grad-colors">
+          <button class="pill" [class.active]="!store.style().frameColor" (click)="store.setStyle({ frameColor: '' })">De serie</button>
+          <button class="pill" [class.active]="store.style().frameColor === bgColor()" (click)="store.setStyle({ frameColor: bgColor() })">Como el fondo</button>
+          <app-color-field
+            [value]="store.style().frameColor || frameColor(store.style().frame)"
+            (valueChange)="store.setStyle({ frameColor: $event })"
+          />
+        </span>
+      </div>
+      <div class="swatches small">
+        @for (c of frameSwatches(); track c) {
+          <button
+            class="sw"
+            [style.background]="c"
+            [class.active]="store.style().frameColor === c"
+            (click)="store.setStyle({ frameColor: c })"
+            [attr.aria-label]="'Marco ' + c"
+            data-no-tr
+          ></button>
+        }
+      </div>
     }
 
-    <div class="label">Separación entre fotos</div>
+    <div class="label">Color de la separación</div>
     <div class="row">
       <span>Color</span>
       <span class="grad-colors">
@@ -133,36 +190,51 @@ const DEFAULT_GRADIENT: Gradient = { from: '#ff4d6d', to: '#4361ee', angle: 180 
         }
       </div>
     }
-    <div class="slider-row">
-      <span>Grosor</span>
-      <app-slider [min]="0" [max]="80" [ngModel]="store.style().gap" (ngModelChange)="store.setStyle({ gap: $event })" />
-      <b>{{ store.style().gap }}</b>
-      <button class="reset" [disabled]="store.style().gap === 0" (click)="store.setStyle({ gap: 0 })" aria-label="Restablecer">
-        <i class="bi bi-arrow-counterclockwise"></i>
-      </button>
-    </div>
-    <div class="slider-row">
-      <span>Margen</span>
-      <app-slider [min]="0" [max]="160" [ngModel]="store.style().padding" (ngModelChange)="store.setStyle({ padding: $event })" />
-      <b>{{ store.style().padding }}</b>
-      <button class="reset" [disabled]="store.style().padding === 0" (click)="store.setStyle({ padding: 0 })" aria-label="Restablecer">
-        <i class="bi bi-arrow-counterclockwise"></i>
-      </button>
-    </div>
-    <div class="slider-row">
-      <span>Esquinas</span>
-      <app-slider [min]="0" [max]="100" [ngModel]="store.style().radius" (ngModelChange)="store.setStyle({ radius: $event })" />
-      <b>{{ store.style().radius }}</b>
-      <button class="reset" [disabled]="store.style().radius === 0" (click)="store.setStyle({ radius: 0 })" aria-label="Restablecer">
-        <i class="bi bi-arrow-counterclockwise"></i>
-      </button>
-    </div>
   `,
   styleUrl: './panels.scss',
 })
 export class StylePanel {
   readonly frames = FRAMES;
   readonly frameColor = frameDefaultColor;
+  /** Espacio entre fotos, margen y esquinas de un toque. */
+  readonly spacePresets = [
+    { label: 'Sin bordes', gap: 0, padding: 0, radius: 0 },
+    { label: 'Fino', gap: 8, padding: 8, radius: 0 },
+    { label: 'Grueso', gap: 24, padding: 24, radius: 0 },
+    { label: 'Redondeado', gap: 16, padding: 16, radius: 32 },
+    { label: 'Burbujas', gap: 24, padding: 40, radius: 90 },
+    { label: 'Con aire', gap: 20, padding: 80, radius: 10 },
+    { label: 'Para marcos', gap: 12, padding: 72, radius: 0 },
+  ];
+
+  isSpace(p: { gap: number; padding: number; radius: number }) {
+    const st = this.store.style();
+    return st.gap === p.gap && st.padding === p.padding && st.radius === p.radius;
+  }
+
+  /** Miniatura: 4 celdas con ese espacio (escala de la base 1080 a 36 px). */
+  spaceRects(p: { gap: number; padding: number; radius: number }) {
+    const k = 36 / 1080;
+    const pad = p.padding * k;
+    const gap = p.gap * k;
+    const w = (36 - pad * 2 - gap) / 2;
+    const h = (64 - pad * 2 - gap) / 2;
+    const r = Math.min(p.radius * k, w / 2);
+    return [0, 1].flatMap((i) => [0, 1].map((j) => ({ x: pad + i * (w + gap), y: pad + j * (h + gap), w, h, r })));
+  }
+  /** Color del fondo (el sólido, o el primero del degradado). */
+  readonly bgColor = computed(() => {
+    const st = this.store.style();
+    if (st.background === 'gradient' && st.gradient) return st.gradient.from;
+    if (st.background === 'black') return '#000000';
+    if (st.background === 'white') return '#ffffff';
+    return st.color;
+  });
+  /** Básicos y los colores de tus fotos. */
+  readonly frameSwatches = computed(() => {
+    const base = ['#ffffff', '#000000', '#fbfaf7', '#d9c7a7', '#ff4d6d', '#ff9f1c', '#ffd166', '#06d6a0', '#4cc9f0', '#9b5de5'];
+    return [...new Set([...base, ...this.palette().colors])];
+  });
   readonly store = inject(EditorStore);
   readonly backgrounds: { label: string; value: BackgroundMode }[] = [
     { label: 'Blanco', value: 'white' },

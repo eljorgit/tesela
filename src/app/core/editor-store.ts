@@ -1,5 +1,5 @@
 import { Injectable, computed, signal } from '@angular/core';
-import { LayoutNode, Preset, cloneLayout, equalize, presetsFor, slidePresets, transpose } from './layout';
+import { LayoutNode, Preset, cloneLayout, equalize, presetsFor, slidePresets, transpose, visualKey } from './layout';
 import { disposeMedia, isSupportedFile, loadMedia } from './media-loader';
 import {
   DEFAULT_TRANSFORM,
@@ -47,6 +47,7 @@ import { tr } from './i18n';
 import { NoPersonError, removeBackground } from './cutout';
 import { holderCanvas, holderDef, stickerCanvas } from './decor';
 import { holePath } from './holders';
+import { alphaBox, croppedCanvas } from './crop-shape';
 import { CellShape, CreativeKind, CreativeLayout, creativeSupports } from './shapes';
 
 export interface NoticeAction {
@@ -208,8 +209,8 @@ export class EditorStore {
 
   presetsOf(n: number): Preset[] {
     const extra = slidePresets(n, this.slides());
-    const seen = new Set(extra.map((p) => p.id.split(':').slice(1).join(':')));
-    return [...extra, ...presetsFor(n).filter((p) => !seen.has(p.id))].slice(0, 26);
+    const seen = new Set(extra.map((p) => visualKey(p.node)));
+    return [...extra, ...presetsFor(n).filter((p) => !seen.has(visualKey(p.node)))].slice(0, 30);
   }
 
   setFormat(f: Partial<Format>) {
@@ -400,7 +401,7 @@ export class EditorStore {
         keyframes: m.keyframes,
         ease: m.ease,
         adjust: m.adjust,
-        focus: m.smart === false ? null : (m.focus ?? null),
+        focus: m.smart === true ? (m.focus ?? null) : null,
         focusAt: this.followFn(m),
       })),
       style: this.style(),
@@ -419,6 +420,14 @@ export class EditorStore {
         const m = this.registry.get(s.mediaId);
         if (!m) return [];
         const cut = s.cut && m.cutout && m.cutoutEl;
+        // Sin fondo: el recuadro se ajusta a lo recortado (no a la foto entera).
+        const auto = cut && !s.crop ? alphaBox(m.cutoutEl as HTMLImageElement) : null;
+        if (s.crop || auto || (s.shape && s.shape !== 'rect')) {
+          // Recortada o con forma: se pinta un lienzo con ese trozo (también al exportar).
+          const base = (cut ? m.cutoutEl : m.el) as HTMLImageElement;
+          const c = croppedCanvas(base.src, base, s.crop ?? auto, s.shape, 2000);
+          return c ? [{ ...s, el: c as unknown as HTMLImageElement, file: undefined }] : [];
+        }
         return [{ ...s, el: (cut ? m.cutoutEl : m.el) as HTMLImageElement, file: cut ? m.cutout! : m.file }];
       }),
     };
@@ -429,6 +438,16 @@ export class EditorStore {
   /** Id de la foto que se está recortando, o null. */
   readonly cutting = signal<string | null>(null);
   readonly stickers = signal<Sticker[]>([]);
+  /** Mover cada celda por separado (si no, la línea entera de la rejilla). Se recuerda. */
+  readonly freeDividers = signal(readFlag('tesela.freeDividers'));
+  setFreeDividers(on: boolean) {
+    this.freeDividers.set(on);
+    try {
+      localStorage.setItem('tesela.freeDividers', on ? '1' : '0');
+    } catch {
+      /* sin almacenamiento */
+    }
+  }
   readonly selectedStickerId = signal<string | null>(null);
   readonly selectedSticker = computed(() => this.stickers().find((s) => s.id === this.selectedStickerId()) ?? null);
 
@@ -521,13 +540,13 @@ export class EditorStore {
   }
 
   /** Recorta a las personas de una foto (se guarda, y se puede deshacer). */
-  async ensureCutout(m: MediaItem, point?: { x: number; y: number } | null): Promise<boolean> {
-    // Sin punto se reutiliza el recorte que haya; con punto se rehace en ese sitio.
-    if (point === undefined && m.cutout && m.cutoutEl) return true;
+  async ensureCutout(m: MediaItem, point?: { x: number; y: number } | null, lasso?: { x: number; y: number }[] | null): Promise<boolean> {
+    // Sin punto se reutiliza el recorte que haya; con punto (o rodeando) se rehace.
+    if (point === undefined && !lasso && m.cutout && m.cutoutEl) return true;
     if (m.kind !== 'image') return false;
     this.cutting.set(m.id);
     try {
-      const file = await removeBackground(m.file, point ?? null);
+      const file = await removeBackground(m.file, point ?? null, m.el as HTMLImageElement, lasso ?? null);
       const url = URL.createObjectURL(file);
       const img = new Image();
       img.src = url;
@@ -546,18 +565,18 @@ export class EditorStore {
   }
 
   /** Quitar o devolver el fondo a la foto de una celda. */
-  async setBgRemoved(id: string, on: boolean, point?: { x: number; y: number } | null) {
+  async setBgRemoved(id: string, on: boolean, point?: { x: number; y: number } | null, lasso?: { x: number; y: number }[] | null) {
     const m = this.find(id);
     if (!m) return;
-    if (on && !(await this.ensureCutout(m, point))) return;
+    if (on && !(await this.ensureCutout(m, point, lasso))) return;
     m.bgRemoved = on;
     this.touch();
   }
 
   /** Recortar tocando un objeto: la foto de una capa o de una celda. */
-  async cutAt(mediaId: string, point: { x: number; y: number } | null): Promise<boolean> {
+  async cutAt(mediaId: string, point: { x: number; y: number } | null, lasso?: { x: number; y: number }[] | null): Promise<boolean> {
     const m = this.registry.get(mediaId);
-    if (!m || !(await this.ensureCutout(m, point))) return false;
+    if (!m || !(await this.ensureCutout(m, point, lasso))) return false;
     const sel = this.selectedStickerId();
     if (sel) this.updateSticker(sel, { cut: true });
     this.touch();
@@ -617,7 +636,7 @@ export class EditorStore {
     if (id) {
       this.selectedId.set(null);
       this.selectedTextId.set(null);
-      this.tab.set('text');
+      this.tab.set('cell');
     }
   }
 
@@ -659,14 +678,15 @@ export class EditorStore {
   /** Vídeo que sigue al sujeto: posición en cada instante de la historia. */
   private followFn(m: MediaItem) {
     const f = m.focus as VideoFocus | null | undefined;
-    if (m.kind !== 'video' || m.smart === false || m.follow === false || !f?.track?.length) return null;
+    if (m.kind !== 'video' || m.smart !== true || m.follow === false || !f?.track?.length) return null;
     const track = f.track;
     return (t: number) => trackAt(track, m.trimStart + frameAt(m, t, this.duration()).local);
   }
 
   /** Analiza fotos y vídeos (en cola, uno detrás de otro). */
   analyze(items: MediaItem[], opts: { force?: boolean; recenter?: boolean } = {}) {
-    const list = items.filter((m) => m.smart !== false && (opts.force || m.focus === undefined));
+    // Se analiza siempre en segundo plano; solo se aplica a las que tienen el encuadre activado.
+    const list = items.filter((m) => opts.force || m.focus === undefined);
     if (!list.length) return this.smartChain;
     this.smartChain = this.smartChain.then(async () => {
       let found = { face: 0, object: 0, salient: 0 };
@@ -701,15 +721,29 @@ export class EditorStore {
 
   /** Botón «Encuadre inteligente»: vuelve a buscar en todas y las recoloca. */
   reframeAll() {
-    for (const m of this.media()) if (m.smart === false) m.smart = true;
-    this.analyze(this.media(), { force: true, recenter: true }).then(() => this.touch());
+    for (const m of this.media()) {
+      m.smart = true;
+      m.transform = { ...m.transform, x: 0, y: 0 };
+    }
+    this.touch();
+    this.analyze(this.media()).then(() => {
+      const c = { face: 0, object: 0, salient: 0 };
+      for (const m of this.media()) if (m.focus) c[m.focus.kind]++;
+      const parts: string[] = [];
+      if (c.face) parts.push(`${c.face} con caras`);
+      if (c.object) parts.push(`${c.object} con objetos`);
+      if (c.salient) parts.push(`${c.salient} por lo que destaca`);
+      this.notify(`Encuadre inteligente: ${parts.join(', ') || 'nada que encuadrar'}.`);
+      this.touch();
+    });
   }
 
   setSmart(id: string, on: boolean) {
     const m = this.find(id);
     if (!m) return;
     m.smart = on;
-    if (on && m.focus === undefined) this.analyze([m]);
+    if (on) m.transform = { ...m.transform, x: 0, y: 0 };
+    if (on && m.focus === undefined) this.analyze([m]).then(() => this.touch());
     this.touch();
   }
 
@@ -1203,7 +1237,9 @@ export class EditorStore {
       if (this.tab() === 'cell') this.tab.set('layouts');
     }
     this.version.update((v) => v + 1);
-    this.committed = json;
+    // La base es la foto real tras restaurar (puede diferir del texto guardado en detalles),
+    // así un cambio automático posterior no se toma por una acción nueva que borre el «rehacer».
+    this.committed = this.snapshot();
     this.restoring = false;
     this.seek(Math.min(this.clock, this.duration()));
   }
@@ -1619,6 +1655,7 @@ export class EditorStore {
     this.selectedId.set(id);
     if (id) {
       this.selectedTextId.set(null);
+      this.selectedStickerId.set(null);
       this.tab.set('cell');
     }
   }
@@ -1989,5 +2026,13 @@ export class EditorStore {
 
   find(id: string) {
     return this.media().find((m) => m.id === id);
+  }
+}
+
+function readFlag(key: string): boolean {
+  try {
+    return localStorage.getItem(key) === '1';
+  } catch {
+    return false;
   }
 }

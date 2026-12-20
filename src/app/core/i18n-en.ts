@@ -234,8 +234,8 @@ export const EN: Record<string, string> = {
   'Todos a la vez': 'All at once',
   'Añade algún vídeo para elegir duración y sonido. Con solo fotos se exporta una imagen.':
     'Add a video to choose duration and sound. With only photos, an image is exported.',
-  'Qué hace cada vídeo si dura menos (congelar, repetir o ajustar la velocidad), cuándo empieza y sus pausas se elige en la pestaña Celda.':
-    'What each video does if it is shorter (freeze, loop or adjust speed), when it starts and its pauses are set in the Cell tab.',
+  'Qué hace cada vídeo si dura menos (congelar, repetir o ajustar la velocidad), cuándo empieza y sus pausas se elige en la pestaña Selección.':
+    'What each video does if it is shorter (freeze, loop or adjust speed), when it starts and its pauses are set in the Selection tab.',
 
   // --- Panel Celda ---
   'Toca una foto o un vídeo del collage para ajustarlo: recorte, zoom, giro, posición…':
@@ -495,8 +495,7 @@ export const EN: Record<string, string> = {
   'Encuadre inteligente': 'Smart framing',
   'Encuadrar todo': 'Frame everything',
   'Buscando… {}': 'Searching… {}',
-  'Busca caras, personas y objetos en cada foto y vídeo y los centra en su hueco. Se hace solo al añadirlas.':
-    'Finds faces, people and objects in each photo and video and centers them in their cell. It happens automatically when you add them.',
+  "Busca caras, personas y objetos en cada foto y vídeo y los centra en su hueco. Solo se aplica cuando lo pulsas (o en cada foto, desde Selección).": "Finds faces, people and objects in each photo and video and centers them in their slot. It is only applied when you tap it (or per photo, from Selection).",
   Activado: 'On',
   Desactivado: 'Off',
   'Elegir a quién seguir': 'Choose who to follow',
@@ -655,4 +654,32 @@ export const EN: Record<string, string> = {
   "Cámara mirrorless": "Mirrorless camera",
   "Cámara compacta": "Compact camera",
   "App de cámara": "Camera app",
+  "Mover cada celda por separado": "Move each cell separately",
+  "Cada línea se parte en tramos: arrastra el de una celda para hacerla más alta o más ancha sin mover las demás (tipo viñetas de cómic).": "Each line splits into pieces: drag one cell’s piece to make it taller or wider without moving the others (like comic panels).",
+  "Al arrastrar una línea se mueve entera, y la rejilla sigue alineada.": "Dragging a line moves it all the way across, so the grid stays aligned.",
+  "Selección": "Selection",
+  "Recorte y forma": "Crop and shape",
+  "Recortar": "Crop",
+  "Sin recorte": "No crop",
+  "Recta": "Square",
+  "Redondeada": "Rounded",
+  "Libre": "Free",
+  "Encuadrar solo": "Auto-frame",
+  "Rodea con el dedo lo que quieras conservar, o tócalo: una persona, un coche, una taza… Todo lo demás desaparece.": "Draw around what you want to keep, or tap it: a person, a car, a mug… Everything else disappears.",
+  "No se ha podido leer esta foto.": "Could not read this photo.",
+  "Proyecto recibido del otro dispositivo.": "Project received from the other device.",
+  "Conectado. Elige fotos y vídeos, o un proyecto que ya tengas empezado, y aparecerán en el otro dispositivo.": "Connected. Choose photos and videos, or a project you already started, and they will appear on the other device.",
+  "Enviar un proyecto": "Send a project",
+  "Encuadrada (quitar)": "Framed (undo)",
+  "Encuadrar esta": "Frame this one",
+  "De serie": "Default",
+  "Espacio y esquinas": "Spacing and corners",
+  "Separación": "Spacing",
+  "Color de la separación": "Spacing color",
+  "Sin bordes": "No borders",
+  "Fino": "Thin",
+  "Grueso": "Thick",
+  "Burbujas": "Bubbles",
+  "Con aire": "Airy",
+  "Para marcos": "For frames",
 };

@@ -201,10 +201,14 @@ export function presetsFor(n: number): Preset[] {
 
   const seen = new Set<string>();
   const list: Preset[] = [];
+  // Dos árboles distintos pueden verse igual (p. ej. 2×2 en filas o en columnas): se
+  // comparan por cómo quedan las celdas, no por cómo está montado el árbol.
   const add = (node: LayoutNode) => {
     const sig = signature(node);
-    if (seen.has(sig)) return;
+    const look = visualKey(node);
+    if (seen.has(sig) || seen.has(look)) return;
     seen.add(sig);
+    seen.add(look);
     list.push({ id: sig, node });
   };
 
@@ -212,7 +216,26 @@ export function presetsFor(n: number): Preset[] {
   rows.forEach(add);
   rows.forEach((r) => add(transpose(r)));
 
-  return list.slice(0, 24);
+  // Viñetas: rejillas con celdas de distintos tamaños, alternando grande y pequeña por fila
+  // (tipo cómic), y su versión en columnas.
+  const comics = comps
+    .filter((c) => c.length >= 2 && c.length <= 4 && c.every((v) => v >= 2 && v <= 3))
+    .slice(0, 3)
+    .map((c) => {
+      let slot = 0;
+      const rowsN = c.map((cnt, k) =>
+        split(
+          'h',
+          Array.from({ length: cnt }, () => leaf(slot++)),
+          Array.from({ length: cnt }, (_, i) => ((i + k) % 2 ? 1 : 1.7)),
+        ),
+      );
+      return split('v', rowsN, c.map((_, k) => (k % 2 ? 1 : 1.25)));
+    });
+  comics.forEach(add);
+  comics.forEach((r) => add(transpose(r)));
+
+  return list.slice(0, 30);
 }
 
 /**
@@ -243,4 +266,63 @@ export function slidePresets(n: number, slides: number): Preset[] {
     out.push({ id: `S${slides}p:${signature(pano)}`, node: pano });
   }
   return out;
+}
+
+/**
+ * Una rejilla (filas con el mismo número de celdas alineadas, o columnas) se puede «girar»:
+ * filas de columnas ⇄ columnas de filas, con el mismo aspecto. Así cada celda puede tener su
+ * propia altura (o anchura) sin que el resto de la fila cambie.
+ */
+export function transposableCount(node: SplitNode): number {
+  const kids = node.children;
+  if (kids.length < 2) return 0;
+  const cross = node.dir === 'h' ? 'v' : 'h';
+  const first = kids[0];
+  if (first.kind !== 'split' || first.dir !== cross) return 0;
+  const n = first.children.length;
+  for (const k of kids) {
+    if (k.kind !== 'split' || k.dir !== cross || k.children.length !== n) return 0;
+    for (let i = 0; i < n; i++) if (Math.abs(k.sizes[i] - first.sizes[i]) > 0.004) return 0;
+  }
+  return n;
+}
+
+/** Gira la rejilla sobre el mismo objeto (filas de columnas → columnas de filas). */
+export function transposeGrid(node: SplitNode): void {
+  const n = transposableCount(node);
+  if (!n) return;
+  const rows = node.children as SplitNode[];
+  const rowSizes = [...node.sizes];
+  const colSizes = [...rows[0].sizes];
+  const dir = node.dir;
+  node.dir = rows[0].dir;
+  node.sizes = colSizes;
+  node.children = Array.from({ length: n }, (_, j) => ({
+    kind: 'split' as const,
+    dir,
+    sizes: [...rowSizes],
+    children: rows.map((r) => r.children[j]),
+  }));
+}
+
+export function parentOf(root: LayoutNode, target: LayoutNode): SplitNode | null {
+  if (root.kind === 'leaf') return null;
+  for (const c of root.children) {
+    if (c === target) return root;
+    const p = parentOf(c, target);
+    if (p) return p;
+  }
+  return null;
+}
+
+/** Huella visual de un diseño: los rectángulos de las celdas (sin importar el orden). */
+export function visualKey(node: LayoutNode): string {
+  const cells = computeLayout(node, { x: 0, y: 0, w: 1, h: 1 }, 0).cells;
+  return (
+    'V:' +
+    cells
+      .map((c) => [c.x, c.y, c.w, c.h].map((v) => Math.round(v * 50)).join(','))
+      .sort()
+      .join('|')
+  );
 }

@@ -1,3 +1,5 @@
+import { tr } from '../core/i18n';
+import { importProject, isProjectBatch } from '../core/project-share';
 import { Component, inject, model, signal } from '@angular/core';
 import { Button } from 'primeng/button';
 import { Dialog } from 'primeng/dialog';
@@ -161,6 +163,13 @@ export class ReceiveDialog {
         },
         onFiles: async (files) => {
           this.visible.set(false);
+          if (isProjectBatch(files)) {
+            // Un proyecto entero: se guarda en «Recientes» y se abre.
+            const p = await importProject(files);
+            await this.store.openProject(p.id);
+            this.store.notify(tr('Proyecto recibido del otro dispositivo.'));
+            return;
+          }
           await this.store.addFiles(files);
           this.store.notify(`Recibidos ${files.length} archivo(s) del otro dispositivo.`);
         },

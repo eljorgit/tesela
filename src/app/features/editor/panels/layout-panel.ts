@@ -46,7 +46,7 @@ const TH = 64;
         <span>{{ store.smartBusy() ? 'Buscando… ' + store.smartBusy() : 'Encuadrar todo' }}</span>
       </button>
     </div>
-    <p class="hint">Busca caras, personas y objetos en cada foto y vídeo y los centra en su hueco. Se hace solo al añadirlas.</p>
+    <p class="hint">Busca caras, personas y objetos en cada foto y vídeo y los centra en su hueco. Solo se aplica cuando lo pulsas (o en cada foto, desde Selección).</p>
 
     <div class="label">Escenas</div>
     <div class="chips">
@@ -107,6 +107,19 @@ const TH = 64;
         </button>
       }
     </div>
+    @if (!store.creative()) {
+      <label class="switch-row">
+        <input type="checkbox" [checked]="store.freeDividers()" (change)="store.setFreeDividers($any($event.target).checked)" />
+        <span>Mover cada celda por separado</span>
+      </label>
+      <p class="hint">
+        @if (store.freeDividers()) {
+          Cada línea se parte en tramos: arrastra el de una celda para hacerla más alta o más ancha sin mover las demás (tipo viñetas de cómic).
+        } @else {
+          Al arrastrar una línea se mueve entera, y la rejilla sigue alineada.
+        }
+      </p>
+    }
 
     @if (creatives().length) {
       <div class="label">Creativos</div>

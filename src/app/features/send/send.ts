@@ -2,6 +2,9 @@ import { Component, OnDestroy, OnInit, signal } from '@angular/core';
 import { Button } from 'primeng/button';
 import { ProgressBar } from 'primeng/progressbar';
 import { Sender, fmtEta, homeUrl, sendTarget } from '../../core/transfer';
+import { ProjectSummary, listProjects } from '../../core/persistence';
+import { packProject } from '../../core/project-share';
+import { lang } from '../../core/i18n';
 
 type State = 'connecting' | 'ready' | 'sending' | 'done' | 'error';
 
@@ -21,8 +24,22 @@ type State = 'connecting' | 'ready' | 'sending' | 'done' | 'error';
           <p class="muted"><i class="bi bi-arrow-repeat spin"></i> Conectando con el otro dispositivo…</p>
         }
         @case ('ready') {
-          <p class="muted">Conectado. Elige las fotos y vídeos (hasta 10) y aparecerán en el otro dispositivo.</p>
+          <p class="muted">Conectado. Elige fotos y vídeos, o un proyecto que ya tengas empezado, y aparecerán en el otro dispositivo.</p>
           <p-button label="Elegir y enviar" icon="bi bi-send" size="large" (onClick)="input.click()" />
+          @if (projects().length) {
+            <p-button label="Enviar un proyecto" icon="bi bi-collection" severity="secondary" [outlined]="true" (onClick)="showProjects.set(!showProjects())" />
+          }
+          @if (showProjects()) {
+            <div class="projects">
+              @for (p of projects(); track p.id) {
+                <button class="proj" (click)="sendProject(p.id)">
+                  <img [src]="p.thumb" alt="" />
+                  <span class="pname" data-no-tr>{{ p.name || date(p.updatedAt) }}</span>
+                  <span class="pmeta">{{ p.files }} {{ p.files === 1 ? 'archivo' : 'archivos' }}</span>
+                </button>
+              }
+            </div>
+          }
         }
         @case ('sending') {
           <p class="muted">Enviando {{ idx() + 1 }} de {{ total() }} · {{ pct() }}% · {{ eta() }}</p>
@@ -32,6 +49,9 @@ type State = 'connecting' | 'ready' | 'sending' | 'done' | 'error';
         @case ('done') {
           <p class="ok"><i class="bi bi-check-circle-fill"></i> Enviado. Ya puedes seguir en el otro dispositivo.</p>
           <p-button label="Enviar más" icon="bi bi-plus-lg" severity="secondary" [outlined]="true" (onClick)="input.click()" />
+          @if (projects().length) {
+            <p-button label="Enviar un proyecto" icon="bi bi-collection" severity="secondary" [text]="true" (onClick)="state.set('ready'); showProjects.set(true)" />
+          }
         }
         @case ('error') {
           <p class="error"><i class="bi bi-wifi-off"></i> {{ error() }}</p>
@@ -103,6 +123,45 @@ type State = 'connecting' | 'ready' | 'sending' | 'done' | 'error';
     .bar {
       width: 100%;
     }
+    .projects {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+      gap: 10px;
+      width: 100%;
+      max-height: 46vh;
+      overflow-y: auto;
+    }
+    .proj {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 6px;
+      border: 1px solid var(--line, #27272a);
+      border-radius: 12px;
+      background: transparent;
+      color: var(--text);
+      cursor: pointer;
+      font: inherit;
+      text-align: left;
+    }
+    .proj img {
+      width: 100%;
+      aspect-ratio: 9 / 16;
+      object-fit: cover;
+      border-radius: 8px;
+      background: #18181b;
+    }
+    .pname {
+      font-size: 12px;
+      font-weight: 600;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .pmeta {
+      font-size: 11px;
+      color: var(--muted);
+    }
     .ok {
       margin: 0;
     }
@@ -134,8 +193,26 @@ export class Send implements OnInit, OnDestroy {
   private sender: Sender | null = null;
   private target = sendTarget() ?? '';
 
+  readonly projects = signal<ProjectSummary[]>([]);
+  readonly showProjects = signal(false);
+
   ngOnInit() {
     this.connect();
+    listProjects()
+      .then((l) => this.projects.set(l))
+      .catch(() => undefined);
+  }
+
+  date(t: number) {
+    return new Date(t).toLocaleDateString(lang() === 'en' ? 'en' : 'es', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  }
+
+  /** Envía un proyecto entero (con todas sus historias y ajustes). */
+  async sendProject(id: string) {
+    const pack = await packProject(id);
+    if (!pack || !this.sender) return;
+    this.showProjects.set(false);
+    await this.sendFiles(pack.files);
   }
 
   ngOnDestroy() {
@@ -163,6 +240,10 @@ export class Send implements OnInit, OnDestroy {
   async send(input: HTMLInputElement) {
     const files = Array.from(input.files ?? []).slice(0, 10);
     input.value = '';
+    await this.sendFiles(files);
+  }
+
+  private async sendFiles(files: File[]) {
     if (!files.length || !this.sender) return;
     if (!this.sender.connected) {
       await this.connect();

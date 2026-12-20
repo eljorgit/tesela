@@ -71,7 +71,15 @@
     <app-stage />
   </section>
 
-  <aside class="side" [class.collapsed]="collapsed()">
+  <aside class="side" [class.collapsed]="collapsed()" [style.--side-frac]="sideFrac()">
+    <div
+      class="resizer"
+      role="separator"
+      aria-orientation="vertical"
+      aria-label="Cambiar el ancho del panel"
+      (pointerdown)="resizeDown($event)"
+      (dblclick)="setSideFrac(0.3)"
+    ></div>
     <button
       class="collapse"
       (click)="toggleCollapsed()"

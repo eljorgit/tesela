@@ -10,7 +10,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { EditorStore } from '../../../core/editor-store';
-import { DividerInfo, MIN_SIZE } from '../../../core/layout';
+import { DividerInfo, LayoutNode, MIN_SIZE, SplitNode, parentOf, transposableCount, transposeGrid } from '../../../core/layout';
 import { CellTransform, TextItem, slideHeight, sourceEl } from '../../../core/models';
 import { previewDrawable } from '../../../core/frame-cache';
 import { Drawable, layoutAtBase, layoutText, renderScene, sceneGeometry } from '../../../core/render';
@@ -55,7 +55,7 @@ export class Stage implements AfterViewInit, OnDestroy {
   readonly dragLabel = signal<{ text: string; x: number; y: number } | null>(null);
 
   /** Guías de alineación visibles mientras se arrastra (en px del lienzo). */
-  readonly guides = signal<{ v: number[]; h: number[] }>({ v: [], h: [] });
+  readonly guides = signal<{ v: number[]; h: number[]; dv?: number[]; dh?: number[] }>({ v: [], h: [] });
 
   /** Zona que se ve en la cuadrícula del perfil (3:4, centrada en la primera diapositiva). */
   readonly gridCrop = computed(() => {
@@ -78,6 +78,23 @@ export class Stage implements AfterViewInit, OnDestroy {
       const L = layoutText(t, t.size * k);
       return { t, w: L.w, h: L.h, x: t.x * W, y: t.y * H, deg: (t.rotation * 180) / Math.PI };
     });
+  });
+
+  /** Puntos de imán del collage (en px de pantalla): líneas entre fotos y centros de cada foto. */
+  readonly collageSnaps = computed(() => {
+    const k = this.k();
+    const xs = new Set<number>();
+    const ys = new Set<number>();
+    const cells = this.cells();
+    for (const c of cells) {
+      xs.add(Math.round(c.x + c.w / 2));
+      ys.add(Math.round(c.y + c.h / 2));
+    }
+    for (const d of this.geometry().dividers) {
+      if (d.dir === 'h') xs.add(Math.round(d.x * k));
+      else ys.add(Math.round(d.y * k));
+    }
+    return { x: [...xs], y: [...ys] };
   });
 
   /** Cajas de las fotos libres de encima. */
@@ -141,7 +158,33 @@ export class Stage implements AfterViewInit, OnDestroy {
 
   readonly dividers = computed(() => {
     const k = this.k();
-    return this.geometry().dividers.map((d) => ({ d, x: d.x * k, y: d.y * k, len: d.length * k }));
+    const free = this.store.freeDividers();
+    const gap = this.store.editScene().style.gap;
+    const out: { d: DividerInfo; x: number; y: number; len: number; seg: number }[] = [];
+    for (const d of this.geometry().dividers) {
+      const n = free ? transposableCount(d.node) : 0;
+      if (!n) {
+        out.push({ d, x: d.x * k, y: d.y * k, len: d.length * k, seg: -1 });
+        continue;
+      }
+      // Modo «cada celda»: la línea se parte en un tramo por celda, y cada tramo se mueve solo.
+      const sizes = (d.node.children[0] as SplitNode).sizes;
+      const avail = d.length - gap * (n - 1);
+      let pos = -d.length / 2;
+      sizes.forEach((sz, j) => {
+        const len = avail * sz;
+        const mid = pos + len / 2;
+        out.push({
+          d,
+          x: (d.dir === 'v' ? d.x + mid : d.x) * k,
+          y: (d.dir === 'h' ? d.y + mid : d.y) * k,
+          len: len * k * 0.9,
+          seg: j,
+        });
+        pos += len + gap;
+      });
+    }
+    return out;
   });
 
   private raf = 0;
@@ -519,7 +562,30 @@ export class Stage implements AfterViewInit, OnDestroy {
         y = 0.5;
         hh.push(H / 2);
       }
-      this.guides.set({ v, h: hh });
+      // Imán a las líneas del collage y al centro de cada foto (guías discontinuas).
+      const dv: number[] = [];
+      const dh: number[] = [];
+      if (!v.length) {
+        const sx = this.collageSnaps().x;
+        let best = 7;
+        let hit = -1;
+        for (const c of sx) if (Math.abs(x * W - c) < best) (best = Math.abs(x * W - c)), (hit = c);
+        if (hit >= 0) {
+          x = hit / W;
+          dv.push(hit);
+        }
+      }
+      if (!hh.length) {
+        const sy = this.collageSnaps().y;
+        let best = 7;
+        let hit = -1;
+        for (const c of sy) if (Math.abs(y * H - c) < best) (best = Math.abs(y * H - c)), (hit = c);
+        if (hit >= 0) {
+          y = hit / H;
+          dh.push(hit);
+        }
+      }
+      this.guides.set({ v, h: hh, dv, dh });
       this.setLayer(g.kind, g.id, { x, y });
     } else if (ids.length >= 2) {
       const a0 = g.basePts.get(ids[0])!;
@@ -575,13 +641,27 @@ export class Stage implements AfterViewInit, OnDestroy {
   // Separadores arrastrables
   // -------------------------------------------------------------------------
 
-  private divDrag: { info: DividerInfo; start: Pt; sizes: number[] } | null = null;
+  private divDrag: { info: DividerInfo; start: Pt; sizes: number[]; linked: SplitNode[] } | null = null;
 
-  onDividerDown(e: PointerEvent, info: DividerInfo) {
+  onDividerDown(e: PointerEvent, info: DividerInfo, seg = -1) {
     e.stopPropagation();
     e.preventDefault();
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-    this.divDrag = { info, start: { x: e.clientX, y: e.clientY }, sizes: [...info.node.sizes] };
+    if (seg >= 0 && transposableCount(info.node)) {
+      // Se gira la rejilla (mismo aspecto) y se mueve solo el tramo de esa celda.
+      const idx = info.index;
+      transposeGrid(info.node);
+      const col = info.node.children[seg] as SplitNode;
+      info = { ...info, node: col, index: idx };
+    }
+    // Barra entera (por defecto): si la línea forma parte de una rejilla alineada, se mueven
+    // a la vez las de todas sus filas (o columnas).
+    let linked: SplitNode[] = [];
+    if (seg < 0 && !this.store.freeDividers()) {
+      const parent = parentOf(this.store.editScene().layout, info.node);
+      if (parent && transposableCount(parent)) linked = (parent.children as SplitNode[]).filter((c) => c !== info.node);
+    }
+    this.divDrag = { info, start: { x: e.clientX, y: e.clientY }, sizes: [...info.node.sizes], linked };
   }
 
   onDividerMove(e: PointerEvent) {
@@ -599,8 +679,38 @@ export class Stage implements AfterViewInit, OnDestroy {
     for (const s of SNAPS) if (Math.abs(frac - s) < 0.012) a = s * pair;
     info.node.sizes[i] = a;
     info.node.sizes[i + 1] = pair - a;
+    for (const l of dd.linked) l.sizes = [...info.node.sizes];
     const pct = Math.round((a / pair) * 100);
     this.dragLabel.set({ text: `${pct}% · ${100 - pct}%`, x: e.clientX, y: e.clientY });
+    this.store.touch();
+  }
+
+  /** Doble clic en una línea: vuelve a las medidas del diseño elegido. */
+  onDividerReset(info: DividerInfo) {
+    const root = this.store.editScene().layout;
+    const preset = this.store.presets().find((p) => p.id === this.store.presetId());
+    // Camino hasta el nodo (índices de hijos) para buscar el mismo nodo en el diseño original.
+    const path: number[] = [];
+    const find = (n: LayoutNode): boolean => {
+      if (n === info.node) return true;
+      if (n.kind === 'leaf') return false;
+      for (let i = 0; i < n.children.length; i++) {
+        path.push(i);
+        if (find(n.children[i])) return true;
+        path.pop();
+      }
+      return false;
+    };
+    if (!find(root)) return;
+    let ref: LayoutNode | undefined = preset?.node;
+    for (const i of path) ref = ref && ref.kind === 'split' ? ref.children[i] : undefined;
+    const same = ref && ref.kind === 'split' && ref.dir === info.node.dir && ref.children.length === info.node.children.length;
+    const sizes = same ? [...(ref as SplitNode).sizes] : info.node.children.map(() => 1 / info.node.children.length);
+    // Si la línea va unida a otras (rejilla alineada), también vuelven.
+    const parent = this.store.freeDividers() ? null : parentOf(root, info.node);
+    const linked = parent && transposableCount(parent) ? (parent.children as SplitNode[]) : [info.node];
+    for (const c of linked) c.sizes = [...sizes];
+    this.dragLabel.set(null);
     this.store.touch();
   }
 
