@@ -2,6 +2,10 @@ import { Component, HostListener, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Button } from 'primeng/button';
 import { Dialog } from 'primeng/dialog';
+import { MenuItem } from 'primeng/api';
+import { SplitButton } from 'primeng/splitbutton';
+import { SHARE_ICON, canShareFiles } from '../../core/platform';
+import { ExportIntent } from './export-dialog/export-dialog';
 import { Slider } from 'primeng/slider';
 import { EditorStore, PanelTab } from '../../core/editor-store';
 import { fmtTime } from '../../core/format';
@@ -17,7 +21,7 @@ import { Stage } from './stage/stage';
 
 @Component({
   selector: 'app-editor',
-  imports: [FormsModule, Button, Dialog, Slider, Stage, LayoutPanel, StylePanel, AudioPanel, CellPanel, ExportDialog, Preview, ReceiveDialog],
+  imports: [FormsModule, Button, Dialog, SplitButton, Slider, Stage, LayoutPanel, StylePanel, AudioPanel, CellPanel, ExportDialog, Preview, ReceiveDialog],
   templateUrl: './editor.html',
   styleUrl: './editor.scss',
 })
@@ -26,6 +30,23 @@ export class Editor {
   readonly exportOpen = signal(false);
   readonly receiveOpen = signal(false);
   readonly confirmBack = signal(false);
+  readonly exportIntent = signal<ExportIntent>(null);
+
+  /** Menú de la flechita de Exportar. */
+  readonly exportMenu: MenuItem[] = [
+    { label: 'Guardar en el dispositivo', icon: 'bi bi-download', command: () => this.openExport('download') },
+    {
+      label: 'Compartir (Instagram, WhatsApp…)',
+      icon: SHARE_ICON,
+      command: () => this.openExport('share'),
+      visible: canShareFiles(),
+    },
+  ];
+
+  openExport(intent: ExportIntent) {
+    this.exportIntent.set(intent);
+    this.exportOpen.set(true);
+  }
   readonly fmt = fmtTime;
   readonly max = MAX_MEDIA;
 

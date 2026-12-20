@@ -3,7 +3,7 @@ import { Button } from 'primeng/button';
 import { Dialog } from 'primeng/dialog';
 import { ProgressBar } from 'primeng/progressbar';
 import { EditorStore } from '../core/editor-store';
-import { Receiver } from '../core/transfer';
+import { Receiver, fmtEta } from '../core/transfer';
 
 type State = 'starting' | 'ready' | 'connected' | 'receiving' | 'error';
 
@@ -49,7 +49,7 @@ type State = 'starting' | 'ready' | 'connected' | 'receiving' | 'error';
             <div class="center"><i class="bi bi-phone"></i> Conectado. Elige las fotos en el otro dispositivo…</div>
           }
           @case ('receiving') {
-            <div class="muted">Recibiendo {{ fileIdx() + 1 }} de {{ fileTotal() }} · {{ pct() }}%</div>
+            <div class="muted">Recibiendo {{ fileIdx() + 1 }} de {{ fileTotal() }} · {{ pct() }}% · {{ eta() }}</div>
             <p-progressbar [value]="pct()" [showValue]="false" />
           }
           @case ('error') {
@@ -140,6 +140,7 @@ export class ReceiveDialog {
   readonly fileTotal = signal(0);
   readonly fileName = signal('');
   readonly pct = signal(0);
+  readonly eta = signal('calculando…');
   readonly isLocal = signal(/^(localhost|127\.|\[::1\])/.test(location.hostname));
   private rx: Receiver | null = null;
 
@@ -150,7 +151,8 @@ export class ReceiveDialog {
     try {
       this.rx = await Receiver.start({
         onConnected: () => this.state.set('connected'),
-        onProgress: (i, total, pct, name) => {
+        onProgress: (i, total, pct, name, eta) => {
+          this.eta.set(fmtEta(eta));
           this.state.set('receiving');
           this.fileIdx.set(i);
           this.fileTotal.set(total);
