@@ -53,7 +53,14 @@ export interface MediaItem {
   audioRanges: [number, number][];
 }
 
-export type BackgroundMode = 'white' | 'black' | 'blur' | 'color';
+export type BackgroundMode = 'white' | 'black' | 'blur' | 'color' | 'gradient';
+
+export interface Gradient {
+  from: string;
+  to: string;
+  /** Grados, como en CSS: 0 = hacia arriba, 180 = hacia abajo. */
+  angle: number;
+}
 
 export interface StyleSettings {
   background: BackgroundMode;
@@ -64,6 +71,11 @@ export interface StyleSettings {
   gap: number;
   padding: number;
   radius: number;
+  gradient?: Gradient;
+  /** Color entre las fotos (null = se ve el fondo). */
+  gapColor?: string | null;
+  /** Forma de cada celda en los diseños normales. */
+  shape?: import('./shapes').CellShape;
 }
 
 export interface StorySettings {

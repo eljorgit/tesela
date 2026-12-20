@@ -44,6 +44,9 @@ body {
   height: 6px;
   width: 6px;
 }
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
 ::-webkit-scrollbar-thumb {
   background: #2c2c33;
   border-radius: 3px;
