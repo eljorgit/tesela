@@ -62,7 +62,14 @@ import { MAX_STORY_SECONDS, MediaItem } from '../../../core/models';
             </div>
             @if (v.m.hasAudio) {
               <button class="link" (click)="store.soloAudio(v.m.id)">Solo este</button>
-              <p-toggleswitch [ngModel]="v.on" (ngModelChange)="store.setSoundOn(v.m.id, $event)" />
+              <button
+                class="spk"
+                [class.off]="!v.on"
+                (click)="store.setSoundOn(v.m.id, !v.on)"
+                [attr.aria-label]="v.on ? 'Silenciar este vídeo' : 'Activar el sonido de este vídeo'"
+              >
+                <i [class]="v.on ? 'bi bi-volume-up-fill' : 'bi bi-volume-mute-fill'"></i>
+              </button>
             }
           </div>
 
@@ -76,7 +83,7 @@ import { MAX_STORY_SECONDS, MediaItem } from '../../../core/models';
 
             @if (v.on) {
               <div class="slider-row">
-                <span><i class="bi bi-volume-up"></i></span>
+                <span>Volumen</span>
                 <p-slider [min]="0" [max]="100" [ngModel]="v.m.volume * 100" (ngModelChange)="store.setVolume(v.m.id, $event / 100)" />
                 <b>{{ (v.m.volume * 100).toFixed(0) }}</b>
         <button class="reset" [disabled]="v.m.volume === 1" (click)="store.setVolume(v.m.id, 1)" aria-label="Restablecer"><i class="bi bi-arrow-counterclockwise"></i></button>
@@ -92,15 +99,17 @@ import { MAX_STORY_SECONDS, MediaItem } from '../../../core/models';
                     (ngModelChange)="store.setRange(v.m.id, i, $event[0], $event[1])"
                   />
                   <span class="range-text">{{ clamp(r[0]).toFixed(1) }}–{{ clamp(r[1]).toFixed(1) }} s</span>
+                  @if (v.m.audioRanges.length > 1) {
                   <p-button
-                    icon="bi bi-trash3"
+                    icon="bi bi-x-lg"
                     [text]="true"
                     [rounded]="true"
                     severity="secondary"
                     size="small"
                     (onClick)="store.removeRange(v.m.id, i)"
-                    ariaLabel="Quitar franja"
+                    ariaLabel="Quitar esta franja"
                   />
+                  }
                 </div>
               }
               <button class="link add" (click)="store.addRange(v.m.id)"><i class="bi bi-plus"></i> Añadir franja</button>

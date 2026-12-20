@@ -80,6 +80,8 @@ export class Stage implements AfterViewInit, OnDestroy {
       id: media[c.slot]?.id ?? '',
       kind: media[c.slot]?.kind ?? 'image',
       animated: (media[c.slot]?.keyframes.length ?? 0) > 0,
+      hasAudio: media[c.slot]?.kind === 'video' && !!media[c.slot]?.hasAudio,
+      soundOn: (media[c.slot]?.audioRanges.length ?? 0) > 0,
       x: c.x * k,
       y: c.y * k,
       w: c.w * k,

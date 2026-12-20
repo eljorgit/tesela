@@ -89,7 +89,7 @@ const DEFAULT_GRADIENT: Gradient = { from: '#ff4d6d', to: '#4361ee', angle: 180 
       <span>Grosor</span>
       <p-slider [min]="0" [max]="80" [ngModel]="store.style().gap" (ngModelChange)="store.setStyle({ gap: $event })" />
       <b>{{ store.style().gap }}</b>
-      <button class="reset" [disabled]="store.style().gap === 12" (click)="store.setStyle({ gap: 12 })" aria-label="Restablecer">
+      <button class="reset" [disabled]="store.style().gap === 0" (click)="store.setStyle({ gap: 0 })" aria-label="Restablecer">
         <i class="bi bi-arrow-counterclockwise"></i>
       </button>
     </div>

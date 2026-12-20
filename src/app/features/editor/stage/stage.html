@@ -23,7 +23,23 @@
         [style.height.px]="c.h"
         [style.clip-path]="c.clip"
       >
-        @if (c.kind === 'video' || c.animated) {
+      </div>
+    }
+    <!-- Iconos de cada celda, fuera del recorte de la forma para que siempre se vean -->
+    @for (c of cells(); track c.slot) {
+      @if (c.kind === 'video' || c.animated) {
+        <div class="badges" [style.left.px]="c.x + c.w - 6" [style.top.px]="c.y + c.h - 6">
+          @if (c.hasAudio) {
+            <button
+              class="badge snd"
+              [class.off]="!c.soundOn"
+              (pointerdown)="$event.stopPropagation()"
+              (click)="$event.stopPropagation(); store.setSoundOn(c.id, !c.soundOn)"
+              [attr.aria-label]="c.soundOn ? 'Silenciar este vídeo' : 'Activar el sonido de este vídeo'"
+            >
+              <i [class]="c.soundOn ? 'bi bi-volume-up-fill' : 'bi bi-volume-mute-fill'"></i>
+            </button>
+          }
           <span class="badge">
             @if (c.animated) {
               <i class="bi bi-bezier2"></i>
@@ -32,8 +48,8 @@
               <i class="bi bi-camera-video-fill"></i>
             }
           </span>
-        }
-      </div>
+        </div>
+      }
     }
     <svg class="outlines" [attr.width]="w()" [attr.height]="h()">
       @for (c of cells(); track c.slot) {

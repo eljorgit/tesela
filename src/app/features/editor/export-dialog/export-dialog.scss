@@ -81,3 +81,24 @@
   color: var(--muted);
   line-height: 1.5;
 }
+
+/* Sin animación: la barra muestra el avance real al instante (con animación se quedaba atrás). */
+:host ::ng-deep .p-progressbar-value {
+  transition: none !important;
+}
+
+.name-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  input {
+    flex: 1;
+    min-width: 0;
+    font-size: 16px; /* evita el zoom automático en iPhone */
+  }
+  .ext {
+    color: var(--muted);
+    font-size: 14px;
+  }
+}

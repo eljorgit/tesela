@@ -335,7 +335,7 @@ export async function exportVideo(
       }
       renderScene(ctx, res.w, res.h, scene, drawables, false, i / fps);
       await videoSource.add(i / fps, 1 / fps);
-      if (i % 3 === 0) onProgress(i / total, `Renderizando ${i + 1} / ${total}`);
+      onProgress((i + 1) / total, `Renderizando ${i + 1} / ${total}`);
     }
     videoSource.close();
     onProgress(1, 'Finalizando…');

@@ -48,18 +48,42 @@ canvas {
   }
 }
 
-.badge {
+.badges {
   position: absolute;
-  right: 6px;
-  bottom: 6px;
+  transform: translate(-100%, -100%);
+  display: flex;
+  gap: 4px;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.badge {
   font-size: 11px;
+  line-height: 1;
   color: #fff;
   background: rgba(0, 0, 0, 0.45);
-  padding: 2px 5px;
+  padding: 4px 6px;
   border-radius: 6px;
-  pointer-events: none;
   display: flex;
   gap: 5px;
+  border: none;
+}
+
+/* Botón de sonido: mismo tamaño que el icono de la cámara, pero se puede pulsar */
+.snd {
+  pointer-events: auto;
+  cursor: pointer;
+  position: relative;
+
+  &::after {
+    /* zona táctil más grande que el icono */
+    content: '';
+    position: absolute;
+    inset: -10px;
+  }
+  &.off {
+    background: rgba(220, 38, 38, 0.75);
+  }
 }
 
 .divider {

@@ -526,3 +526,24 @@
     color: var(--text);
   }
 }
+
+/* Mismo botón de altavoz que en las celdas del lienzo */
+.spk {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text);
+  font-size: 17px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  &.off {
+    background: rgba(220, 38, 38, 0.75);
+    border-color: transparent;
+    color: #fff;
+  }
+}

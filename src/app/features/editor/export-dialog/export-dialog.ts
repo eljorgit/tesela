@@ -1,6 +1,8 @@
 import { Component, computed, inject, input, model, signal } from '@angular/core';
 import { IS_APPLE, SHARE_ICON } from '../../../core/platform';
+import { Eta, fmtEta } from '../../../core/transfer';
 import { FormsModule } from '@angular/forms';
+import { InputText } from 'primeng/inputtext';
 import { Button } from 'primeng/button';
 import { Dialog } from 'primeng/dialog';
 import { ProgressBar } from 'primeng/progressbar';
@@ -18,6 +20,22 @@ import {
 } from '../../../core/exporter';
 import { fmtBytes, fmtTime } from '../../../core/format';
 
+function defaultName() {
+  const d = new Date();
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `tesela ${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}.${p(d.getMinutes())}`;
+}
+
+/** Quita lo que no vale en un nombre de archivo (y la extensión si la han escrito). */
+function cleanName(s: string) {
+  return s
+    .replace(/\.(mp4|png|jpe?g)$/i, '')
+    .replace(/[\\/:*?"<>|#&'%]+/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 80);
+}
+
 /** Qué hacer al terminar: guardar el archivo, abrir el menú de compartir, o dejar elegir. */
 export type ExportIntent = 'download' | 'share' | null;
 
@@ -31,7 +49,7 @@ interface Result {
 
 @Component({
   selector: 'app-export-dialog',
-  imports: [FormsModule, Button, Dialog, ProgressBar, Select, SelectButton],
+  imports: [FormsModule, InputText, Button, Dialog, ProgressBar, Select, SelectButton],
   templateUrl: './export-dialog.html',
   styleUrl: './export-dialog.scss',
 })
@@ -62,6 +80,10 @@ export class ExportDialog {
   readonly busy = signal(false);
   readonly progress = signal(0);
   readonly stage = signal('');
+  readonly eta = signal('');
+  /** Nombre del archivo (sin extensión); se propone uno con la fecha al abrir. */
+  readonly fileName = signal('');
+  readonly ext = computed(() => (this.store.hasVideo() ? 'mp4' : this.imageFormat() === 'png' ? 'png' : 'jpg'));
   readonly error = signal<string | null>(null);
   readonly result = signal<Result | null>(null);
   readonly canShare = signal(false);
@@ -79,6 +101,7 @@ export class ExportDialog {
 
   onShow() {
     this.error.set(null);
+    if (!this.fileName()) this.fileName.set(defaultName());
   }
 
   async start() {
@@ -89,16 +112,19 @@ export class ExportDialog {
     this.store.pause();
     const scene = this.store.scene();
     const media = this.store.media();
-    const stamp = new Date().toISOString().slice(0, 19).replace(/[-:T]/g, '');
+    const base = cleanName(this.fileName()) || defaultName();
     try {
       if (!this.store.hasVideo()) {
         this.stage.set('Creando la imagen…');
         const fmt = this.imageFormat();
         const blob = await exportImage(scene, media, this.res(), fmt);
-        this.setResult(blob, `tesela-${stamp}.${fmt === 'png' ? 'png' : 'jpg'}`, `${this.res().w}×${this.res().h} · ${fmt.toUpperCase()}`, []);
+        this.setResult(blob, `${base}.${fmt === 'png' ? 'png' : 'jpg'}`, `${this.res().w}×${this.res().h} · ${fmt.toUpperCase()}`, []);
       } else {
         this.abort = new AbortController();
         const r = this.res();
+        const eta = new Eta();
+        let lastUi = 0;
+        this.eta.set('');
         const out = await exportVideo(
           scene,
           media,
@@ -110,14 +136,19 @@ export class ExportDialog {
             bitrate: maxBitrate(r.w, r.h, this.fps()),
           },
           (p, label) => {
+            // Máximo ~8 actualizaciones por segundo y tiempo restante real.
+            const now = performance.now();
+            if (p < 1 && now - lastUi < 120) return;
+            lastUi = now;
             this.progress.set(Math.round(p * 100));
             this.stage.set(label);
+            this.eta.set(p > 0 && p < 1 ? fmtEta(eta.update(p * 1000, 1000)) : '');
           },
           this.abort.signal,
         );
         this.setResult(
           out.blob,
-          `tesela-${stamp}.mp4`,
+          `${base}.mp4`,
           `${out.res.w}×${out.res.h} · ${this.fps()} fps · ${out.codec.toUpperCase()} · ${fmtTime(this.store.duration())}`,
           out.warnings,
         );

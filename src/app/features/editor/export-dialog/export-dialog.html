@@ -7,9 +7,26 @@
   [dismissableMask]="!busy()"
   [closable]="!busy()"
   [style]="{ width: 'min(440px, 94vw)' }"
+  [focusOnShow]="false"
   (onShow)="onShow()"
 >
   <div class="body">
+    <div class="field">
+      <label for="export-name">Nombre del archivo</label>
+      <div class="name-row">
+        <input
+          id="export-name"
+          pInputText
+          [value]="fileName()"
+          (input)="fileName.set($any($event.target).value)"
+          [disabled]="busy()"
+          autocomplete="off"
+          spellcheck="false"
+        />
+        <span class="ext">.{{ ext() }}</span>
+      </div>
+    </div>
+
     <div class="field">
       <label>Resolución</label>
       <p-select
@@ -63,7 +80,7 @@
     @if (busy()) {
       <div class="progress">
         <p-progressbar [value]="progress()" [showValue]="false" />
-        <div class="stage">{{ stage() }} · {{ progress() }}%</div>
+        <div class="stage">{{ stage() }} · {{ progress() }}%{{ eta() ? ' · ' + eta() : '' }}</div>
       </div>
     }
 
@@ -91,8 +108,8 @@
             <p-button
               label="Compartir"
               [icon]="shareIcon"
-              [severity]="intent() === 'share' ? 'primary' : 'secondary'"
-              [outlined]="intent() !== 'share'"
+              severity="secondary"
+              [outlined]="true"
               (onClick)="share()"
             />
           }
@@ -107,8 +124,10 @@
     } @else {
       <p-button label="Cerrar" severity="secondary" [text]="true" (onClick)="close()" />
       <p-button
-        [label]="result() ? 'Exportar de nuevo' : intent() === 'share' ? 'Exportar y compartir' : intent() === 'download' ? 'Exportar y guardar' : 'Exportar'"
-        [icon]="intent() === 'share' ? shareIcon : intent() === 'download' ? 'bi bi-download' : 'bi bi-lightning-charge'"
+        [label]="result() ? 'Exportar de nuevo' : 'Exportar'"
+        [icon]="result() ? 'bi bi-arrow-repeat' : store.hasVideo() ? 'bi bi-film' : 'bi bi-image'"
+        [severity]="result() ? 'secondary' : 'primary'"
+        [outlined]="!!result()"
         (onClick)="start()"
       />
     }
