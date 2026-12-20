@@ -52,6 +52,7 @@ export const EN: Record<string, string> = {
   'Añadir desde otro dispositivo': 'Add from another device',
   'Previsualizar a pantalla completa': 'Full-screen preview',
   'Cerrar vista previa': 'Close preview',
+  'Ver de nuevo': 'Watch again',
   Exportar: 'Export',
   Pausa: 'Pause',
   Reproducir: 'Play',
@@ -102,6 +103,8 @@ export const EN: Record<string, string> = {
   '{} seleccionada → mover a': '{} selected → move to',
   '{} seleccionadas → mover a': '{} selected → move to',
   Nueva: 'New',
+  Vacía: 'Empty',
+  '{} archivos · máx. {}': '{} files · max. {}',
   'Reparto automático': 'Automatic split',
   'Cuántas historias': 'How many stories',
   'Cuántos posts': 'How many posts',
@@ -148,8 +151,8 @@ export const EN: Record<string, string> = {
   Proporción: 'Ratio',
   'Girar diseño': 'Rotate layout',
   Igualar: 'Equalize',
-  'Arrastra las barras blancas para cambiar el tamaño. Pellizca una foto para ampliarla o girarla. Mantén pulsada una celda y arrástrala encima de otra para intercambiarlas; tócala para ver sus opciones.':
-    'Drag the white bars to resize. Pinch a photo to zoom or rotate it. Long-press a cell and drag it onto another to swap them; tap it to see its options.',
+  'Arrastra las barras blancas para cambiar el tamaño. Pellizca una foto para ampliarla o girarla, y tócala dos veces para que vuelva a llenar su hueco. Mantén pulsada una celda y arrástrala encima de otra para intercambiarlas; tócala para ver sus opciones.':
+    'Drag the white bars to resize. Pinch a photo to zoom or rotate it, and double-tap it to make it fill its cell again. Long-press a cell and drag it onto another to swap them; tap it to see its options.',
 
   // --- Plantillas ---
   'Mis plantillas': 'My templates',
