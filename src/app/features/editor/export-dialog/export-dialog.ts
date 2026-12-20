@@ -1,3 +1,4 @@
+import { ChipSelect } from '../../../shared/chip-select';
 import { Component, computed, inject, input, model, signal } from '@angular/core';
 import { IS_APPLE, SHARE_ICON } from '../../../core/platform';
 import { Eta, fmtEta, homeUrl } from '../../../core/transfer';
@@ -9,7 +10,6 @@ import { Dialog } from 'primeng/dialog';
 import { ProgressBar } from 'primeng/progressbar';
 import { Select } from 'primeng/select';
 import { OfferDialog } from '../../../shared/offer-dialog';
-import { SelectButton } from 'primeng/selectbutton';
 import { EditorStore } from '../../../core/editor-store';
 import {
   ExportCancelled,
@@ -51,7 +51,7 @@ interface Result {
 
 @Component({
   selector: 'app-export-dialog',
-  imports: [FormsModule, InputText, Button, Dialog, ProgressBar, Select, SelectButton, OfferDialog],
+  imports: [ChipSelect, FormsModule, InputText, Button, Dialog, ProgressBar, Select, OfferDialog],
   templateUrl: './export-dialog.html',
   styleUrl: './export-dialog.scss',
 })

@@ -30,16 +30,7 @@
     @if (store.stories().length > 1) {
       <div class="field">
         <label>Qué exportar</label>
-        <p-selectbutton
-          [options]="scopeOptions()"
-          optionLabel="label"
-          optionValue="value"
-          [allowEmpty]="false"
-          [ngModel]="scope()"
-          (ngModelChange)="scope.set($event)"
-          [disabled]="busy()"
-          size="small"
-        />
+        <app-chips [options]="scopeOptions()" [value]="scope()" (valueChange)="scope.set($event)" [disabled]="busy()" />
         @if (scope() === 'all') {
           <span class="hint">Se exporta cada {{ store.unit() }} por separado, con el nombre seguido de su número.</span>
         }
@@ -63,16 +54,7 @@
     @if (store.isVideo()) {
       <div class="field">
         <label>Fotogramas</label>
-        <p-selectbutton
-          [options]="fpsOptions"
-          optionLabel="label"
-          optionValue="value"
-          [allowEmpty]="false"
-          [ngModel]="fps()"
-          (ngModelChange)="fps.set($event)"
-          [disabled]="busy()"
-          size="small"
-        />
+        <app-chips [options]="fpsOptions" [value]="fps()" (valueChange)="fps.set($event)" [disabled]="busy()" />
       </div>
       <div class="field">
         <label>Portada</label>
@@ -97,16 +79,7 @@
     } @else {
       <div class="field">
         <label>Formato</label>
-        <p-selectbutton
-          [options]="formatOptions"
-          optionLabel="label"
-          optionValue="value"
-          [allowEmpty]="false"
-          [ngModel]="imageFormat()"
-          (ngModelChange)="imageFormat.set($event)"
-          [disabled]="busy()"
-          size="small"
-        />
+        <app-chips [options]="formatOptions" [value]="imageFormat()" (valueChange)="imageFormat.set($event)" [disabled]="busy()" />
       </div>
     }
 
