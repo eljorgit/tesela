@@ -20,7 +20,7 @@ interface Row {
   imports: [FormsModule, Button, Dialog, Select],
   template: `
     <p-dialog
-      header="Organizar historias"
+      [header]="'Organizar ' + store.units()"
       [visible]="store.organizerOpen()"
       (visibleChange)="!$event && close()"
       [modal]="true"
@@ -33,7 +33,7 @@ interface Row {
       (onShow)="load()"
     >
       <div class="top">
-        <span class="muted">{{ rows().length }} archivos · {{ storyCount() }} historia{{ storyCount() === 1 ? '' : 's' }}</span>
+        <span class="muted">{{ rows().length }} archivos · {{ storyCount() }} {{ storyCount() === 1 ? store.unit() : store.units() }}</span>
         <span class="auto">
           Repartir de
           <p-select [options]="perOptions" [ngModel]="per()" (ngModelChange)="per.set($event)" size="small" appendTo="body" />
@@ -43,7 +43,7 @@ interface Row {
         <span class="auto">
           o en
           <p-select [options]="countOptions()" [ngModel]="parts()" (ngModelChange)="parts.set($event)" size="small" appendTo="body" />
-          historias
+          {{ store.units() }}
           <p-button label="Dividir" size="small" severity="secondary" [outlined]="true" (onClick)="split()" />
         </span>
       </div>
@@ -51,7 +51,7 @@ interface Row {
       <div class="stories">
         @for (s of storyIdx(); track s) {
           <span class="pill" [class.full]="countOf(s) > max" [style.--c]="color(s)">
-            Historia {{ s + 1 }} · {{ countOf(s) }}{{ countOf(s) > max ? ' (máx. ' + max + ')' : '' }}
+            {{ store.isPost() ? 'Post' : 'Historia' }} {{ s + 1 }} · {{ countOf(s) }}{{ countOf(s) > max ? ' (máx. ' + max + ')' : '' }}
           </span>
         }
       </div>
@@ -81,7 +81,7 @@ interface Row {
             <button class="tgt new" (click)="moveTo(storyCount())"><i class="bi bi-plus-lg"></i> Nueva</button>
           </div>
         } @else {
-          <span class="muted">Toca las fotos para seleccionarlas y elige a qué historia van.</span>
+          <span class="muted">Toca las fotos para seleccionarlas y elige a qué {{ store.unit() }} van.</span>
         }
       </div>
 
