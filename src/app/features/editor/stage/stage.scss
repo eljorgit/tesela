@@ -365,3 +365,15 @@ canvas {
   border-radius: 999px;
   white-space: nowrap;
 }
+
+.guide.dashed {
+  background: none;
+}
+.guide.v.dashed {
+  background-image: linear-gradient(#ff3fa4 60%, transparent 60%);
+  background-size: 1px 8px;
+}
+.guide.h.dashed {
+  background-image: linear-gradient(90deg, #ff3fa4 60%, transparent 60%);
+  background-size: 8px 1px;
+}

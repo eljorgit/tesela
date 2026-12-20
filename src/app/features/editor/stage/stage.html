@@ -135,6 +135,12 @@
     @for (y of guides().h; track $index) {
       <div class="guide h" [style.top.px]="y"></div>
     }
+    @for (x of guides().dv ?? []; track $index) {
+      <div class="guide v dashed" [style.left.px]="x"></div>
+    }
+    @for (y of guides().dh ?? []; track $index) {
+      <div class="guide h dashed" [style.top.px]="y"></div>
+    }
     @for (dv of layerActive() ? [] : dividers(); track $index) {
       <div
         class="divider"
@@ -142,7 +148,8 @@
         [style.left.px]="dv.x"
         [style.top.px]="dv.y"
         [style.--len]="dv.len + 'px'"
-        (pointerdown)="onDividerDown($event, dv.d)"
+        (pointerdown)="onDividerDown($event, dv.d, dv.seg)"
+        (dblclick)="onDividerReset(dv.d)"
         (pointermove)="onDividerMove($event)"
         (pointerup)="onDividerUp()"
         (pointercancel)="onDividerUp()"
