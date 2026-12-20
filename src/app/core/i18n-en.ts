@@ -491,6 +491,37 @@ export const EN: Record<string, string> = {
   'Compartir tesela': 'Share tesela',
   'Collages de fotos y vídeos para tus redes, gratis y sin subir tus fotos:': 'Photo and video collages for your socials, free and without uploading your photos:',
 
+  // --- Encuadre inteligente ---
+  'Encuadre inteligente': 'Smart framing',
+  'Encuadrar todo': 'Frame everything',
+  'Buscando… {}': 'Searching… {}',
+  'Busca caras, personas y objetos en cada foto y vídeo y los centra en su hueco. Se hace solo al añadirlas.':
+    'Finds faces, people and objects in each photo and video and centers them in their cell. It happens automatically when you add them.',
+  Activado: 'On',
+  Desactivado: 'Off',
+  'Elegir a quién seguir': 'Choose who to follow',
+  'Pendiente de analizar.': 'Waiting to be analyzed.',
+  'No se ha podido analizar.': 'Could not be analyzed.',
+  'Centrado en las caras.': 'Centered on the faces.',
+  'Centrado en: {}.': 'Centered on: {}.',
+  'Centrado en lo que más destaca.': 'Centered on what stands out most.',
+  'Siguiendo al sujeto': 'Following the subject',
+  'Seguir al sujeto': 'Follow the subject',
+  'Buscando caras y objetos en este fotograma…': 'Looking for faces and objects in this frame…',
+  'Toca a quien quieras seguir. Se buscará en todo el vídeo cerca de donde está.': 'Tap who you want to follow. It will be tracked through the whole video.',
+  'No se ha encontrado a nadie en este fotograma. Prueba en otro momento del vídeo.': 'Nobody was found in this frame. Try another moment of the video.',
+  'Todos juntos': 'Everyone together',
+  'Encuadre inteligente: {}.': 'Smart framing: {}.',
+  '{} con caras': '{} with faces',
+  '{} con objetos': '{} with objects',
+  '{} por lo que destaca': '{} by what stands out',
+  'nada que encuadrar': 'nothing to frame',
+
+  'Colores de tus fotos': 'Colors from your photos',
+  'Fondo {}': 'Background {}',
+  'Separación {}': 'Spacing {}',
+  'Degradado con los colores de tus fotos': 'Gradient with your photo colors',
+
   // --- Mensajes ---
   'Hay una versión nueva de tesela.': 'A new version of tesela is available.',
   'Recargar ahora': 'Reload now',
