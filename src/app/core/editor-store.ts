@@ -1298,11 +1298,22 @@ export class EditorStore {
   fitInside(id: string) {
     const m = this.find(id);
     if (!m) return;
-    const slot = this.media().indexOf(m);
-    const cell = sceneGeometry(this.scene()).find((c) => c.slot === slot);
+    // El hueco de esa foto en la escena que se edita.
+    const sc = this.editScene();
+    const cell = sceneGeometry(sc).find((c) => sc.items[c.slot]?.id === id);
     if (!cell) return;
     const t = this.currentTransform(m);
     this.applyTransform(m, { ...t, scale: containScale(cell, m, t.rotation), x: 0, y: 0 });
+  }
+
+  /** Doble toque: rellenar el hueco centrada; si ya lo estaba, encajarla entera. */
+  toggleFill(id: string) {
+    const m = this.find(id);
+    if (!m) return;
+    const t = this.currentTransform(m);
+    const isDefault = Math.abs(t.scale - 1) < 0.01 && Math.abs(t.x) < 0.005 && Math.abs(t.y) < 0.005 && Math.abs(t.rotation) < 0.001;
+    if (isDefault) this.fitInside(id);
+    else this.resetTransform(id);
   }
 
   setTrim(id: string, start: number, end: number) {
@@ -1499,6 +1510,13 @@ export class EditorStore {
     const d = this.duration();
     let wrapped = false;
     if (t >= d) {
+      if (this.stopAtEnd) {
+        // Vista previa tipo Instagram: al acabar, se para y avisa (pasa a la siguiente historia).
+        this.setClock(d, true);
+        this.pause();
+        this.ended.update((n) => n + 1);
+        return;
+      }
       t = 0;
       wrapped = true;
     }
@@ -1507,6 +1525,10 @@ export class EditorStore {
     this.setClock(t, ui);
     this.syncVideos(wrapped);
   }
+
+  /** Con la vista previa abierta: no repetir al acabar, sino parar y avisar en `ended`. */
+  stopAtEnd = false;
+  readonly ended = signal(0);
 
   inRange(m: MediaItem, t: number) {
     return m.audioRanges.some(([a, b]) => t >= a && t < b);
