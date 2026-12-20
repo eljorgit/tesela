@@ -109,7 +109,7 @@ import { FillMode, cleanHolds, playSegments, playbackRate } from '../../../core/
         }
       }
 
-      @if (store.hasVideo()) {
+      @if (store.isVideo()) {
         <div class="label between">
           <span><i class="bi bi-bezier2"></i> Movimiento del encuadre</span>
           @if (m.keyframes.length) {

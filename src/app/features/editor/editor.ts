@@ -17,6 +17,14 @@ import { Stage } from './stage/stage';
 import { StoryStrip } from './story-strip/story-strip';
 import { Organizer } from './organizer/organizer';
 
+function readCollapsed() {
+  try {
+    return localStorage.getItem('tesela.panelCollapsed') === 'true';
+  } catch {
+    return false;
+  }
+}
+
 @Component({
   selector: 'app-editor',
   imports: [FormsModule, Button, Slider, Stage, LayoutPanel, StylePanel, TextPanel, AudioPanel, CellPanel, ExportDialog, Preview, ReceiveDialog, StoryStrip, Organizer],
@@ -38,7 +46,21 @@ export class Editor {
     { id: 'cell', icon: 'bi-bounding-box-circles', label: 'Celda' },
   ];
 
+  /** En el móvil, el panel de abajo se puede plegar para ver el lienzo más grande. */
+  readonly collapsed = signal(readCollapsed());
+
+  toggleCollapsed(v = !this.collapsed()) {
+    this.collapsed.set(v);
+    try {
+      localStorage.setItem('tesela.panelCollapsed', String(v));
+    } catch {
+      /* sin almacenamiento */
+    }
+  }
+
   setTab(t: PanelTab) {
+    // Con el panel plegado, tocar una pestaña lo despliega; tocar la que ya está, lo pliega.
+    if (this.collapsed()) this.toggleCollapsed(false);
     this.store.tab.set(t);
   }
 

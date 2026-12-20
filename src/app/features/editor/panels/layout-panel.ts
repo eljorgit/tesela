@@ -1,5 +1,8 @@
 import { Component, computed, inject } from '@angular/core';
 import { Button } from 'primeng/button';
+import { FormsModule } from '@angular/forms';
+import { SelectButton } from 'primeng/selectbutton';
+import { Slider } from 'primeng/slider';
 import { TemplatesSection } from './templates-section';
 import { EditorStore } from '../../../core/editor-store';
 import { Preset, computeLayout } from '../../../core/layout';
@@ -11,7 +14,7 @@ const TH = 64;
 
 @Component({
   selector: 'app-layout-panel',
-  imports: [Button, TemplatesSection],
+  imports: [Button, TemplatesSection, FormsModule, SelectButton, Slider],
   template: `
     <div class="label first">Formato</div>
     <div class="chips">
@@ -36,6 +39,53 @@ const TH = 64;
       }
     }
 
+    <div class="label">Escenas</div>
+    <div class="chips">
+      @for (s of store.scenes(); track $index) {
+        <button class="chip" [class.active]="store.editingScene() === $index" (click)="store.selectScene($index)">
+          {{ $index + 1 }} · {{ s.start.toFixed(1) }} s
+        </button>
+      }
+      <button class="chip" (click)="store.addScene()"><i class="bi bi-plus-lg"></i> Añadir escena</button>
+    </div>
+    @if (seg(); as s) {
+      @if (store.editingScene() > 0) {
+        <div class="slider-row">
+          <span>Empieza</span>
+          <p-slider [min]="0" [max]="maxStart()" [step]="0.1" [ngModel]="s.start" (ngModelChange)="store.updateScene(store.editingScene(), { start: $event })" />
+          <b>{{ s.start.toFixed(1) }} s</b>
+        </div>
+        <div class="sub-label">Transición al entrar</div>
+        <p-selectbutton
+          [options]="transitions"
+          optionLabel="label"
+          optionValue="value"
+          [allowEmpty]="false"
+          [ngModel]="s.transition"
+          (ngModelChange)="store.updateScene(store.editingScene(), { transition: $event })"
+          size="small"
+        />
+      }
+      <div class="sub-label">Qué se ve</div>
+      <div class="focus-row">
+        <button class="chip" [class.active]="!s.focus" (click)="store.updateScene(store.editingScene(), { focus: null })">
+          <i class="bi bi-grid-1x2"></i> Collage
+        </button>
+        @for (m of store.media(); track m.id) {
+          <button class="focus-thumb" [class.active]="s.focus === m.id" (click)="store.updateScene(store.editingScene(), { focus: m.id })" [attr.aria-label]="'Solo esta foto'">
+            <img [src]="m.thumb" alt="" />
+          </button>
+        }
+      </div>
+      <button class="link danger-link" (click)="store.removeScene(store.editingScene())"><i class="bi bi-trash3"></i> Quitar esta escena</button>
+    } @else {
+      <p class="hint">
+        Cambia de diseño durante la historia: por ejemplo, una foto a pantalla completa que a los 3 s se convierte en el collage.
+        Con escenas se exporta como vídeo.
+      </p>
+    }
+
+    @if (!seg()?.focus) {
     <div class="label">Diseños</div>
     <div class="presets">
       @for (p of thumbs(); track p.preset.id) {
@@ -122,6 +172,7 @@ const TH = 64;
       />
     </div>
     }
+    }
     <app-templates-section />
 
     <p class="hint">
@@ -135,6 +186,18 @@ export class LayoutPanel {
   readonly store = inject(EditorStore);
   readonly TW = TW;
   readonly TH = TH;
+  readonly transitions = [
+    { label: 'Corte', value: 'cut' },
+    { label: 'Fundido', value: 'fade' },
+    { label: 'Movimiento', value: 'morph' },
+  ];
+  /** Escena que se edita (null si la historia no tiene escenas). */
+  readonly seg = computed(() => {
+    this.store.version();
+    const sc = this.store.scenes();
+    return sc.length ? (sc[this.store.editingScene()] ?? null) : null;
+  });
+  readonly maxStart = computed(() => Math.max(1, this.store.duration() - 0.5));
   readonly postRatios = POST_RATIOS;
   readonly maxSlides = MAX_SLIDES;
 

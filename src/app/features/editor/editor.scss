@@ -82,6 +82,32 @@
   flex-direction: column;
   border-top: 1px solid var(--line);
   background: var(--surface);
+  position: relative;
+  transition: height 0.2s ease;
+}
+
+.side.collapsed {
+  height: auto;
+}
+
+/* Botón para plegar o desplegar el panel, en el centro del borde de arriba */
+.collapse {
+  position: absolute;
+  top: -15px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  width: 44px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
 }
 
 .transport {
@@ -177,6 +203,12 @@
     height: auto;
     border-top: none;
     border-left: 1px solid var(--line);
+  }
+  .collapse {
+    display: none;
+  }
+  .panel[hidden] {
+    display: block !important;
   }
   .stage-wrap {
     padding: 28px;

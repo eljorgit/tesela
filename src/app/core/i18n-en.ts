@@ -68,6 +68,8 @@ export const EN: Record<string, string> = {
   Cancelar: 'Cancel',
   Cerrar: 'Close',
   Deseleccionar: 'Deselect',
+  'Mostrar el panel': 'Show the panel',
+  'Ocultar el panel': 'Hide the panel',
 
   // --- Tira de historias / organizador ---
   'Una historia · {} archivos': 'One story · {} files',
@@ -100,6 +102,19 @@ export const EN: Record<string, string> = {
   '{} seleccionada → mover a': '{} selected → move to',
   '{} seleccionadas → mover a': '{} selected → move to',
   Nueva: 'New',
+  'Reparto automático': 'Automatic split',
+  'Cuántas historias': 'How many stories',
+  'Cuántos posts': 'How many posts',
+  'Fotos en cada historia': 'Photos per story',
+  'Fotos en cada post': 'Photos per post',
+  historia: 'story',
+  post: 'post',
+  'foto en cada una': 'photo in each',
+  'fotos en cada una': 'photos in each',
+  'Quedaría: {}': 'Result: {}',
+  Aplicar: 'Apply',
+  'A mano: toca las fotos y elige a qué historia van.': 'By hand: tap photos and choose which story they go to.',
+  'A mano: toca las fotos y elige a qué post van.': 'By hand: tap photos and choose which post they go to.',
   Listo: 'Done',
 
   // --- Panel Diseño ---
@@ -116,6 +131,12 @@ export const EN: Record<string, string> = {
   'Cristal roto': 'Broken glass',
   Diagonal: 'Diagonal',
   Ondas: 'Waves',
+  Zigzag: 'Zigzag',
+  Abanico: 'Fan',
+  Arcoíris: 'Rainbow',
+  Espiral: 'Spiral',
+  Diamante: 'Diamond',
+  Aspa: 'Cross',
   'Vuelve a tocar el mismo para generar otra variación.': 'Tap it again to generate another variation.',
   'Forma de las celdas': 'Cell shape',
   Recto: 'Straight',
@@ -408,6 +429,20 @@ export const EN: Record<string, string> = {
   'El vídeo empieza con ese instante, así la miniatura sale bonita, y además se guarda como imagen para elegirla de portada en Instagram.':
     'The video starts with that moment so the thumbnail looks good, and it is also saved as an image to pick as the cover on Instagram.',
   'Creando la portada…': 'Creating the cover…',
+
+  // --- Escenas ---
+  Escenas: 'Scenes',
+  'Añadir escena': 'Add scene',
+  'Transición al entrar': 'Transition in',
+  Corte: 'Cut',
+  Fundido: 'Fade',
+  Movimiento: 'Motion',
+  'Qué se ve': 'What shows',
+  Collage: 'Collage',
+  'Solo esta foto': 'Only this photo',
+  'Quitar esta escena': 'Remove this scene',
+  'Cambia de diseño durante la historia: por ejemplo, una foto a pantalla completa que a los 3 s se convierte en el collage. Con escenas se exporta como vídeo.':
+    'Change layout during the story: for example, a full-screen photo that turns into the collage at 3 s. With scenes, it exports as a video.',
 
   // --- Mensajes ---
   'Hay una versión nueva de tesela.': 'A new version of tesela is available.',

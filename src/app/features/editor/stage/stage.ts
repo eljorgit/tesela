@@ -86,17 +86,22 @@ export class Stage implements AfterViewInit, OnDestroy {
 
   readonly geometry = computed(() => {
     this.store.version();
-    const scene = this.store.scene();
+    // Con escenas, la que se está editando.
+    const scene = this.store.editScene();
     return {
       cells: sceneGeometry(scene),
-      dividers: scene.creative ? [] : layoutAtBase(scene.layout, scene.style, scene.format).dividers,
+      items: scene.items.map((i) => i.id),
+      dividers: scene.creative || scene.items.length < 2 ? [] : layoutAtBase(scene.layout, scene.style, scene.format).dividers,
     };
   });
 
   readonly cells = computed(() => {
     const k = this.k();
-    const media = this.store.media();
-    return this.geometry().cells.map((c) => ({
+    const all = this.store.media();
+    const g = this.geometry();
+    // Hueco → foto según la escena que se edita.
+    const media = g.items.map((id) => all.find((m) => m.id === id)!);
+    return g.cells.map((c) => ({
       // clip-path en % de la caja: así solo responde el área de la forma.
       clip: c.poly
         ? `polygon(${c.poly.map(([px, py]) => `${(((px - c.x) / c.w) * 100).toFixed(2)}% ${(((py - c.y) / c.h) * 100).toFixed(2)}%`).join(',')})`

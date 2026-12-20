@@ -60,7 +60,7 @@
       />
     </div>
 
-    @if (store.hasVideo()) {
+    @if (store.isVideo()) {
       <div class="field">
         <label>Fotogramas</label>
         <p-selectbutton
@@ -182,7 +182,7 @@
       <p-button label="Cerrar" severity="secondary" [text]="true" (onClick)="close()" />
       <p-button
         [label]="result() || batch().length ? 'Exportar de nuevo' : scope() === 'all' && store.stories().length > 1 ? 'Exportar todas' : 'Exportar'"
-        [icon]="result() || batch().length ? 'bi bi-arrow-repeat' : store.hasVideo() ? 'bi bi-film' : 'bi bi-image'"
+        [icon]="result() || batch().length ? 'bi bi-arrow-repeat' : store.isVideo() ? 'bi bi-film' : 'bi bi-image'"
         [severity]="result() || batch().length ? 'secondary' : 'primary'"
         [outlined]="!!result() || !!batch().length"
         (onClick)="start()"

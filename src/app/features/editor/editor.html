@@ -54,7 +54,7 @@
   />
   <p-button
     label="Exportar"
-    [icon]="store.hasVideo() ? 'bi bi-film' : 'bi bi-image'"
+    [icon]="store.isVideo() ? 'bi bi-film' : 'bi bi-image'"
     size="small"
     styleClass="export-btn"
     (onClick)="exportOpen.set(true)"
@@ -71,8 +71,16 @@
     <app-stage />
   </section>
 
-  <aside class="side">
-    @if (store.hasVideo()) {
+  <aside class="side" [class.collapsed]="collapsed()">
+    <button
+      class="collapse"
+      (click)="toggleCollapsed()"
+      [attr.aria-label]="collapsed() ? 'Mostrar el panel' : 'Ocultar el panel'"
+      [attr.aria-expanded]="!collapsed()"
+    >
+      <i [class]="collapsed() ? 'bi bi-chevron-up' : 'bi bi-chevron-down'"></i>
+    </button>
+    @if (store.isVideo()) {
       <div class="transport">
         <p-button
           [icon]="store.playing() ? 'bi bi-pause-fill' : 'bi bi-play-fill'"
@@ -86,7 +94,7 @@
       </div>
     }
 
-    <div class="panel">
+    <div class="panel" [hidden]="collapsed()">
       @switch (store.tab()) {
         @case ('layouts') {
           <app-layout-panel />

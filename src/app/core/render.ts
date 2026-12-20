@@ -61,6 +61,8 @@ export interface Scene {
   format?: Format;
   /** Textos y emojis, encima de todo. */
   texts?: TextItem[];
+  /** Escenas (si hay más de una): cada una con su diseño desde un segundo. */
+  segments?: SceneSegment[];
 }
 
 // ---------------------------------------------------------------------------
@@ -283,27 +285,87 @@ function roundRectPath(ctx: Ctx2D, x: number, y: number, w: number, h: number, r
   }
 }
 
+/** Duración de las transiciones entre escenas (segundos). */
+export const TRANSITION_S = 0.7;
+
+export type TransitionKind = 'cut' | 'fade' | 'morph';
+
 /**
- * Pinta la historia completa en un lienzo de W×H. La misma función se usa en la
- * vista previa y en la exportación, así lo que ves es lo que se exporta.
+ * Escena de una historia: un diseño que empieza en `start`. Todas usan las mismas fotos;
+ * con `focus`, la escena muestra solo esa foto a pantalla completa.
  */
-export function renderScene(
-  ctx: Ctx2D,
-  W: number,
-  H: number,
-  scene: Scene,
-  drawables: Map<string, Drawable | null>,
-  placeholder = true,
-  time = 0,
-): void {
-  const k = W / baseSize(scene.format).w;
+export interface SceneSegment {
+  start: number;
+  layout: LayoutNode;
+  presetId: string;
+  creative: CreativeLayout | null;
+  focus: string | null;
+  /** Cómo se entra en esta escena desde la anterior. */
+  transition: TransitionKind;
+}
+
+/** La escena «plana» que corresponde a un segmento. */
+export function segmentScene(scene: Scene, seg: SceneSegment): Scene {
+  if (seg.focus) {
+    const it = scene.items.find((i) => i.id === seg.focus);
+    if (it) return { ...scene, segments: undefined, layout: { kind: 'leaf', slot: 0 }, creative: null, items: [it] };
+  }
+  return { ...scene, segments: undefined, layout: seg.layout, creative: seg.creative };
+}
+
+/** Qué se ve en el instante t: una escena, o el paso de una a otra (p de 0 a 1). */
+export function sceneMoment(scene: Scene, time: number): { a: Scene; b?: Scene; p: number; kind: TransitionKind } {
+  const segs = scene.segments;
+  if (!segs || segs.length < 2) return { a: scene, p: 0, kind: 'cut' };
+  let i = 0;
+  for (let j = 1; j < segs.length; j++) if (time >= segs[j].start) i = j;
+  const cur = segmentScene(scene, segs[i]);
+  const seg = segs[i];
+  if (i > 0 && seg.transition !== 'cut' && time < seg.start + TRANSITION_S) {
+    const p = Math.max(0, (time - seg.start) / TRANSITION_S);
+    return { a: segmentScene(scene, segs[i - 1]), b: cur, p, kind: seg.transition };
+  }
+  return { a: cur, p: 0, kind: 'cut' };
+}
+
+function smooth(p: number) {
+  return p * p * (3 - 2 * p);
+}
+
+/** Dibuja una foto o vídeo dentro de una celda ya recortada (clip). */
+function drawMedia(ctx: Ctx2D, item: SceneItem, d: Drawable, x: number, y: number, w: number, h: number, time: number, W: number, H: number) {
+  const t = transformAt(item, time);
+  const base = Math.max(w / d.w, h / d.h) * t.scale;
+  const dw = d.w * base;
+  const dh = d.h * base;
+  ctx.translate(x + w / 2 + t.x * w, y + h / 2 + t.y * h);
+  ctx.rotate(t.rotation);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  const adj = isNeutral(item.adjust) ? null : item.adjust!;
+  if (adj) ctx.filter = adjustFilter(adj);
+  d.draw(ctx, -dw / 2, -dh / 2, dw, dh);
+  if (adj) {
+    ctx.filter = 'none';
+    if (adj.warmth && !adj.bw) {
+      // Calidez: un velo naranja (o azul) con fusión de luz suave, solo dentro de la celda.
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.globalCompositeOperation = 'soft-light';
+      const k2 = Math.abs(adj.warmth) / 100;
+      ctx.fillStyle = adj.warmth > 0 ? `rgba(255,138,30,${(k2 * 0.55).toFixed(3)})` : `rgba(40,120,255,${(k2 * 0.55).toFixed(3)})`;
+      ctx.fillRect(0, 0, W, H);
+      ctx.globalCompositeOperation = 'source-over';
+    }
+  }
+}
+
+function drawUnder(ctx: Ctx2D, W: number, H: number, scene: Scene, drawables: Map<string, Drawable | null>, k: number) {
   const { style } = scene;
   const blurId = style.blurSourceId ?? scene.items[0]?.id;
   drawBackground(ctx, W, H, style, blurId ? (drawables.get(blurId) ?? null) : null);
   drawFrame(ctx, W, H, style, scene.format, k, true);
-
   const masked = !scene.creative && (style.shape ?? 'rect') !== 'rect';
-  if (style.gapColor && !masked) {
+  if (style.gapColor && !masked && scene.items.length > 1) {
     // Color de la separación: rellena la zona de las fotos; los huecos lo dejan ver.
     const a = contentArea(style, scene.format);
     ctx.fillStyle = style.gapColor;
@@ -311,9 +373,13 @@ export function renderScene(
     roundRectPath(ctx, a.x * k, a.y * k, a.w * k, a.h * k, style.padding > 0 ? style.radius * k : 0);
     ctx.fill();
   }
+}
 
-  const cells = sceneGeometry(scene);
-  for (const cell of cells) {
+/** Fondo, celdas y marco de una escena (sin los textos). */
+function drawCells(ctx: Ctx2D, W: number, H: number, scene: Scene, drawables: Map<string, Drawable | null>, placeholder: boolean, time: number, k: number) {
+  const { style } = scene;
+  drawUnder(ctx, W, H, scene, drawables, k);
+  for (const cell of sceneGeometry(scene)) {
     const item = scene.items[cell.slot];
     const x = cell.x * k;
     const y = cell.y * k;
@@ -335,36 +401,97 @@ export function renderScene(
         ctx.fillStyle = '#1c1c1f';
         ctx.fillRect(x, y, w, h);
       }
-      ctx.restore();
-      continue;
-    }
-    const t = transformAt(item, time);
-    const base = Math.max(w / d.w, h / d.h) * t.scale;
-    const dw = d.w * base;
-    const dh = d.h * base;
-    ctx.translate(x + w / 2 + t.x * w, y + h / 2 + t.y * h);
-    ctx.rotate(t.rotation);
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = 'high';
-    const adj = isNeutral(item.adjust) ? null : item.adjust!;
-    if (adj) ctx.filter = adjustFilter(adj);
-    d.draw(ctx, -dw / 2, -dh / 2, dw, dh);
-    if (adj) {
-      ctx.filter = 'none';
-      if (adj.warmth && !adj.bw) {
-        // Calidez: un velo naranja (o azul) con fusión de luz suave, solo dentro de la celda.
-        ctx.setTransform(1, 0, 0, 1, 0, 0);
-        ctx.globalCompositeOperation = 'soft-light';
-        const k2 = Math.abs(adj.warmth) / 100;
-        ctx.fillStyle = adj.warmth > 0 ? `rgba(255,138,30,${(k2 * 0.55).toFixed(3)})` : `rgba(40,120,255,${(k2 * 0.55).toFixed(3)})`;
-        ctx.fillRect(0, 0, W, H);
-        ctx.globalCompositeOperation = 'source-over';
-      }
+    } else {
+      drawMedia(ctx, item, d, x, y, w, h, time, W, H);
     }
     ctx.restore();
   }
-
   drawFrame(ctx, W, H, style, scene.format, k, false);
+}
+
+/** Transición «movimiento»: cada foto viaja de su hueco en una escena a su hueco en la otra. */
+function drawMorph(ctx: Ctx2D, W: number, H: number, a: Scene, b: Scene, p: number, drawables: Map<string, Drawable | null>, time: number, k: number) {
+  const e = smooth(p);
+  drawUnder(ctx, W, H, b, drawables, k);
+  const rectOf = (s: Scene) => {
+    const m = new Map<string, { x: number; y: number; w: number; h: number }>();
+    for (const c of sceneGeometry(s)) {
+      const it = s.items[c.slot];
+      if (it) m.set(it.id, { x: c.x, y: c.y, w: c.w, h: c.h });
+    }
+    return m;
+  };
+  const ra = rectOf(a);
+  const rb = rectOf(b);
+  const items = new Map<string, SceneItem>();
+  [...a.items, ...b.items].forEach((i) => items.set(i.id, i));
+  const lerp = (u: number, v: number) => u + (v - u) * e;
+  // Primero las que desaparecen o aparecen (debajo), luego las que viajan.
+  const order = [...items.keys()].sort((x, y) => Number(ra.has(x) && rb.has(x)) - Number(ra.has(y) && rb.has(y)));
+  for (const id of order) {
+    const it = items.get(id)!;
+    const d = drawables.get(id);
+    if (!d) continue;
+    const A = ra.get(id);
+    const B = rb.get(id);
+    let r: { x: number; y: number; w: number; h: number };
+    let alpha = 1;
+    if (A && B) {
+      r = { x: lerp(A.x, B.x), y: lerp(A.y, B.y), w: lerp(A.w, B.w), h: lerp(A.h, B.h) };
+    } else if (B) {
+      // Aparece creciendo desde el centro de su hueco.
+      const s = 0.6 + 0.4 * e;
+      r = { x: B.x + (B.w * (1 - s)) / 2, y: B.y + (B.h * (1 - s)) / 2, w: B.w * s, h: B.h * s };
+      alpha = e;
+    } else {
+      r = A!;
+      alpha = 1 - e;
+    }
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    const x = r.x * k;
+    const y = r.y * k;
+    const w = r.w * k;
+    const h = r.h * k;
+    if (w < 1 || h < 1) {
+      ctx.restore();
+      continue;
+    }
+    ctx.beginPath();
+    roundRectPath(ctx, x, y, w, h, b.style.radius * k);
+    ctx.clip();
+    drawMedia(ctx, it, d, x, y, w, h, time, W, H);
+    ctx.restore();
+  }
+  drawFrame(ctx, W, H, b.style, b.format, k, false);
+}
+
+/**
+ * Pinta la escena en un canvas de W×H píxeles. Lo usan la vista previa y la exportación.
+ * Con escenas, pinta la que toca en `time` (o la transición entre dos).
+ */
+export function renderScene(
+  ctx: Ctx2D,
+  W: number,
+  H: number,
+  scene: Scene,
+  drawables: Map<string, Drawable | null>,
+  placeholder = true,
+  time = 0,
+): void {
+  const k = W / baseSize(scene.format).w;
+  const m = sceneMoment(scene, time);
+  if (!m.b) {
+    drawCells(ctx, W, H, m.a, drawables, placeholder, time, k);
+  } else if (m.kind === 'fade') {
+    drawCells(ctx, W, H, m.a, drawables, placeholder, time, k);
+    ctx.save();
+    ctx.globalAlpha = smooth(m.p);
+    drawCells(ctx, W, H, m.b, drawables, placeholder, time, k);
+    ctx.restore();
+  } else {
+    drawMorph(ctx, W, H, m.a, m.b, m.p, drawables, time, k);
+  }
   for (const t of scene.texts ?? []) drawText(ctx, t, W, H, k);
 }
 

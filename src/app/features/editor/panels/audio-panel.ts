@@ -12,10 +12,11 @@ import { MAX_STORY_SECONDS, MediaItem } from '../../../core/models';
   selector: 'app-audio-panel',
   imports: [FormsModule, Button, SelectButton, Slider],
   template: `
-    @if (!store.hasVideo()) {
+    @if (!store.isVideo()) {
       <p class="hint">Añade algún vídeo para elegir duración y sonido. Con solo fotos se exporta una imagen.</p>
     } @else {
       <div class="label">Duración · {{ fmt(store.duration()) }}</div>
+      @if (store.hasVideo()) {
       <p-selectbutton
         [options]="modes"
         optionLabel="label"
@@ -25,7 +26,8 @@ import { MAX_STORY_SECONDS, MediaItem } from '../../../core/models';
         (ngModelChange)="store.setStory({ durationMode: $event })"
         size="small"
       />
-      @if (store.story().durationMode === 'manual') {
+      }
+      @if (store.story().durationMode === 'manual' || !store.hasVideo()) {
         <div class="slider-row">
           <span>Segundos</span>
           <p-slider

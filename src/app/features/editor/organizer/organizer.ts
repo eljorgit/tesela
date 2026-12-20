@@ -2,7 +2,6 @@ import { Component, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Button } from 'primeng/button';
 import { Dialog } from 'primeng/dialog';
-import { Select } from 'primeng/select';
 import { EditorStore } from '../../../core/editor-store';
 import { MAX_MEDIA, MediaItem } from '../../../core/models';
 
@@ -17,7 +16,7 @@ interface Row {
  */
 @Component({
   selector: 'app-organizer',
-  imports: [FormsModule, Button, Dialog, Select],
+  imports: [FormsModule, Button, Dialog],
   template: `
     <p-dialog
       [header]="'Organizar ' + store.units()"
@@ -32,20 +31,28 @@ interface Row {
       styleClass="organizer-dialog"
       (onShow)="load()"
     >
-      <div class="top">
-        <span class="muted">{{ rows().length }} archivos · {{ storyCount() }} {{ storyCount() === 1 ? store.unit() : store.units() }}</span>
-        <span class="auto">
-          Repartir de
-          <p-select [options]="perOptions" [ngModel]="per()" (ngModelChange)="per.set($event)" size="small" appendTo="body" />
-          en
-          <p-button label="Repartir" size="small" severity="secondary" [outlined]="true" (onClick)="distribute()" />
-        </span>
-        <span class="auto">
-          o en
-          <p-select [options]="countOptions()" [ngModel]="parts()" (ngModelChange)="parts.set($event)" size="small" appendTo="body" />
-          {{ store.units() }}
-          <p-button label="Dividir" size="small" severity="secondary" [outlined]="true" (onClick)="split()" />
-        </span>
+      <span class="muted">{{ rows().length }} archivos · {{ storyCount() }} {{ storyCount() === 1 ? store.unit() : store.units() }}</span>
+
+      <div class="auto-box">
+        <div class="auto-title">Reparto automático</div>
+        <div class="modes" role="radiogroup">
+          <button role="radio" [attr.aria-checked]="mode() === 'count'" [class.on]="mode() === 'count'" (click)="mode.set('count')">
+            {{ store.isPost() ? 'Cuántos posts' : 'Cuántas historias' }}
+          </button>
+          <button role="radio" [attr.aria-checked]="mode() === 'per'" [class.on]="mode() === 'per'" (click)="mode.set('per')">
+            Fotos en cada {{ store.unit() }}
+          </button>
+        </div>
+        <div class="step">
+          <button aria-label="Menos" [disabled]="value() <= minValue()" (click)="bump(-1)"><i class="bi bi-dash"></i></button>
+          <b>{{ value() }}</b>
+          <button aria-label="Más" [disabled]="value() >= maxValue()" (click)="bump(1)"><i class="bi bi-plus"></i></button>
+          <span class="muted">{{ mode() === 'count' ? (value() === 1 ? store.unit() : store.units()) : (value() === 1 ? 'foto en cada una' : 'fotos en cada una') }}</span>
+        </div>
+        <div class="preview">
+          <span class="muted">Quedaría: {{ preview().join(' · ') }}</span>
+          <p-button label="Aplicar" size="small" (onClick)="applyAuto()" />
+        </div>
       </div>
 
       <div class="stories">
@@ -81,7 +88,7 @@ interface Row {
             <button class="tgt new" (click)="moveTo(storyCount())"><i class="bi bi-plus-lg"></i> Nueva</button>
           </div>
         } @else {
-          <span class="muted">Toca las fotos para seleccionarlas y elige a qué {{ store.unit() }} van.</span>
+          <span class="muted">A mano: toca las fotos y elige a qué {{ store.unit() }} van.</span>
         }
       </div>
 
@@ -92,6 +99,66 @@ interface Row {
     </p-dialog>
   `,
   styles: `
+    .auto-box {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+    }
+    .auto-title {
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .modes {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .modes button {
+      font: inherit;
+      font-size: 13px;
+      padding: 7px 8px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .modes button.on {
+      border-color: var(--text);
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.05);
+    }
+    .step {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .step button {
+      border: 1px solid var(--line);
+      background: transparent;
+      color: var(--text);
+      border-radius: 999px;
+      padding: 3px 10px;
+      cursor: pointer;
+    }
+    .step button:disabled {
+      opacity: 0.35;
+      cursor: default;
+    }
+    .step b {
+      min-width: 1.4em;
+      text-align: center;
+      font-size: 16px;
+    }
+    .preview {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
     .top {
       display: flex;
       flex-wrap: wrap;
@@ -221,10 +288,33 @@ export class Organizer {
   readonly selected = signal<Set<string>>(new Set());
   readonly per = signal(5);
   readonly parts = signal(2);
-  readonly countOptions = computed(() =>
-    Array.from({ length: Math.max(1, Math.min(10, this.rows().length) - 1) }, (_, i) => ({ label: `${i + 2}`, value: i + 2 })),
-  );
-  readonly perOptions = Array.from({ length: MAX_MEDIA }, (_, i) => ({ label: `${i + 1}`, value: i + 1 }));
+  /** Reparto automático: por número de historias o por fotos en cada una. */
+  readonly mode = signal<'count' | 'per'>('count');
+  readonly value = computed(() => (this.mode() === 'count' ? this.parts() : this.per()));
+  readonly minValue = computed(() => 1);
+  readonly maxValue = computed(() => (this.mode() === 'count' ? Math.max(1, this.rows().length) : MAX_MEDIA));
+  /** Cuántas fotos tendría cada una con el reparto elegido. */
+  readonly preview = computed(() => {
+    const n = this.rows().length;
+    if (!n) return [];
+    if (this.mode() === 'per') {
+      const p = this.per();
+      return Array.from({ length: Math.ceil(n / p) }, (_, i) => Math.min(p, n - i * p));
+    }
+    const k = Math.min(this.parts(), n);
+    return Array.from({ length: k }, (_, i) => Math.floor(n / k) + (i < n % k ? 1 : 0));
+  });
+
+  bump(d: number) {
+    const v = Math.max(this.minValue(), Math.min(this.maxValue(), this.value() + d));
+    if (this.mode() === 'count') this.parts.set(v);
+    else this.per.set(v);
+  }
+
+  applyAuto() {
+    if (this.mode() === 'count') this.split();
+    else this.distribute();
+  }
 
   readonly storyCount = computed(() => Math.max(1, ...this.rows().map((r) => r.story + 1)));
   readonly storyIdx = computed(() => Array.from({ length: this.storyCount() }, (_, i) => i));

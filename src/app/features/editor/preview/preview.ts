@@ -10,7 +10,7 @@ import { Drawable, renderScene } from '../../../core/render';
     <div class="wrap" #wrap (click)="store.toggle()">
       <canvas #cv [style.width.px]="w()" [style.height.px]="h()"></canvas>
 
-      @if (store.hasVideo()) {
+      @if (store.isVideo()) {
         <div class="progress" [style.width.px]="w()">
           <span [style.width.%]="pct()"></span>
         </div>
