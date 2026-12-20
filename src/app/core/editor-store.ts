@@ -12,6 +12,7 @@ import {
   StyleSettings,
 } from './models';
 import { Scene, containScale, sceneGeometry, transformAt } from './render';
+import { FillMode, frameAt, naturalSpan, playbackRate } from './timing';
 import { askPersistentStorage, clearSession, loadSession, putFile, saveState } from './persistence';
 import { CellShape, CreativeKind, CreativeLayout, creativeSupports } from './shapes';
 
@@ -24,6 +25,15 @@ export interface NoticeAction {
 export interface Notice {
   text: string;
   action?: NoticeAction;
+}
+
+function readPref(key: string, def: boolean): boolean {
+  try {
+    const v = localStorage.getItem(key);
+    return v === null ? def : v === 'true';
+  } catch {
+    return def;
+  }
 }
 
 /** Distancia (s) para considerar que el tiempo actual está sobre un punto. */
@@ -54,6 +64,18 @@ export class EditorStore {
   readonly selectedId = signal<string | null>(null);
   readonly tab = signal<PanelTab>('layouts');
   readonly loading = signal(false);
+  /** Capa con la interfaz de Instagram encima del lienzo (solo para ver; no se exporta). */
+  readonly igOverlay = signal<boolean>(readPref('tesela.igOverlay', true));
+
+  toggleIgOverlay() {
+    this.igOverlay.update((v) => !v);
+    try {
+      localStorage.setItem('tesela.igOverlay', String(this.igOverlay()));
+    } catch {
+      /* sin almacenamiento */
+    }
+  }
+
   /** Vista previa a pantalla completa. */
   readonly previewing = signal(false);
   readonly messages = signal<Notice[]>([]);
@@ -81,7 +103,8 @@ export class EditorStore {
     this.version();
     const v = this.videos();
     if (!v.length) return 0;
-    return Math.min(MAX_STORY_SECONDS, Math.max(...v.map((m) => m.trimEnd - m.trimStart)));
+    // Lo que tarda el vídeo más largo, contando su inicio y sus pausas.
+    return Math.min(MAX_STORY_SECONDS, Math.max(...v.map((m) => naturalSpan(m))));
   });
 
   readonly duration = computed(() => {
@@ -138,6 +161,9 @@ export class EditorStore {
         audioRanges: m.audioRanges,
         keyframes: m.keyframes,
         ease: m.ease,
+        fill: m.fill,
+        offset: m.offset,
+        holds: m.holds,
       })),
     });
   }
@@ -262,6 +288,9 @@ export class EditorStore {
       item.audioRanges = m.audioRanges.map((r: [number, number]) => [...r] as [number, number]);
       item.keyframes = (m.keyframes ?? []).map((k: { t: number; transform: CellTransform }) => ({ t: k.t, transform: { ...k.transform } }));
       item.ease = m.ease ?? 'smooth';
+      item.fill = m.fill ?? 'freeze';
+      item.offset = m.offset ?? 0;
+      item.holds = (m.holds ?? []).map((h: [number, number]) => [...h] as [number, number]);
       items.push(item);
     }
     this.media.set(items);
@@ -569,6 +598,52 @@ export class EditorStore {
   }
 
   // -------------------------------------------------------------------------
+  // Tiempo de cada vídeo: relleno, inicio y pausas
+  // -------------------------------------------------------------------------
+
+  setFill(id: string, fill: FillMode) {
+    const m = this.find(id);
+    if (!m) return;
+    m.fill = fill;
+    this.touch();
+    this.seek(this.clock);
+  }
+
+  setOffset(id: string, offset: number) {
+    const m = this.find(id);
+    if (!m) return;
+    m.offset = Math.max(0, offset);
+    this.touch();
+    this.seek(this.clock);
+  }
+
+  addHold(id: string) {
+    const m = this.find(id);
+    if (!m) return;
+    const d = this.duration();
+    const at = Math.min(Math.max(this.clock, m.offset), Math.max(0, d - 1));
+    m.holds = [...m.holds, [at, Math.min(d, at + 1)]];
+    this.touch();
+    this.seek(this.clock);
+  }
+
+  setHold(id: string, i: number, a: number, b: number) {
+    const m = this.find(id);
+    if (!m || !m.holds[i]) return;
+    m.holds[i] = [Math.min(a, b), Math.max(a, b)];
+    this.touch();
+    this.seek(this.clock);
+  }
+
+  removeHold(id: string, i: number) {
+    const m = this.find(id);
+    if (!m) return;
+    m.holds = m.holds.filter((_, k) => k !== i);
+    this.touch();
+    this.seek(this.clock);
+  }
+
+  // -------------------------------------------------------------------------
   // Audio
   // -------------------------------------------------------------------------
 
@@ -683,11 +758,10 @@ export class EditorStore {
 
   /** ¿Algún vídeo que debería estar sonando aún no tiene datos? Entonces el reloj espera. */
   private waitingForVideo(t: number) {
-    const loop = this.story().loopVideos;
+    const D = this.duration();
     return this.videos().some((m) => {
+      if (!frameAt(m, t, D).moving) return false;
       const el = m.el as HTMLVideoElement;
-      const len = m.trimEnd - m.trimStart;
-      if (!loop && t >= len) return false;
       return el.seeking || el.readyState < 3;
     });
   }
@@ -722,23 +796,27 @@ export class EditorStore {
 
   private syncVideos(force: boolean) {
     const t = this.clock;
-    const loop = this.story().loopVideos;
     const playing = this.playing();
+    const D = this.duration();
     for (const m of this.videos()) {
       const el = m.el as HTMLVideoElement;
-      const len = Math.max(0.05, m.trimEnd - m.trimStart);
-      const ended = !loop && t >= len;
-      const target = m.trimStart + (loop ? t % len : Math.min(t, len - 0.04));
-      const diff = target - el.currentTime;
-      const shouldPlay = playing && !ended;
+      const f = frameAt(m, t, D);
+      const base = playbackRate(m, D);
+      const target = m.trimStart + f.local;
+      const diff = (target - el.currentTime) / base;
+      // Se reproduce solo cuando avanza: antes de empezar, en una pausa o congelado, se queda quieto.
+      const shouldPlay = playing && f.moving;
       if (force || (Math.abs(diff) > 0.5 && !el.seeking)) {
         // Salto real (inicio, bucle, recorte o mucho desfase): se busca el punto.
         el.currentTime = target;
-        if (el.playbackRate !== 1) el.playbackRate = 1;
+        if (el.playbackRate !== base) el.playbackRate = base;
       } else if (shouldPlay && !el.seeking) {
         // Desfase pequeño: se corrige con suavidad (±5 %) sin que se note.
-        const rate = Math.abs(diff) < 0.08 ? 1 : diff > 0 ? 1.05 : 0.95;
-        if (el.playbackRate !== rate) el.playbackRate = rate;
+        const rate = base * (Math.abs(diff) < 0.08 ? 1 : diff > 0 ? 1.05 : 0.95);
+        if (Math.abs(el.playbackRate - rate) > 1e-3) el.playbackRate = rate;
+      } else if (!shouldPlay && !el.seeking && Math.abs(target - el.currentTime) > 0.05) {
+        // Quieto: muestra el fotograma exacto (inicio, pausa o último fotograma).
+        el.currentTime = target;
       }
       const audible = playing && m.hasAudio && m.volume > 0 && this.inRange(m, t);
       if (el.muted === audible) el.muted = !audible;
