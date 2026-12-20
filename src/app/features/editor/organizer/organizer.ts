@@ -4,6 +4,7 @@ import { Button } from 'primeng/button';
 import { Dialog } from 'primeng/dialog';
 import { EditorStore } from '../../../core/editor-store';
 import { MAX_MEDIA, MediaItem } from '../../../core/models';
+import { PhotoInfo, analyzePhotos, findDuplicates, groupBySimilarity } from '../../../core/similar';
 
 interface Row {
   item: MediaItem;
@@ -33,6 +34,21 @@ interface Row {
     >
       <span class="muted">{{ rows().length }} archivos · {{ storyCount() }} {{ storyCount() === 1 ? store.unit() : store.units() }}</span>
 
+      <!-- Repetidas: se buscan solas al abrir (en el dispositivo) -->
+      @if (analyzing()) {
+        <div class="dup-box muted"><i class="bi bi-arrow-repeat spin"></i> Buscando fotos repetidas… {{ analyzing() }}</div>
+      } @else if (dupCount()) {
+        <div class="dup-box">
+          <div>
+            <b><i class="bi bi-files"></i> {{ dupCount() }} {{ dupCount() === 1 ? 'foto repetida' : 'fotos repetidas' }}</b>
+            <span class="muted">De cada grupo de fotos casi iguales se queda la más nítida (<i class="bi bi-star-fill"></i>).</span>
+          </div>
+          <p-button label="Quitar repetidas" icon="bi bi-trash3" size="small" (onClick)="removeDuplicates()" />
+        </div>
+      } @else if (analyzed() && removedDup()) {
+        <div class="dup-box muted"><i class="bi bi-check2-circle"></i> Repetidas quitadas: {{ removedDup() }}. Se aplica al pulsar Listo.</div>
+      }
+
       <div class="auto-box">
         <button class="auto-title" (click)="autoOpen.set(!autoOpen())" [attr.aria-expanded]="autoOpen()">
           <span>Reparto automático</span>
@@ -53,8 +69,19 @@ interface Row {
           <button aria-label="Más" [disabled]="value() >= maxValue()" (click)="bump(1)"><i class="bi bi-plus"></i></button>
           <span class="muted">{{ mode() === 'count' ? (value() === 1 ? store.unit() : store.units()) : (value() === 1 ? 'foto en cada una' : 'fotos en cada una') }}</span>
         </div>
+        <label class="similar">
+          <input type="checkbox" [checked]="bySimilar()" (change)="bySimilar.set($any($event.target).checked)" />
+          <span>Juntar las parecidas</span>
+          <span class="muted">(playa con playa, comida con comida…)</span>
+        </label>
         <div class="preview">
-          <span class="muted">Quedaría: {{ preview().join(' · ') }}</span>
+          <span class="muted">
+            @if (bySimilar() && analyzed() && mode() === 'count') {
+              Cada {{ store.unit() }} con las que se parecen
+            } @else {
+              Quedaría: {{ preview().join(' · ') }}
+            }
+          </span>
           <p-button label="Aplicar" size="small" (onClick)="applyAuto()" />
         </div>
         }
@@ -77,6 +104,11 @@ interface Row {
                   <img [src]="r.item.thumb" alt="" loading="lazy" />
                   @if (r.item.kind === 'video') {
                     <i class="bi bi-camera-video-fill vid"></i>
+                  }
+                  @if (dupBest().has(r.item.id)) {
+                    <i class="bi bi-star-fill best" title="La más nítida"></i>
+                  } @else if (dupExtra().has(r.item.id)) {
+                    <span class="dup-tag">Repetida</span>
                   }
                   @if (selected().has(r.item.id)) {
                     <i class="bi bi-check-circle-fill check"></i>
@@ -112,6 +144,68 @@ interface Row {
     </p-dialog>
   `,
   styles: `
+    .dup-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      font-size: 13px;
+      div {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .muted {
+        font-size: 12px;
+      }
+    }
+    .similar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      flex-wrap: wrap;
+      cursor: pointer;
+      input {
+        accent-color: #fafafa;
+        width: 16px;
+        height: 16px;
+      }
+      .muted {
+        font-size: 12px;
+      }
+    }
+    .best {
+      position: absolute;
+      left: 4px;
+      top: 4px;
+      color: #ffd166;
+      font-size: 13px;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+    }
+    .dup-tag {
+      position: absolute;
+      left: 3px;
+      bottom: 3px;
+      font-size: 9px;
+      font-weight: 600;
+      padding: 1px 5px;
+      border-radius: 6px;
+      background: rgba(0, 0, 0, 0.75);
+      color: #fff;
+    }
+    .spin {
+      display: inline-block;
+      animation: spin 1s linear infinite;
+    }
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
     .auto-box {
       display: flex;
       flex-direction: column;
@@ -348,6 +442,57 @@ export class Organizer {
     return Array.from({ length: k }, (_, i) => Math.floor(n / k) + (i < n % k ? 1 : 0));
   });
 
+  // ---- Repetidas y parecidas ----
+  readonly analyzing = signal('');
+  readonly analyzed = signal(false);
+  private infos = new Map<string, PhotoInfo>();
+  private model = false;
+  readonly dupGroups = signal<string[][]>([]);
+  readonly removedDup = signal(0);
+  readonly bySimilar = signal(true);
+  readonly dupBest = computed(() => new Set(this.dupGroups().map((g) => g[0])));
+  readonly dupExtra = computed(() => new Set(this.dupGroups().flatMap((g) => g.slice(1))));
+  readonly dupCount = computed(() => this.dupExtra().size);
+
+  private async analyze() {
+    const items = this.rows().map((r) => r.item);
+    if (items.length < 2) return;
+    this.analyzed.set(false);
+    this.analyzing.set('');
+    try {
+      const { infos, model } = await analyzePhotos(items, (d, t) => this.analyzing.set(t > 6 ? `${d}/${t}` : '…'));
+      this.model = model;
+      this.infos = new Map(infos.map((i) => [i.id, i]));
+      const kinds = new Map(items.map((m) => [m.id, m.kind]));
+      this.dupGroups.set(findDuplicates(infos, kinds, model));
+    } finally {
+      this.analyzing.set('');
+      this.analyzed.set(true);
+    }
+  }
+
+  removeDuplicates() {
+    const extra = this.dupExtra();
+    this.rows.update((rows) => rows.filter((r) => !extra.has(r.item.id)));
+    this.removedDup.set(extra.size);
+    this.dupGroups.set([]);
+    this.compact();
+    this.selected.set(new Set());
+  }
+
+  /** Reparto por parecido en k grupos (cada uno, en el orden en que estaban). */
+  private splitSimilar(k: number, cap: number) {
+    const rows = this.rows();
+    const infos = rows.map((r) => this.infos.get(r.item.id));
+    if (infos.some((i) => !i)) return false;
+    const groups = groupBySimilarity(infos as PhotoInfo[], k, cap);
+    const tagged = rows.map((r, i) => ({ ...r, story: groups[i] }));
+    // Ordenadas por grupo (estable): así cada historia sale junta en la lista.
+    this.rows.set([...tagged].sort((a, b) => a.story - b.story));
+    this.selected.set(new Set());
+    return true;
+  }
+
   bump(d: number) {
     const v = Math.max(this.minValue(), Math.min(this.maxValue(), this.value() + d));
     if (this.mode() === 'count') this.parts.set(v);
@@ -355,6 +500,12 @@ export class Organizer {
   }
 
   applyAuto() {
+    const n = this.rows().length;
+    if (this.bySimilar() && this.analyzed()) {
+      const k = this.mode() === 'count' ? Math.min(this.parts(), n) : Math.ceil(n / this.per());
+      const cap = this.mode() === 'count' ? MAX_MEDIA : this.per();
+      if (this.splitSimilar(k, cap)) return;
+    }
     if (this.mode() === 'count') this.split();
     else this.distribute();
   }
@@ -388,6 +539,9 @@ export class Organizer {
     this.autoOpen.set(this.storyCount() <= 1);
     const pre = this.store.organizerPreselect();
     this.selected.set(pre ? new Set([pre]) : new Set());
+    this.removedDup.set(0);
+    this.dupGroups.set([]);
+    this.analyze();
   }
 
   rowsOf(s: number) {
