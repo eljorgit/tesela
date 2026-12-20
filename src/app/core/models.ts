@@ -302,4 +302,12 @@ export interface Sticker {
   shadow: boolean;
   /** Sin fondo (usa el recorte de la foto). */
   cut: boolean;
+  /** Qué es: una foto suelta (por defecto), una pegatina o un marco con hueco (con foto dentro). */
+  kind?: 'photo' | 'deco' | 'holder';
+  /** Pegatina o marco del catálogo. */
+  decoId?: string;
+  /** Colores elegidos (null: los de serie) y textos cambiados. */
+  color?: string | null;
+  color2?: string | null;
+  texts?: (string | null)[] | null;
 }
