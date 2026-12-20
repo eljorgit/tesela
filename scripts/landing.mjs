@@ -293,9 +293,10 @@ function landingHtml(t, prefix) {
       <nav class="l-foot-links">
         <a href="${prefix}${t.privacyPath}"><i class="bi bi-shield-lock"></i> ${esc(t.privacyLink)}</a>
         <a href="https://github.com/eljorgit/tesela" rel="noopener"><i class="bi bi-github"></i> GitHub</a>
+        <span class="l-ver">v${pkg.version}</span>
       </nav>
-      <p class="l-foot-meta">v${pkg.version}${realPhotos ? ` · ${esc(t.photosCredit)} <a href="https://wordpress.org/photos/" rel="noopener">WordPress Photo Directory</a> (CC0)` : ''}</p>
     </div>
+    ${realPhotos ? `<p class="l-foot-credit">${esc(t.photosCredit)} <a href="https://wordpress.org/photos/" rel="noopener">WordPress Photo Directory</a> (CC0)</p>` : ''}
   </footer>
 </div>`;
 }
@@ -388,18 +389,19 @@ const CSS = `
   .l-btn{display:inline-block;background:var(--text);color:var(--bg);padding:12px 22px;border-radius:12px;font-weight:600;text-decoration:none}
   .l-langs a{display:inline-flex;align-items:center;gap:6px}
   .l-langs svg{border-radius:2px}
-  .l-foot{display:flex;flex-direction:column;align-items:center;text-align:center;gap:18px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:28px}
+  .l-foot{display:flex;flex-direction:column;align-items:center;text-align:center;gap:22px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:30px}
   .l-foot p{margin:0}
   .l-foot-name{display:flex;align-items:center;justify-content:center;gap:10px;color:var(--text);font-weight:700;font-size:17px;margin-bottom:6px}
   .l-logo.sm{grid-template-columns:11px 7px;grid-template-rows:7px 11px;gap:2px}
   .l-logo.sm span{border-radius:2px}
   .l-foot-by{margin-top:4px}
-  .l-foot-links{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
-  .l-foot-links a{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border:1px solid var(--line);border-radius:999px;text-decoration:none;color:var(--text);font-size:13px}
+  .l-foot-links{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;align-items:center}
+  .l-foot-links a,.l-ver{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border:1px solid var(--line);border-radius:999px;text-decoration:none;color:var(--text);font-size:13px}
   .l-foot-links a:hover{background:var(--surface)}
-  .l-foot-meta{margin-top:10px;font-size:12px}
-  .l-foot-meta a,.l-foot-by a{color:var(--muted)}
-  @media (min-width:760px){.l-foot{flex-direction:row;justify-content:space-between;align-items:flex-start;text-align:left}.l-foot-name{justify-content:flex-start}.l-foot-side{text-align:right}.l-foot-links{justify-content:flex-end}}
+  .l-ver{color:var(--muted);font-variant-numeric:tabular-nums;border-style:dashed}
+  .l-foot-credit{width:100%;padding-top:16px;border-top:1px solid var(--line);font-size:11.5px;opacity:.8}
+  .l-foot-credit a,.l-foot-by a{color:var(--muted)}
+  @media (min-width:760px){.l-foot{flex-direction:row;flex-wrap:wrap;justify-content:space-between;align-items:center;text-align:left}.l-foot-name{justify-content:flex-start}.l-foot-links{justify-content:flex-end}.l-foot-credit{text-align:center}}
   @media (max-width:600px){.l-examples img{height:360px}.l-ex-nav{display:none}.l-grid{grid-template-columns:1fr 1fr;gap:10px}.l-card{padding:14px}.l-card h3{font-size:14.5px}.l-card p{font-size:12.5px}}
 </style>`;
 
