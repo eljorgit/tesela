@@ -1,6 +1,6 @@
+import { ChipSelect } from '../../../shared/chip-select';
 import { Component, computed, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { SelectButton } from 'primeng/selectbutton';
 import { AppSlider } from '../../../shared/slider';
 import { EditorStore } from '../../../core/editor-store';
 import { BackgroundMode, FRAMES, Gradient } from '../../../core/models';
@@ -11,7 +11,7 @@ const DEFAULT_GRADIENT: Gradient = { from: '#ff4d6d', to: '#4361ee', angle: 180 
 
 @Component({
   selector: 'app-style-panel',
-  imports: [FormsModule, SelectButton, AppSlider, ColorField],
+  imports: [ChipSelect, FormsModule, AppSlider, ColorField],
   template: `
     @if (palette().colors.length) {
       <div class="label first">Colores de tus fotos</div>
@@ -41,15 +41,7 @@ const DEFAULT_GRADIENT: Gradient = { from: '#ff4d6d', to: '#4361ee', angle: 180 
     }
 
     <div class="label">Fondo</div>
-    <p-selectbutton
-      [options]="backgrounds"
-      optionLabel="label"
-      optionValue="value"
-      [allowEmpty]="false"
-      [ngModel]="store.style().background"
-      (ngModelChange)="setBg($event)"
-      size="small"
-    />
+    <app-chips [options]="backgrounds" [value]="store.style().background" (valueChange)="setBg($event)" />
 
     @if (store.style().background === 'color') {
       <div class="row">
