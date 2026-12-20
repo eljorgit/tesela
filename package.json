@@ -1,0 +1,37 @@
+{
+  "name": "tesela",
+  "version": "0.0.0",
+  "scripts": {
+    "prestart": "node scripts/env.mjs",
+    "start": "ng serve --host 0.0.0.0",
+    "start:lan": "node scripts/env.mjs && ng serve --host 0.0.0.0 --ssl",
+    "prebuild": "node scripts/env.mjs",
+    "build": "ng build",
+    "watch": "ng build --watch --configuration development",
+    "start:tailscale": "node scripts/env.mjs && ng serve --host 127.0.0.1 --port 4200"
+  },
+  "private": true,
+  "packageManager": "npm@10.9.9",
+  "dependencies": {
+    "@angular/cdk": "^22.3.4",
+    "@angular/common": "^22.3.0",
+    "@angular/compiler": "^22.3.0",
+    "@angular/core": "^22.3.0",
+    "@angular/forms": "^22.3.0",
+    "@angular/platform-browser": "^22.3.0",
+    "@angular/router": "^22.3.0",
+    "@primeuix/themes": "^3.1.1",
+    "bootstrap-icons": "^1.13.2",
+    "mediabunny": "^1.66.8",
+    "primeng": "^22.1.6",
+    "rxjs": "~7.8.0",
+    "tslib": "^2.3.0"
+  },
+  "devDependencies": {
+    "@angular/build": "^22.3.2",
+    "@angular/cli": "^22.3.2",
+    "@angular/compiler-cli": "^22.3.0",
+    "prettier": "^3.8.1",
+    "typescript": "~6.0.2"
+  }
+}
