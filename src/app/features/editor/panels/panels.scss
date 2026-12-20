@@ -756,3 +756,29 @@
     transform: rotate(360deg);
   }
 }
+
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.swatches .sw {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.15);
+  cursor: pointer;
+  padding: 0;
+}
+.swatches .sw.active {
+  border-color: var(--text);
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--text);
+}
+.swatches.small {
+  margin-top: 8px;
+}
+.swatches.small .sw {
+  width: 26px;
+  height: 26px;
+}
