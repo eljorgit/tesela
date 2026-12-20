@@ -32,6 +32,34 @@ function readCollapsed() {
   styleUrl: './editor.scss',
 })
 export class Editor {
+  /** Ancho del panel lateral en escritorio, como fracción de la pantalla (se recuerda). */
+  readonly sideFrac = signal(readFrac());
+
+  setSideFrac(f: number) {
+    const v = Math.max(0.2, Math.min(0.55, f));
+    this.sideFrac.set(v);
+    try {
+      localStorage.setItem('tesela.sideFrac', String(v));
+    } catch {
+      /* sin almacenamiento */
+    }
+  }
+
+  resizeDown(e: PointerEvent) {
+    e.preventDefault();
+    const el = e.currentTarget as HTMLElement;
+    el.setPointerCapture(e.pointerId);
+    const move = (ev: PointerEvent) => this.setSideFrac((window.innerWidth - ev.clientX) / window.innerWidth);
+    const up = () => {
+      el.removeEventListener('pointermove', move);
+      el.removeEventListener('pointerup', up);
+      el.removeEventListener('pointercancel', up);
+    };
+    el.addEventListener('pointermove', move);
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointercancel', up);
+  }
+
   readonly store = inject(EditorStore);
   readonly exportOpen = signal(false);
   readonly receiveOpen = signal(false);
@@ -43,7 +71,7 @@ export class Editor {
     { id: 'style', icon: 'bi-palette2', label: 'Fondo' },
     { id: 'text', icon: 'bi-layers', label: 'Encima' },
     { id: 'audio', icon: 'bi-music-note-beamed', label: 'Sonido' },
-    { id: 'cell', icon: 'bi-bounding-box-circles', label: 'Celda' },
+    { id: 'cell', icon: 'bi-bounding-box-circles', label: 'Selección' },
   ];
 
   /** En el móvil, el panel de abajo se puede plegar para ver el lienzo más grande. */
@@ -97,5 +125,14 @@ export class Editor {
   /** Vuelve a la portada; el proyecto queda guardado en «Recientes». */
   back() {
     this.store.closeProject();
+  }
+}
+
+function readFrac(): number {
+  try {
+    const v = parseFloat(localStorage.getItem('tesela.sideFrac') ?? '');
+    return v >= 0.2 && v <= 0.55 ? v : 0.3;
+  } catch {
+    return 0.3;
   }
 }
