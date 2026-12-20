@@ -8,6 +8,11 @@ const MODELS = {
     'https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/latest/blaze_face_short_range.tflite',
   'efficientdet_lite0.tflite':
     'https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/int8/latest/efficientdet_lite0.tflite',
+  // Quitar el fondo: personas (automático) y cualquier cosa tocándola.
+  'selfie_segmenter.tflite':
+    'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite',
+  'magic_touch.tflite':
+    'https://storage.googleapis.com/mediapipe-models/interactive_segmenter/magic_touch/float32/latest/magic_touch.tflite',
 };
 const CACHE = '.cache/models';
 
