@@ -1,0 +1,85 @@
+import { tr } from './i18n';
+
+/**
+ * Elegir fotos y vídeos. En Android el navegador abre directamente la galería; aquí se pregunta
+ * antes si se quiere la galería o los archivos del móvil (en los archivos solo se aceptan
+ * imágenes y vídeos). En iPhone y en el ordenador se abre el selector de siempre.
+ */
+const IS_ANDROID = typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent);
+
+const GALLERY = 'image/*,video/*';
+const EXT = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'heic', 'heif', 'avif', 'bmp', 'mp4', 'mov', 'm4v', 'webm', '3gp', 'mkv'];
+// Tipos concretos (no comodines) para que Android abra el gestor de archivos y no la galería.
+const FILES = [
+  'image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/heic', 'image/heif', 'image/avif', 'image/bmp',
+  'video/mp4', 'video/quicktime', 'video/webm', 'video/3gpp', 'video/x-matroska',
+  ...EXT.map((e) => '.' + e),
+].join(',');
+
+export function isMedia(f: File) {
+  if (/^(image|video)\//.test(f.type)) return true;
+  const ext = f.name.split('.').pop()?.toLowerCase() ?? '';
+  return EXT.includes(ext);
+}
+
+let filtering = false;
+/** Quita de cualquier selector de archivos lo que no sea foto o vídeo (PDF, documentos…). */
+function filterInputs() {
+  if (filtering || typeof document === 'undefined') return;
+  filtering = true;
+  document.addEventListener(
+    'change',
+    (e) => {
+      const input = e.target as HTMLInputElement;
+      if (!(input instanceof HTMLInputElement) || input.type !== 'file' || !input.files?.length) return;
+      if (!/image|video/.test(input.accept)) return;
+      const all = [...input.files];
+      const ok = all.filter(isMedia);
+      if (ok.length === all.length) return;
+      const dt = new DataTransfer();
+      ok.forEach((f) => dt.items.add(f));
+      input.files = dt.files;
+      toast(ok.length ? tr('Solo se pueden usar fotos y vídeos: se han dejado fuera los demás archivos.') : tr('Solo se pueden usar fotos y vídeos.'));
+      if (!ok.length) e.stopImmediatePropagation();
+    },
+    true,
+  );
+}
+filterInputs();
+
+function toast(text: string) {
+  const t = document.createElement('div');
+  t.className = 'pick-toast';
+  t.textContent = text;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 3500);
+}
+
+/** Abre el selector (en Android, después de elegir entre galería y archivos). */
+export function openPicker(input: HTMLInputElement) {
+  if (!IS_ANDROID) {
+    input.accept = GALLERY;
+    input.click();
+    return;
+  }
+  document.querySelector('.pick-sheet')?.remove();
+  const sheet = document.createElement('div');
+  sheet.className = 'pick-sheet';
+  sheet.innerHTML = `
+    <div class="pick-back"></div>
+    <div class="pick-box" role="dialog" aria-label="${tr('¿De dónde?')}">
+      <div class="pick-title">${tr('¿De dónde?')}</div>
+      <button type="button" data-k="g"><i class="bi bi-images"></i><span><b>${tr('Galería')}</b><small>${tr('Tus fotos y vídeos')}</small></span></button>
+      <button type="button" data-k="f"><i class="bi bi-folder2-open"></i><span><b>${tr('Archivos')}</b><small>${tr('Descargas, Drive y otras carpetas')}</small></span></button>
+    </div>`;
+  const close = () => sheet.remove();
+  sheet.querySelector('.pick-back')!.addEventListener('click', close);
+  sheet.querySelectorAll('button').forEach((b) =>
+    b.addEventListener('click', () => {
+      input.accept = b.dataset['k'] === 'g' ? GALLERY : FILES;
+      close();
+      input.click();
+    }),
+  );
+  document.body.appendChild(sheet);
+}

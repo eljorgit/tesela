@@ -1,3 +1,4 @@
+import { openPicker } from '../../../core/pick';
 import { ChipSelect } from '../../../shared/chip-select';
 import { Component, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { CutoutPicker } from './cutout-picker';
@@ -252,7 +253,7 @@ import { FillMode, cleanHolds, playSegments, playbackRate } from '../../../core/
 
       <div class="label">Archivo</div>
       <div class="tools two">
-        <button class="tool row" (click)="replace.click()"><i class="bi bi-file-earmark-image"></i><span>Reemplazar</span></button>
+        <button class="tool row" (click)="pick(replace)"><i class="bi bi-file-earmark-image"></i><span>Reemplazar</span></button>
         <button class="tool row danger" (click)="store.removeMedia(m.id)"><i class="bi bi-trash3"></i><span>Quitar</span></button>
       </div>
       <input #replace type="file" accept="image/*,video/*" hidden (change)="onReplace(m.id, replace)" />
@@ -267,6 +268,7 @@ import { FillMode, cleanHolds, playSegments, playbackRate } from '../../../core/
   styleUrl: './panels.scss',
 })
 export class CellPanel {
+  readonly pick = openPicker;
   readonly store = inject(EditorStore);
   readonly fmt = fmtTime;
   readonly cutOptions = [

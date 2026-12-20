@@ -32,7 +32,7 @@
     severity="secondary"
     [disabled]="store.media().length >= max || store.loading()"
     [loading]="store.loading()"
-    (onClick)="add.click()"
+    (onClick)="pick(add)"
     ariaLabel="Añadir fotos o vídeos"
   />
   <p-button

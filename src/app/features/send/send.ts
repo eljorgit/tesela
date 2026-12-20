@@ -1,3 +1,4 @@
+import { openPicker } from '../../core/pick';
 import { Component, OnDestroy, OnInit, signal } from '@angular/core';
 import { Button } from 'primeng/button';
 import { ProgressBar } from 'primeng/progressbar';
@@ -25,7 +26,7 @@ type State = 'connecting' | 'ready' | 'sending' | 'done' | 'error';
         }
         @case ('ready') {
           <p class="muted">Conectado. Elige fotos y vídeos, o un proyecto que ya tengas empezado, y aparecerán en el otro dispositivo.</p>
-          <p-button label="Elegir y enviar" icon="bi bi-send" size="large" (onClick)="input.click()" />
+          <p-button label="Elegir y enviar" icon="bi bi-send" size="large" (onClick)="pick(input)" />
           @if (projects().length) {
             <p-button label="Enviar un proyecto" icon="bi bi-collection" severity="secondary" [outlined]="true" (onClick)="showProjects.set(!showProjects())" />
           }
@@ -48,7 +49,7 @@ type State = 'connecting' | 'ready' | 'sending' | 'done' | 'error';
         }
         @case ('done') {
           <p class="ok"><i class="bi bi-check-circle-fill"></i> Enviado. Ya puedes seguir en el otro dispositivo.</p>
-          <p-button label="Enviar más" icon="bi bi-plus-lg" severity="secondary" [outlined]="true" (onClick)="input.click()" />
+          <p-button label="Enviar más" icon="bi bi-plus-lg" severity="secondary" [outlined]="true" (onClick)="pick(input)" />
           @if (projects().length) {
             <p-button label="Enviar un proyecto" icon="bi bi-collection" severity="secondary" [text]="true" (onClick)="state.set('ready'); showProjects.set(true)" />
           }
@@ -182,6 +183,7 @@ type State = 'connecting' | 'ready' | 'sending' | 'done' | 'error';
   `,
 })
 export class Send implements OnInit, OnDestroy {
+  readonly pick = openPicker;
   readonly state = signal<State>('connecting');
   readonly error = signal('');
   readonly idx = signal(0);

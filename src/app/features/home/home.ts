@@ -1,3 +1,4 @@
+import { openPicker } from '../../core/pick';
 import { Component, DestroyRef, ElementRef, afterNextRender, computed, inject, signal, viewChild } from '@angular/core';
 import { IS_IOS, canPrompt, installed, iosHelpOpen, promptInstall } from '../../core/install';
 import { Button } from 'primeng/button';
@@ -90,7 +91,7 @@ import { APP_BUILD, APP_VERSION } from '../../license.generated';
           }
 
           <div class="cta" #cta>
-            <p-button label="Elegir fotos y vídeos" icon="bi bi-images" size="large" [loading]="store.loading()" (onClick)="input.click()" />
+            <p-button label="Elegir fotos y vídeos" icon="bi bi-images" size="large" [loading]="store.loading()" (onClick)="pick(input)" />
             <p-button label="Desde otro dispositivo" icon="bi bi-qr-code" severity="secondary" [outlined]="true" size="large" (onClick)="receiveOpen.set(true)" />
             @if (store.projects().length) {
               <p-button
@@ -464,6 +465,7 @@ import { APP_BUILD, APP_VERSION } from '../../license.generated';
   `,
 })
 export class Home {
+  readonly pick = openPicker;
   readonly canInstall = computed(() => !installed() && (canPrompt() || IS_IOS));
   /** ¿Se ven los botones de empezar? Si no, la barra de arriba muestra «Empezar». */
   readonly ctaVisible = signal(true);

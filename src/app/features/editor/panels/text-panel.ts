@@ -1,3 +1,4 @@
+import { openPicker } from '../../../core/pick';
 import { ChipSelect } from '../../../shared/chip-select';
 import { Component, ElementRef, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { CutoutPicker } from './cutout-picker';
@@ -73,7 +74,7 @@ function splitEmojis(s: string): string[] {
               }
             </button>
           }
-          <button class="stk-thumb add" (click)="holderTarget = s.id; holderInput.click()" aria-label="Otra foto"><i class="bi bi-plus-lg"></i></button>
+          <button class="stk-thumb add" (click)="holderTarget = s.id; pick(holderInput)" aria-label="Otra foto"><i class="bi bi-plus-lg"></i></button>
         </div>
         @if (!slotMedia(s)) {
           <p class="hint">{{ s.clear ? 'El hueco es transparente: se ve lo que hay debajo.' : 'Toca una de tus fotos, o «+» para poner otra.' }}</p>
@@ -355,6 +356,7 @@ function splitEmojis(s: string): string[] {
   styleUrl: './panels.scss',
 })
 export class TextPanel {
+  readonly pick = openPicker;
   readonly store = inject(EditorStore);
   readonly fonts = TEXT_FONTS;
   readonly emojiGroups = EMOJI_GROUPS;
