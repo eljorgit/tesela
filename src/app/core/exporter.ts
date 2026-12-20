@@ -71,14 +71,24 @@ async function imageDrawables(media: MediaItem[]): Promise<Map<string, Drawable 
   const map = new Map<string, Drawable | null>();
   for (const m of media) {
     if (m.kind !== 'image') continue;
-    // A resolución completa y respetando la orientación EXIF.
-    const bmp = await createImageBitmap(m.file, { imageOrientation: 'from-image' }).catch(() => null);
-    const src = bmp ?? (m.el as HTMLImageElement);
+    // A resolución completa y respetando la orientación EXIF (la versión sin fondo, si está activada).
+    const cut = m.bgRemoved && m.cutout;
+    const bmp = await createImageBitmap(cut || m.file, { imageOrientation: cut ? 'none' : 'from-image' }).catch(() => null);
+    const src = bmp ?? (cut && m.cutoutEl ? m.cutoutEl : (m.el as HTMLImageElement));
     const w = bmp ? bmp.width : m.width;
     const h = bmp ? bmp.height : m.height;
     map.set(m.id, { w, h, draw: (ctx, dx, dy, dw, dh) => ctx.drawImage(src, dx, dy, dw, dh) });
   }
   return map;
+}
+
+/** Fotos libres encima, a resolución completa. */
+async function stickerDrawables(scene: Scene, map: Map<string, Drawable | null>) {
+  for (const s of scene.stickers ?? []) {
+    if (!s.file) continue;
+    const bmp = await createImageBitmap(s.file, { imageOrientation: 'from-image' }).catch(() => null);
+    if (bmp) map.set('stk:' + s.id, { w: bmp.width, h: bmp.height, draw: (ctx, dx, dy, dw, dh) => ctx.drawImage(bmp, dx, dy, dw, dh) });
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -94,6 +104,7 @@ export async function exportImage(
   const n = slideCount(scene.format);
   const { c, ctx } = makeCanvas(res.w * n, res.h);
   const drawables = await imageDrawables(media);
+  await stickerDrawables(scene, drawables);
   // Si hubiera vídeos, se usa el fotograma visible en la vista previa.
   for (const m of media) {
     if (m.kind === 'video') {
@@ -325,6 +336,7 @@ export async function exportVideo(
 
   // 4) Fuentes de fotogramas
   const drawables = await imageDrawables(media);
+  await stickerDrawables(scene, drawables);
   const feeds: VideoFeed[] = [];
   const total = Math.max(1, Math.round(duration * fps));
   try {

@@ -1,6 +1,7 @@
 import { AfterViewInit, Component, ElementRef, OnDestroy, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { EditorStore } from '../../../core/editor-store';
 import { previewDrawable } from '../../../core/frame-cache';
+import { sourceEl } from '../../../core/models';
 import { Drawable, renderScene } from '../../../core/render';
 
 /** Lo que dura en la vista previa una historia de solo fotos (como en Instagram). */
@@ -379,7 +380,7 @@ export class Preview implements AfterViewInit, OnDestroy {
     const ctx = cv.getContext('2d', { alpha: false });
     if (!ctx) return;
     const drawables = new Map<string, Drawable | null>();
-    for (const m of this.store.media()) drawables.set(m.id, previewDrawable(m.id, m.el));
+    for (const m of this.store.media()) drawables.set(m.id, previewDrawable(m.id, sourceEl(m)));
     renderScene(ctx, cv.width, cv.height, this.store.scene(), drawables, false, this.store.now());
   }
 }

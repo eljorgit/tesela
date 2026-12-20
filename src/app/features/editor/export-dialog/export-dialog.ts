@@ -1,3 +1,4 @@
+import { ChipSelect } from '../../../shared/chip-select';
 import { Component, computed, inject, input, model, signal } from '@angular/core';
 import { IS_APPLE, SHARE_ICON } from '../../../core/platform';
 import { Eta, fmtEta, homeUrl } from '../../../core/transfer';
@@ -9,7 +10,6 @@ import { Dialog } from 'primeng/dialog';
 import { ProgressBar } from 'primeng/progressbar';
 import { Select } from 'primeng/select';
 import { OfferDialog } from '../../../shared/offer-dialog';
-import { SelectButton } from 'primeng/selectbutton';
 import { EditorStore } from '../../../core/editor-store';
 import {
   ExportCancelled,
@@ -51,7 +51,7 @@ interface Result {
 
 @Component({
   selector: 'app-export-dialog',
-  imports: [FormsModule, InputText, Button, Dialog, ProgressBar, Select, SelectButton, OfferDialog],
+  imports: [ChipSelect, FormsModule, InputText, Button, Dialog, ProgressBar, Select, OfferDialog],
   templateUrl: './export-dialog.html',
   styleUrl: './export-dialog.scss',
 })
@@ -110,10 +110,12 @@ export class ExportDialog {
   onShow() {
     this.error.set(null);
     if (!this.fileName()) this.fileName.set(defaultName());
+    // Con varias historias, por defecto se exportan todas (se puede elegir solo esta).
+    if (!this.busy() && !this.result() && !this.batch().length) this.scope.set('all');
   }
 
   /** Qué exportar cuando hay varias historias: solo la actual o todas. */
-  readonly scope = signal<'one' | 'all'>('one');
+  readonly scope = signal<'one' | 'all'>('all');
   readonly scopeOptions = computed(() => [
     { label: this.store.isPost() ? 'Este post' : 'Esta historia', value: 'one' },
     { label: `${this.store.isPost() ? 'Todos' : 'Todas'} (${this.store.stories().length})`, value: 'all' },

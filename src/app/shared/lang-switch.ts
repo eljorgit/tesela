@@ -22,10 +22,26 @@ export function rememberLang(l: 'es' | 'en') {
   template: `
     <div class="sw" role="group" aria-label="Idioma" data-no-tr>
       <a [href]="esHref()" hreflang="es" [class.on]="lang() === 'es'" (click)="pick($event, 'es')" aria-label="Español">
-        <span [innerHTML]="flagEs"></span>ES
+        <span class="flag">
+          <svg viewBox="0 0 30 20" width="18" height="12" aria-hidden="true">
+            <rect width="30" height="20" fill="#c60b1e" />
+            <rect y="5" width="30" height="10" fill="#ffc400" />
+          </svg>
+        </span>
+        ES
       </a>
       <a [href]="enHref()" hreflang="en" [class.on]="lang() === 'en'" (click)="pick($event, 'en')" aria-label="English">
-        <span [innerHTML]="flagEn"></span>EN
+        <span class="flag">
+          <svg viewBox="0 0 60 30" width="18" height="12" aria-hidden="true">
+            <clipPath id="ls-uk"><path d="M30,15 h30 v15 z v15 h-30 z h-30 v-15 z v-15 h30 z" /></clipPath>
+            <path d="M0,0 v30 h60 v-30 z" fill="#012169" />
+            <path d="M0,0 L60,30 M60,0 L0,30" stroke="#fff" stroke-width="6" />
+            <path d="M0,0 L60,30 M60,0 L0,30" clip-path="url(#ls-uk)" stroke="#C8102E" stroke-width="4" />
+            <path d="M30,0 v30 M0,15 h60" stroke="#fff" stroke-width="10" />
+            <path d="M30,0 v30 M0,15 h60" stroke="#C8102E" stroke-width="6" />
+          </svg>
+        </span>
+        EN
       </a>
     </div>
   `,
@@ -52,17 +68,18 @@ export function rememberLang(l: 'es' | 'en') {
       background: rgba(255, 255, 255, 0.1);
       color: var(--text);
     }
-    span {
+    .flag {
       display: inline-flex;
+      width: 18px;
+      height: 12px;
       border-radius: 2px;
       overflow: hidden;
+      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.15);
     }
   `,
 })
 export class LangSwitch {
   readonly lang = lang;
-  readonly flagEs = FLAG_ES;
-  readonly flagEn = FLAG_EN;
   // La base de la página es siempre la raíz de la web (./ en español, ../ en /en/).
   esHref = () => './';
   enHref = () => 'en/';

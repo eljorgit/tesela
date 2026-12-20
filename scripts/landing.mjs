@@ -4,6 +4,8 @@
 // (en docs/, que también usa el README). Todo texto: el repositorio no lleva binarios.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { buildExamples } from './examples.mjs';
+import { fetchModels } from './models.mjs';
+import { buildOg } from './og.mjs';
 
 const DIST = 'dist/tesela/browser';
 const SITE = (process.env.SITE_URL || 'https://tesela.malvioapps.com').replace(/\/$/, '');
@@ -113,6 +115,10 @@ const ART = {
 
 // Ejemplos con fotos reales (o, si no se pueden descargar, las ilustraciones) en JPG.
 const realPhotos = await buildExamples(`${DIST}/docs`, ART);
+// Modelos del encuadre inteligente.
+const models = await fetchModels(`${DIST}/models`);
+// Imagen para compartir el enlace (logo y nombre; la descripción la pone cada app debajo).
+await buildOg(`${DIST}/icons`, 'og.png');
 
 // ---------------------------------------------------------------------------
 // Textos
@@ -165,7 +171,7 @@ const T = {
     photosCredit: 'Fotos de los ejemplos:',
     other: { lang: 'en', label: 'English', href: 'en/' },
     ogLocale: 'es_ES',
-    ogAlt: 'Logo de tesela junto a dos collages de fotos de paisajes',
+    ogAlt: 'Logo de tesela',
   },
   en: {
     path: '/en/',
@@ -213,7 +219,7 @@ const T = {
     photosCredit: 'Example photos:',
     other: { lang: 'es', label: 'Español', href: '../' },
     ogLocale: 'en_US',
-    ogAlt: 'tesela logo next to two collages of landscape photos',
+    ogAlt: 'tesela logo',
   },
 };
 
@@ -288,7 +294,7 @@ function langRedirect(lang) {
   return `<script>(function(){try{
 var here='${lang}';
 if(/bot|crawl|spider|slurp|lighthouse|preview/i.test(navigator.userAgent))return;
-if(/[?&](enviar|recibir|plantilla)=/.test(location.search))return;
+if(/[?&](enviar|recibir|plantilla|send|receive|template)=/.test(location.search))return;
 var want=localStorage.getItem('tesela.lang');
 if(!want){var ls=navigator.languages||[navigator.language||''];want='en';
 for(var i=0;i<ls.length;i++){var l=(ls[i]||'').slice(0,2).toLowerCase();if(l==='es'||l==='en'){want=l;break;}}}
@@ -447,4 +453,4 @@ writeFileSync(
 );
 writeFileSync(`${DIST}/robots.txt`, `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`);
 
-console.log(`✔ Portada en español e inglés, sitemap, robots.txt y ejemplos (${realPhotos ? 'fotos reales' : 'ilustraciones'})`);
+console.log(`✔ Portada en español e inglés, sitemap, robots.txt, ejemplos (${realPhotos ? 'fotos reales' : 'ilustraciones'}) y modelos de encuadre (${models}/2)`);

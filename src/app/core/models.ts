@@ -45,6 +45,18 @@ export interface MediaItem {
   ease: Ease;
   /** Ajustes de color (sin ellos, la foto tal cual). */
   adjust?: Adjust;
+  /** Encuadre inteligente: punto de interés encontrado (cara, objeto o lo que destaca). */
+  focus?: import('./smart-crop').Focus | null;
+  /** false: la persona ha apagado el encuadre inteligente para esta foto. */
+  smart?: boolean;
+  /** Vídeos: false para no seguir al sujeto (se queda fijo en su posición media). */
+  follow?: boolean;
+  /** Foto sin fondo (PNG con transparencia) y si se está usando. */
+  cutout?: File | null;
+  cutoutEl?: HTMLImageElement | null;
+  bgRemoved?: boolean;
+  /** Dónde se tocó para recortar (null: personas, automático). */
+  cutPoint?: { x: number; y: number } | null;
 
   // --- solo vídeo ---
   duration: number;
@@ -91,20 +103,33 @@ export interface StyleSettings {
   frameColor?: string;
 }
 
-export type FrameKind = 'none' | 'line' | 'double' | 'polaroid';
+export type FrameKind = 'none' | 'line' | 'double' | 'polaroid' | 'film' | 'stamp' | 'camera' | 'vhs' | 'tape' | 'stitch' | 'neon';
 
-export const FRAMES: { id: FrameKind; label: string }[] = [
-  { id: 'none', label: 'Sin marco' },
-  { id: 'line', label: 'Línea fina' },
-  { id: 'double', label: 'Doble línea' },
-  { id: 'polaroid', label: 'Polaroid' },
+export const FRAMES: { id: FrameKind; label: string; color: string }[] = [
+  { id: 'none', label: 'Sin marco', color: '#ffffff' },
+  { id: 'line', label: 'Línea fina', color: '#ffffff' },
+  { id: 'double', label: 'Doble línea', color: '#ffffff' },
+  { id: 'polaroid', label: 'Polaroid', color: '#fbfaf7' },
+  { id: 'film', label: 'Carrete', color: '#111111' },
+  { id: 'stamp', label: 'Sello', color: '#fbfaf7' },
+  { id: 'camera', label: 'Cámara', color: '#ffffff' },
+  { id: 'vhs', label: 'Vídeo retro', color: '#ff9f1c' },
+  { id: 'tape', label: 'Celo', color: '#f6d6a8' },
+  { id: 'stitch', label: 'Costura', color: '#ffffff' },
+  { id: 'neon', label: 'Neón', color: '#ff3fd8' },
 ];
+
+export function frameDefaultColor(kind: FrameKind | undefined): string {
+  return FRAMES.find((f) => f.id === kind)?.color ?? '#ffffff';
+}
 
 /** Márgenes extra que deja el marco (en px de la base), por lado. */
 export function frameInsets(style: StyleSettings, B: { w: number; h: number }) {
-  if (style.frame !== 'polaroid') return { l: 0, t: 0, r: 0, b: 0 };
   const u = Math.min(B.w, B.h);
-  return { l: u * 0.05, t: u * 0.05, r: u * 0.05, b: u * 0.16 };
+  if (style.frame === 'polaroid') return { l: u * 0.05, t: u * 0.05, r: u * 0.05, b: u * 0.16 };
+  if (style.frame === 'film') return { l: u * 0.12, t: 0, r: u * 0.12, b: 0 };
+  if (style.frame === 'stamp') return { l: u * 0.085, t: u * 0.085, r: u * 0.085, b: u * 0.085 };
+  return { l: 0, t: 0, r: 0, b: 0 };
 }
 
 export interface StorySettings {
@@ -195,7 +220,7 @@ export const ADJUST_PRESETS: { id: string; label: string; adjust: Adjust }[] = [
 // Textos y emojis encima del collage
 // ---------------------------------------------------------------------------
 
-export type TextFont = 'sans' | 'serif' | 'display' | 'hand' | 'script';
+export type TextFont = 'sans' | 'serif' | 'display' | 'hand' | 'script' | 'montserrat' | 'oswald' | 'anton' | 'archivo' | 'syne' | 'righteous' | 'fredoka' | 'comfortaa' | 'lora' | 'dmserif' | 'abril' | 'cinzel' | 'lobster' | 'dancing' | 'greatvibes' | 'satisfy' | 'marker' | 'shadows' | 'amatic' | 'bangers' | 'mono' | 'pixel' | 'monoton';
 export type TextStyle = 'plain' | 'shadow' | 'box' | 'outline';
 export type TextAlign = 'left' | 'center' | 'right';
 
@@ -223,6 +248,29 @@ export const TEXT_FONTS: { id: TextFont; label: string; css: string; weight: num
   { id: 'display', label: 'Titular', css: '"Bebas Neue"', weight: 400 },
   { id: 'hand', label: 'A mano', css: 'Caveat', weight: 700 },
   { id: 'script', label: 'Caligrafía', css: 'Pacifico', weight: 400 },
+  { id: 'montserrat', label: 'Geométrica', css: 'Montserrat', weight: 700 },
+  { id: 'oswald', label: 'Estrecha', css: 'Oswald', weight: 700 },
+  { id: 'anton', label: 'Impacto', css: 'Anton', weight: 400 },
+  { id: 'archivo', label: 'Gruesa', css: '"Archivo Black"', weight: 400 },
+  { id: 'syne', label: 'Moderna ancha', css: 'Syne', weight: 700 },
+  { id: 'righteous', label: 'Retro', css: 'Righteous', weight: 400 },
+  { id: 'fredoka', label: 'Redonda', css: 'Fredoka', weight: 700 },
+  { id: 'comfortaa', label: 'Suave', css: 'Comfortaa', weight: 700 },
+  { id: 'lora', label: 'Libro', css: 'Lora', weight: 700 },
+  { id: 'dmserif', label: 'Revista', css: '"DM Serif Display"', weight: 400 },
+  { id: 'abril', label: 'Portada', css: '"Abril Fatface"', weight: 400 },
+  { id: 'cinzel', label: 'Clásica', css: 'Cinzel', weight: 700 },
+  { id: 'lobster', label: 'Lobster', css: 'Lobster', weight: 400 },
+  { id: 'dancing', label: 'Bailarina', css: '"Dancing Script"', weight: 700 },
+  { id: 'greatvibes', label: 'Boda', css: '"Great Vibes"', weight: 400 },
+  { id: 'satisfy', label: 'Firma', css: 'Satisfy', weight: 400 },
+  { id: 'marker', label: 'Rotulador', css: '"Permanent Marker"', weight: 400 },
+  { id: 'shadows', label: 'Libreta', css: '"Shadows Into Light"', weight: 400 },
+  { id: 'amatic', label: 'Tiza', css: '"Amatic SC"', weight: 700 },
+  { id: 'bangers', label: 'Cómic', css: 'Bangers', weight: 400 },
+  { id: 'mono', label: 'Máquina', css: '"Space Mono"', weight: 700 },
+  { id: 'pixel', label: 'Píxel', css: '"Press Start 2P"', weight: 400 },
+  { id: 'monoton', label: 'Neón', css: 'Monoton', weight: 400 },
 ];
 
 export const EMOJI_FALLBACK = '"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
@@ -230,4 +278,28 @@ export const EMOJI_FALLBACK = '"Apple Color Emoji", "Segoe UI Emoji", "Noto Colo
 export function textFontCss(t: Pick<TextItem, 'font'>, px: number): string {
   const f = TEXT_FONTS.find((x) => x.id === t.font) ?? TEXT_FONTS[0];
   return `${f.weight} ${px.toFixed(1)}px ${f.css}, ${EMOJI_FALLBACK}`;
+}
+
+/** Lo que se pinta de una foto: la versión sin fondo si está activada, o la original. */
+export function sourceEl(m: MediaItem): HTMLImageElement | HTMLVideoElement {
+  return (m.bgRemoved && m.cutoutEl ? m.cutoutEl : m.el) as HTMLImageElement | HTMLVideoElement;
+}
+
+// ---------------------------------------------------------------------------
+// Capas de foto: fotos libres encima del collage (con o sin fondo)
+// ---------------------------------------------------------------------------
+
+export interface Sticker {
+  id: string;
+  /** Foto que se pinta (puede ser la de una celda o una añadida solo para esto). */
+  mediaId: string;
+  /** Centro, en fracción del lienzo completo (puede cruzar diapositivas). */
+  x: number;
+  y: number;
+  /** Ancho en px de la base. */
+  w: number;
+  rotation: number;
+  shadow: boolean;
+  /** Sin fondo (usa el recorte de la foto). */
+  cut: boolean;
 }

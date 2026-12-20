@@ -1,5 +1,6 @@
-import { Adjust, BASE_H, BASE_W, CellTransform, Ease, Format, Keyframe, StyleSettings, TextItem, baseSize, frameInsets, isNeutral, textFontCss } from './models';
+import { Adjust, BASE_H, BASE_W, CellTransform, Ease, Format, Keyframe, StyleSettings, TextItem, baseSize, frameDefaultColor, frameInsets, isNeutral, slideCount, textFontCss } from './models';
 import { CellRect, LayoutNode, computeLayout } from './layout';
+import { focusOffset } from './smart-crop';
 import { CellGeom, CreativeLayout, creativeCells, maskPoly, polyBBox } from './shapes';
 
 type Ctx2D = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
@@ -17,7 +18,14 @@ export interface SceneItem {
   keyframes?: Keyframe[];
   ease?: Ease;
   adjust?: Adjust;
+  /** Punto de interés (encuadre inteligente): se centra solo, sin enseñar bordes. */
+  focus?: { x: number; y: number } | null;
+  /** Vídeo siguiendo al sujeto: dónde está en el instante t de la historia. */
+  focusAt?: ((t: number) => { x: number; y: number } | null) | null;
 }
+
+/** Zoom extra al seguir a un sujeto, para que el vídeo se pueda mover sin enseñar bordes. */
+export const FOLLOW_ZOOM = 1.18;
 
 /** Filtro de canvas para los ajustes (brillo, contraste, saturación, blanco y negro). */
 export function adjustFilter(a: Adjust): string {
@@ -63,6 +71,8 @@ export interface Scene {
   texts?: TextItem[];
   /** Escenas (si hay más de una): cada una con su diseño desde un segundo. */
   segments?: SceneSegment[];
+  /** Fotos libres encima del collage (su dibujo va en drawables con la clave «stk:<id>»). */
+  stickers?: { id: string; x: number; y: number; w: number; rotation: number; shadow: boolean; el?: HTMLImageElement; file?: Blob }[];
 }
 
 // ---------------------------------------------------------------------------
@@ -178,37 +188,258 @@ export function layoutAtBase(layout: LayoutNode, style: StyleSettings, format?: 
   return computeLayout(layout, contentArea(style, format), style.gap);
 }
 
-/** Marco: polaroid (borde ancho, más abajo) o líneas finas alrededor de las fotos. */
+/** Marcos: unos van debajo de las fotos (papel, carrete, sello) y otros encima (líneas, cámara…). */
 function drawFrame(ctx: Ctx2D, W: number, H: number, style: StyleSettings, format: Format | undefined, k: number, under: boolean) {
   const kind = style.frame ?? 'none';
   if (kind === 'none') return;
-  const color = style.frameColor || (kind === 'polaroid' ? '#fbfaf7' : '#ffffff');
+  const color = style.frameColor || frameDefaultColor(kind);
   const a = contentArea(style, format);
-  if (kind === 'polaroid') {
-    if (!under) return;
-    // Todo el lienzo del color del papel, menos la zona de las fotos.
-    ctx.save();
-    ctx.fillStyle = color;
-    ctx.beginPath();
-    ctx.rect(0, 0, W, H);
-    ctx.rect(a.x * k, a.y * k, a.w * k, a.h * k);
-    ctx.fill('evenodd');
+  const hole = (c: Ctx2D) => {
+    c.beginPath();
+    c.rect(0, 0, W, H);
+    c.rect(a.x * k, a.y * k, a.w * k, a.h * k);
+  };
+  const n = slideCount(format);
+  const sw = W / n;
+  const u = Math.min(sw, H);
+  ctx.save();
+  if (kind === 'polaroid' || kind === 'film' || kind === 'stamp') {
+    if (under) {
+      if (kind === 'stamp') {
+        // Fondo oscuro y el papel del sello con el borde troquelado.
+        ctx.fillStyle = '#16161a';
+        ctx.fillRect(0, 0, W, H);
+        const r = u * 0.018;
+        const m = u * 0.03;
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.rect(m, m, W - 2 * m, H - 2 * m);
+        ctx.fill();
+        ctx.globalCompositeOperation = 'destination-out';
+        const step = r * 3;
+        ctx.beginPath();
+        for (let x = m; x <= W - m + 0.5; x += (W - 2 * m) / Math.round((W - 2 * m) / step)) {
+          ctx.moveTo(x + r, m);
+          ctx.arc(x, m, r, 0, Math.PI * 2);
+          ctx.moveTo(x + r, H - m);
+          ctx.arc(x, H - m, r, 0, Math.PI * 2);
+        }
+        for (let y = m; y <= H - m + 0.5; y += (H - 2 * m) / Math.round((H - 2 * m) / step)) {
+          ctx.moveTo(m + r, y);
+          ctx.arc(m, y, r, 0, Math.PI * 2);
+          ctx.moveTo(W - m + r, y);
+          ctx.arc(W - m, y, r, 0, Math.PI * 2);
+        }
+        ctx.fill();
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.fillStyle = '#16161a';
+        ctx.beginPath();
+        ctx.rect(0, 0, W, m - r * 0.2);
+        ctx.rect(0, H - m + r * 0.2, W, m);
+        ctx.rect(0, 0, m - r * 0.2, H);
+        ctx.rect(W - m + r * 0.2, 0, m, H);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = color;
+        hole(ctx);
+        ctx.fill('evenodd');
+      }
+    } else if (kind === 'film') {
+      // Perforaciones y números del carrete a los lados.
+      const bw = a.x * k;
+      const hw = bw * 0.36;
+      const hh = hw * 0.72;
+      const gap = hh * 1.15;
+      ctx.fillStyle = '#f3efe6';
+      for (const cx of [bw * 0.5, W - bw * 0.5]) {
+        for (let y = gap * 0.4; y < H; y += hh + gap) {
+          roundRect(ctx, cx - hw / 2, y, hw, hh, hh * 0.22);
+          ctx.fill();
+        }
+      }
+      ctx.fillStyle = '#ffb347';
+      ctx.font = `700 ${(bw * 0.16).toFixed(1)}px "Space Mono", monospace`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      for (let i = 0, y = H * 0.12; y < H; i++, y += H * 0.25) {
+        ctx.save();
+        ctx.translate(W - bw * 0.14, y);
+        ctx.rotate(Math.PI / 2);
+        ctx.fillText(`${24 + i}  ▸  ${24 + i}A`, 0, 0);
+        ctx.restore();
+      }
+    } else if (kind === 'stamp') {
+      ctx.fillStyle = '#2b2b2b';
+      ctx.globalAlpha = 0.75;
+      const by = H - u * 0.057;
+      ctx.font = `700 ${(u * 0.024).toFixed(1)}px "Space Mono", monospace`;
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'alphabetic';
+      ctx.fillText('50c', W - a.x * k, by);
+      ctx.textAlign = 'left';
+      ctx.font = `700 ${(u * 0.02).toFixed(1)}px Inter, sans-serif`;
+      ctx.fillText('T E S E L A', a.x * k, by);
+    }
     ctx.restore();
     return;
   }
-  if (under) return;
-  const u = Math.min(W, H);
-  const inset = u * 0.035;
-  const lw = Math.max(1, u * 0.004);
-  ctx.save();
-  ctx.strokeStyle = color;
-  ctx.lineWidth = lw;
-  ctx.strokeRect(inset, inset, W - 2 * inset, H - 2 * inset);
-  if (kind === 'double') {
-    const i2 = inset + lw * 3.5;
-    ctx.strokeRect(i2, i2, W - 2 * i2, H - 2 * i2);
+  if (under) {
+    ctx.restore();
+    return;
+  }
+  // Marcos de encima: uno por diapositiva en un carrusel.
+  for (let s = 0; s < n; s++) {
+    ctx.save();
+    ctx.translate(s * sw, 0);
+    drawOverlayFrame(ctx, kind, sw, H, u, color);
+    ctx.restore();
   }
   ctx.restore();
+}
+
+function roundRect(c: Ctx2D, x: number, y: number, w: number, h: number, r: number) {
+  c.beginPath();
+  c.moveTo(x + r, y);
+  c.arcTo(x + w, y, x + w, y + h, r);
+  c.arcTo(x + w, y + h, x, y + h, r);
+  c.arcTo(x, y + h, x, y, r);
+  c.arcTo(x, y, x + w, y, r);
+  c.closePath();
+}
+
+function drawOverlayFrame(ctx: Ctx2D, kind: string, W: number, H: number, u: number, color: string) {
+  const lw = Math.max(1, u * 0.004);
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = lw;
+  if (kind === 'line' || kind === 'double') {
+    const inset = u * 0.035;
+    ctx.strokeRect(inset, inset, W - 2 * inset, H - 2 * inset);
+    if (kind === 'double') {
+      const i2 = inset + lw * 3.5;
+      ctx.strokeRect(i2, i2, W - 2 * i2, H - 2 * i2);
+    }
+  } else if (kind === 'stitch') {
+    const inset = u * 0.04;
+    ctx.lineWidth = lw * 1.4;
+    ctx.setLineDash([u * 0.022, u * 0.014]);
+    ctx.lineCap = 'round';
+    roundRect(ctx, inset, inset, W - 2 * inset, H - 2 * inset, u * 0.03);
+    ctx.stroke();
+  } else if (kind === 'neon') {
+    const inset = u * 0.045;
+    ctx.lineWidth = lw * 2.2;
+    ctx.shadowColor = color;
+    for (const blur of [u * 0.05, u * 0.02, 0]) {
+      ctx.shadowBlur = blur;
+      roundRect(ctx, inset, inset, W - 2 * inset, H - 2 * inset, u * 0.04);
+      ctx.stroke();
+    }
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+    ctx.lineWidth = lw * 0.7;
+    roundRect(ctx, inset, inset, W - 2 * inset, H - 2 * inset, u * 0.04);
+    ctx.stroke();
+  } else if (kind === 'camera') {
+    // Visor: esquinas, REC, batería y centro.
+    const m = u * 0.06;
+    const L = u * 0.09;
+    ctx.lineWidth = lw * 1.6;
+    ctx.lineCap = 'square';
+    ctx.beginPath();
+    for (const [x, y, dx, dy] of [
+      [m, m, 1, 1],
+      [W - m, m, -1, 1],
+      [m, H - m, 1, -1],
+      [W - m, H - m, -1, -1],
+    ]) {
+      ctx.moveTo(x, y + dy * L);
+      ctx.lineTo(x, y);
+      ctx.lineTo(x + dx * L, y);
+    }
+    ctx.stroke();
+    const c = u * 0.035;
+    ctx.lineWidth = lw;
+    ctx.beginPath();
+    ctx.moveTo(W / 2 - c, H / 2);
+    ctx.lineTo(W / 2 + c, H / 2);
+    ctx.moveTo(W / 2, H / 2 - c);
+    ctx.lineTo(W / 2, H / 2 + c);
+    ctx.stroke();
+    const fs = u * 0.04;
+    ctx.font = `700 ${fs.toFixed(1)}px "Space Mono", monospace`;
+    ctx.textBaseline = 'middle';
+    const ty = m + L * 0.55;
+    ctx.fillStyle = '#ff3b30';
+    ctx.beginPath();
+    ctx.arc(m + L * 0.45, ty, fs * 0.3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = color;
+    ctx.textAlign = 'left';
+    ctx.fillText('REC', m + L * 0.45 + fs * 0.6, ty);
+    // Batería
+    const bw = fs * 1.6;
+    const bh = fs * 0.8;
+    const bx = W - m - L * 0.35 - bw;
+    ctx.lineWidth = lw;
+    ctx.strokeRect(bx, ty - bh / 2, bw, bh);
+    ctx.fillRect(bx + bw, ty - bh * 0.2, bh * 0.15, bh * 0.4);
+    ctx.fillRect(bx + lw * 2, ty - bh / 2 + lw * 2, (bw - lw * 4) * 0.7, bh - lw * 4);
+    ctx.textAlign = 'right';
+    ctx.fillText('4K · 60', bx - fs * 0.5, ty);
+    ctx.textAlign = 'left';
+    ctx.fillText('00:00:12:08', m + L * 0.45, H - m - L * 0.55);
+  } else if (kind === 'vhs') {
+    const fs = u * 0.05;
+    ctx.font = `700 ${fs.toFixed(1)}px "Space Mono", monospace`;
+    ctx.textBaseline = 'alphabetic';
+    ctx.shadowColor = 'rgba(0,0,0,0.6)';
+    ctx.shadowBlur = fs * 0.3;
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'left';
+    ctx.fillText('PLAY ▶', u * 0.07, u * 0.11);
+    ctx.textAlign = 'right';
+    ctx.fillText('SP', W - u * 0.07, u * 0.11);
+    ctx.fillStyle = color;
+    ctx.shadowColor = color;
+    ctx.shadowBlur = fs * 0.5;
+    const d = new Date();
+    const mon = ['ENE', 'FEB', 'MAR', 'ABR', 'MAY', 'JUN', 'JUL', 'AGO', 'SEP', 'OCT', 'NOV', 'DIC'][d.getMonth()];
+    ctx.fillText(`${mon} ${String(d.getDate()).padStart(2, '0')} ${d.getFullYear()}`, W - u * 0.07, H - u * 0.08);
+    ctx.textAlign = 'left';
+    ctx.fillText('AM 10:24', u * 0.07, H - u * 0.08);
+  } else if (kind === 'tape') {
+    // Cinta adhesiva en las esquinas, algo transparente.
+    const tw = u * 0.2;
+    const th = u * 0.06;
+    ctx.globalAlpha = 0.82;
+    for (const [x, y, rot] of [
+      [u * 0.075, u * 0.075, -Math.PI / 4],
+      [W - u * 0.075, u * 0.075, Math.PI / 4],
+      [u * 0.075, H - u * 0.075, Math.PI / 4],
+      [W - u * 0.075, H - u * 0.075, -Math.PI / 4],
+    ]) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(rot);
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      // Bordes rasgados en los extremos.
+      const z = th / 6;
+      ctx.moveTo(-tw / 2, -th / 2);
+      ctx.lineTo(tw / 2, -th / 2);
+      for (let i = 0; i <= 6; i++) ctx.lineTo(tw / 2 + (i % 2 ? z : -z * 0.3), -th / 2 + i * z);
+      ctx.lineTo(-tw / 2, th / 2);
+      for (let i = 6; i >= 0; i--) ctx.lineTo(-tw / 2 + (i % 2 ? -z : z * 0.3), -th / 2 + i * z);
+      ctx.closePath();
+      ctx.fill();
+      ctx.globalAlpha = 0.18;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(-tw / 2, -th / 2, tw, th * 0.35);
+      ctx.globalAlpha = 0.82;
+      ctx.restore();
+    }
+  }
 }
 
 let blurCanvas: OffscreenCanvas | HTMLCanvasElement | null = null;
@@ -335,10 +566,12 @@ function smooth(p: number) {
 /** Dibuja una foto o vídeo dentro de una celda ya recortada (clip). */
 function drawMedia(ctx: Ctx2D, item: SceneItem, d: Drawable, x: number, y: number, w: number, h: number, time: number, W: number, H: number) {
   const t = transformAt(item, time);
-  const base = Math.max(w / d.w, h / d.h) * t.scale;
+  const follow = item.focusAt ? item.focusAt(time) : null;
+  const base = Math.max(w / d.w, h / d.h) * t.scale * (follow ? FOLLOW_ZOOM : 1);
   const dw = d.w * base;
   const dh = d.h * base;
-  ctx.translate(x + w / 2 + t.x * w, y + h / 2 + t.y * h);
+  const auto = focusOffset(follow ?? item.focus, w, h, dw, dh);
+  ctx.translate(x + w / 2 + (t.x + auto.x) * w, y + h / 2 + (t.y + auto.y) * h);
   ctx.rotate(t.rotation);
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
@@ -491,6 +724,22 @@ export function renderScene(
     ctx.restore();
   } else {
     drawMorph(ctx, W, H, m.a, m.b, m.p, drawables, time, k);
+  }
+  for (const s of scene.stickers ?? []) {
+    const d = drawables.get('stk:' + s.id) ?? (s.el ? elementDrawable(s.el) : null);
+    if (!d) continue;
+    const w = s.w * k;
+    const h = (w * d.h) / d.w;
+    ctx.save();
+    ctx.translate(s.x * W, s.y * H);
+    ctx.rotate(s.rotation);
+    if (s.shadow) {
+      ctx.shadowColor = 'rgba(0,0,0,0.45)';
+      ctx.shadowBlur = w * 0.05;
+      ctx.shadowOffsetY = w * 0.02;
+    }
+    d.draw(ctx, -w / 2, -h / 2, w, h);
+    ctx.restore();
   }
   for (const t of scene.texts ?? []) drawText(ctx, t, W, H, k);
 }

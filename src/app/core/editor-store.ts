@@ -12,6 +12,8 @@ import {
   StorySettings,
   StyleSettings,
   DEFAULT_FORMAT,
+  sourceEl,
+  Sticker,
   Adjust,
   Format,
   NO_ADJUST,
@@ -24,6 +26,7 @@ import {
 } from './models';
 import { Drawable, Scene, SceneSegment, TRANSITION_S, TransitionKind, containScale, renderScene, sceneGeometry, segmentScene, transformAt } from './render';
 import { FillMode, frameAt, naturalSpan, playbackRate } from './timing';
+import { Subject, VideoFocus, findFocus, findFocusVideo, trackAt } from './smart-crop';
 import { Template, clearTemplateFromUrl, loadTemplates, sameFormat, saveTemplates, templateFromUrl } from './templates';
 import {
   ProjectSummary,
@@ -41,6 +44,7 @@ import {
 } from './persistence';
 import { previewDrawable } from './frame-cache';
 import { tr } from './i18n';
+import { NoPersonError, removeBackground } from './cutout';
 import { CellShape, CreativeKind, CreativeLayout, creativeSupports } from './shapes';
 
 export interface NoticeAction {
@@ -379,13 +383,258 @@ export class EditorStore {
     return {
       layout: this.layout(),
       creative: this.creative(),
-      items: this.media().map((m) => ({ id: m.id, transform: m.transform, keyframes: m.keyframes, ease: m.ease, adjust: m.adjust })),
+      items: this.media().map((m) => ({
+        id: m.id,
+        transform: m.transform,
+        keyframes: m.keyframes,
+        ease: m.ease,
+        adjust: m.adjust,
+        focus: m.smart === false ? null : (m.focus ?? null),
+        focusAt: this.followFn(m),
+      })),
       style: this.style(),
       format: this.format(),
       texts: this.texts(),
       segments: this.scenes().length > 1 ? this.liveScenes() : undefined,
+      stickers: this.stickers().flatMap((s) => {
+        const m = this.registry.get(s.mediaId);
+        if (!m) return [];
+        const cut = s.cut && m.cutout && m.cutoutEl;
+        return [{ ...s, el: (cut ? m.cutoutEl : m.el) as HTMLImageElement, file: cut ? m.cutout! : m.file }];
+      }),
     };
   });
+
+  // ---- Quitar fondo y capas de foto ----
+
+  /** Id de la foto que se está recortando, o null. */
+  readonly cutting = signal<string | null>(null);
+  readonly stickers = signal<Sticker[]>([]);
+  readonly selectedStickerId = signal<string | null>(null);
+  readonly selectedSticker = computed(() => this.stickers().find((s) => s.id === this.selectedStickerId()) ?? null);
+
+  /** Recorta a las personas de una foto (se guarda, y se puede deshacer). */
+  async ensureCutout(m: MediaItem, point?: { x: number; y: number } | null): Promise<boolean> {
+    // Sin punto se reutiliza el recorte que haya; con punto se rehace en ese sitio.
+    if (point === undefined && m.cutout && m.cutoutEl) return true;
+    if (m.kind !== 'image') return false;
+    this.cutting.set(m.id);
+    try {
+      const file = await removeBackground(m.file, point ?? null);
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.src = url;
+      await img.decode();
+      m.cutout = file;
+      m.cutoutEl = img;
+      m.cutPoint = point ?? null;
+      putFile(m.id + '.cut', file).catch(() => this.warnSave());
+      return true;
+    } catch (e) {
+      this.notify(e instanceof NoPersonError ? tr('No se ha encontrado ninguna persona en esta foto.') : (e as Error).message);
+      return false;
+    } finally {
+      this.cutting.set(null);
+    }
+  }
+
+  /** Quitar o devolver el fondo a la foto de una celda. */
+  async setBgRemoved(id: string, on: boolean, point?: { x: number; y: number } | null) {
+    const m = this.find(id);
+    if (!m) return;
+    if (on && !(await this.ensureCutout(m, point))) return;
+    m.bgRemoved = on;
+    this.touch();
+  }
+
+  /** Recortar tocando un objeto: la foto de una capa o de una celda. */
+  async cutAt(mediaId: string, point: { x: number; y: number } | null): Promise<boolean> {
+    const m = this.registry.get(mediaId);
+    if (!m || !(await this.ensureCutout(m, point))) return false;
+    const sel = this.selectedStickerId();
+    if (sel) this.updateSticker(sel, { cut: true });
+    this.touch();
+    return true;
+  }
+
+  mediaById(id: string) {
+    return this.registry.get(id);
+  }
+
+  private newSticker(mediaId: string, cut: boolean): Sticker {
+    const n = this.slides();
+    const m = this.registry.get(mediaId);
+    const ar = m ? m.width / m.height : 1;
+    return {
+      id: `s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`,
+      mediaId,
+      x: n > 1 ? 0.5 / n : 0.5,
+      y: 0.5,
+      w: Math.min(720, 600 * Math.min(1.4, ar)),
+      rotation: 0,
+      shadow: true,
+      cut,
+    };
+  }
+
+  /** Añadir fotos sueltas encima del collage. */
+  async addStickerFiles(files: FileList | File[]) {
+    for (const f of Array.from(files)) {
+      if (!f.type.startsWith('image/')) continue;
+      try {
+        const m = await loadMedia(f);
+        this.registry.set(m.id, m);
+        this.persistFile(m);
+        const s = this.newSticker(m.id, false);
+        this.stickers.update((l) => [...l, s]);
+        this.selectSticker(s.id);
+      } catch (e) {
+        this.notify((e as Error).message);
+      }
+    }
+    this.touch();
+  }
+
+  /** «Poner encima sin fondo»: copia la foto de una celda como capa, recortada. */
+  async stickerFromCell(id: string) {
+    const m = this.find(id);
+    if (!m || !(await this.ensureCutout(m))) return;
+    const s = this.newSticker(m.id, true);
+    this.stickers.update((l) => [...l, s]);
+    this.selectSticker(s.id);
+    this.touch();
+  }
+
+  selectSticker(id: string | null) {
+    this.selectedStickerId.set(id);
+    if (id) {
+      this.selectedId.set(null);
+      this.selectedTextId.set(null);
+      this.tab.set('text');
+    }
+  }
+
+  updateSticker(id: string, patch: Partial<Sticker>) {
+    this.stickers.update((l) => l.map((s) => (s.id === id ? { ...s, ...patch } : s)));
+    this.touch();
+  }
+
+  async setStickerCut(id: string, on: boolean) {
+    const s = this.stickers().find((x) => x.id === id);
+    const m = s && this.registry.get(s.mediaId);
+    if (!s || !m) return;
+    if (on && !(await this.ensureCutout(m))) return;
+    this.updateSticker(id, { cut: on });
+  }
+
+  removeSticker(id: string) {
+    this.stickers.update((l) => l.filter((s) => s.id !== id));
+    if (this.selectedStickerId() === id) this.selectedStickerId.set(null);
+    this.touch();
+  }
+
+  reorderSticker(id: string, dir: 1 | -1) {
+    const l = [...this.stickers()];
+    const i = l.findIndex((s) => s.id === id);
+    const j = i + dir;
+    if (i < 0 || j < 0 || j >= l.length) return;
+    [l[i], l[j]] = [l[j], l[i]];
+    this.stickers.set(l);
+    this.touch();
+  }
+
+  // ---- Encuadre inteligente ----
+
+  /** Mensaje mientras se analizan fotos («Buscando caras… 2/5»), o null. */
+  readonly smartBusy = signal<string | null>(null);
+  private smartChain: Promise<void> = Promise.resolve();
+
+  /** Vídeo que sigue al sujeto: posición en cada instante de la historia. */
+  private followFn(m: MediaItem) {
+    const f = m.focus as VideoFocus | null | undefined;
+    if (m.kind !== 'video' || m.smart === false || m.follow === false || !f?.track?.length) return null;
+    const track = f.track;
+    return (t: number) => trackAt(track, m.trimStart + frameAt(m, t, this.duration()).local);
+  }
+
+  /** Analiza fotos y vídeos (en cola, uno detrás de otro). */
+  analyze(items: MediaItem[], opts: { force?: boolean; recenter?: boolean } = {}) {
+    const list = items.filter((m) => m.smart !== false && (opts.force || m.focus === undefined));
+    if (!list.length) return this.smartChain;
+    this.smartChain = this.smartChain.then(async () => {
+      let found = { face: 0, object: 0, salient: 0 };
+      for (let i = 0; i < list.length; i++) {
+        const m = list[i];
+        this.smartBusy.set(`${i + 1}/${list.length}`);
+        try {
+          const f =
+            m.kind === 'video'
+              ? await findFocusVideo(m.url, m.trimStart, m.trimEnd || m.duration)
+              : await findFocus(m.el as HTMLImageElement);
+          m.focus = f;
+          if (f) found = { ...found, [f.kind]: found[f.kind] + 1 };
+          if (opts.recenter) m.transform = { ...m.transform, x: 0, y: 0 };
+        } catch {
+          m.focus = null;
+        }
+        this.version.update((v) => v + 1);
+      }
+      this.smartBusy.set(null);
+      this.saveSoon();
+      if (opts.force) {
+        const parts: string[] = [];
+        if (found.face) parts.push(`${found.face} con caras`);
+        if (found.object) parts.push(`${found.object} con objetos`);
+        if (found.salient) parts.push(`${found.salient} por lo que destaca`);
+        this.notify(`Encuadre inteligente: ${parts.join(', ') || 'nada que encuadrar'}.`);
+      }
+    });
+    return this.smartChain;
+  }
+
+  /** Botón «Encuadre inteligente»: vuelve a buscar en todas y las recoloca. */
+  reframeAll() {
+    for (const m of this.media()) if (m.smart === false) m.smart = true;
+    this.analyze(this.media(), { force: true, recenter: true }).then(() => this.touch());
+  }
+
+  setSmart(id: string, on: boolean) {
+    const m = this.find(id);
+    if (!m) return;
+    m.smart = on;
+    if (on && m.focus === undefined) this.analyze([m]);
+    this.touch();
+  }
+
+  setFollow(id: string, on: boolean) {
+    const m = this.find(id);
+    if (!m) return;
+    m.follow = on;
+    this.touch();
+  }
+
+  /** Seguir a un sujeto concreto (elegido en un fotograma del vídeo). */
+  async followSubject(id: string, s: Subject | null, atSourceTime: number) {
+    const m = this.find(id);
+    if (!m || m.kind !== 'video') return;
+    m.smart = true;
+    m.follow = true;
+    this.smartBusy.set('…');
+    const c = s ? { x: s.box.x + s.box.w / 2, y: s.kind === 'face' ? s.box.y + s.box.h * 0.42 : s.box.y + s.box.h / 2 } : null;
+    try {
+      m.focus = await findFocusVideo(
+        m.url,
+        m.trimStart,
+        m.trimEnd || m.duration,
+        (p) => this.smartBusy.set(`${Math.round(p * 100)}%`),
+        s && c ? { t: atSourceTime, kind: s.kind, label: s.label, x: c.x, y: c.y } : undefined,
+      );
+      m.transform = { ...m.transform, x: 0, y: 0 };
+    } finally {
+      this.smartBusy.set(null);
+    }
+    this.touch();
+  }
 
   // ---- Textos y emojis ----
 
@@ -428,6 +677,7 @@ export class EditorStore {
     this.selectedTextId.set(id);
     if (id) {
       this.selectedId.set(null);
+      this.selectedStickerId.set(null);
       this.tab.set('text');
     }
   }
@@ -527,9 +777,15 @@ export class EditorStore {
         offset: m.offset,
         holds: m.holds,
         adjust: m.adjust,
+        focus: m.focus,
+        smart: m.smart,
+        follow: m.follow,
+        bgRemoved: m.bgRemoved,
+        cutPoint: m.cutPoint,
       })),
       texts: this.texts(),
       scenes: this.liveScenes(),
+      stickers: this.stickers(),
     });
   }
 
@@ -604,12 +860,26 @@ export class EditorStore {
       c.height = Math.round((w * B.h) / B.w);
       const ctx = c.getContext('2d', { alpha: false })!;
       const map = new Map<string, Drawable | null>();
-      for (const m of this.media()) map.set(m.id, previewDrawable(m.id, m.el as HTMLImageElement | HTMLVideoElement));
+      for (const m of this.media()) map.set(m.id, previewDrawable(m.id, sourceEl(m)));
       renderScene(ctx, c.width, c.height, this.scene(), map, false, this.now());
       return c.toDataURL('image/jpeg', 0.72);
     } catch {
       return '';
     }
+  }
+
+  /** Fotos de las capas de todas las historias. */
+  private allStickerMediaIds(): string[] {
+    const out = new Set(this.stickers().map((s) => s.mediaId));
+    this.stories().forEach((js, i) => {
+      if (i === this.current()) return;
+      try {
+        for (const s of (JSON.parse(js).stickers ?? []) as Sticker[]) out.add(s.mediaId);
+      } catch {
+        /* nada */
+      }
+    });
+    return [...out];
   }
 
   private async persist() {
@@ -620,7 +890,9 @@ export class EditorStore {
       id = `p${now.toString(36)}${Math.random().toString(36).slice(2, 6)}`;
       this.projectId.set(id);
     }
-    const ids = this.allIds();
+    // Archivos: los de las celdas, los de las capas y las versiones sin fondo.
+    const base = new Set([...this.allIds(), ...this.allStickerMediaIds()]);
+    const ids = [...base, ...[...base].filter((i) => this.registry.get(i)?.cutout).map((i) => i + '.cut')];
     const bytes = ids.reduce((a, i) => a + (this.registry.get(i)?.file.size ?? 0), 0);
     await saveProject({
       id,
@@ -682,7 +954,10 @@ export class EditorStore {
       // v2: proyecto con varias historias; antes: una sola historia.
       const stories: string[] = parsed.v === 2 ? parsed.stories : [json];
       const cur = parsed.v === 2 ? Math.min(parsed.current ?? 0, stories.length - 1) : 0;
-      const ids: string[] = stories.flatMap((s) => (JSON.parse(s).media as { id: string }[]).map((m) => m.id));
+      const ids: string[] = stories.flatMap((s) => {
+        const p = JSON.parse(s);
+        return [...(p.media as { id: string }[]).map((m) => m.id), ...((p.stickers ?? []) as Sticker[]).map((x) => x.mediaId)];
+      });
       for (const id of ids) {
         const f = saved.files.find((x) => x.id === id);
         if (!f) continue;
@@ -693,6 +968,17 @@ export class EditorStore {
         }
       }
       if (!this.registry.size) return;
+      // Versiones sin fondo guardadas.
+      for (const m of this.registry.values()) {
+        const cut = saved.files.find((x) => x.id === m.id + '.cut');
+        if (cut) {
+          const img = new Image();
+          img.src = URL.createObjectURL(cut.file);
+          await img.decode().catch(() => undefined);
+          m.cutout = cut.file;
+          m.cutoutEl = img;
+        }
+      }
       this.format.set(normalizeFormat(parsed.v === 2 && parsed.format ? parsed.format : { kind: 'story' }));
       this.projectId.set(id);
       this.stories.set(stories);
@@ -702,6 +988,8 @@ export class EditorStore {
       this.redoStack.set([]);
       this.committed = this.snapshot();
       setCurrentProject(id).catch(() => undefined);
+      // Proyectos de antes del encuadre inteligente: se analizan ahora (en segundo plano).
+      this.analyze([...this.registry.values()]);
       if (restoring) {
         this.notify(stories.length > 1 ? `Se han recuperado tus ${stories.length} historias.` : 'Se ha recuperado tu última historia.');
       }
@@ -771,6 +1059,12 @@ export class EditorStore {
       item.offset = m.offset ?? 0;
       item.holds = (m.holds ?? []).map((h: [number, number]) => [...h] as [number, number]);
       item.adjust = m.adjust ? { ...m.adjust } : undefined;
+      // El encuadre se calcula después de cargar: solo se pisa si la foto guardada lo trae.
+      if (m.focus !== undefined) item.focus = m.focus;
+      if (m.smart !== undefined) item.smart = m.smart;
+      if (m.follow !== undefined) item.follow = m.follow;
+      if (m.bgRemoved !== undefined) item.bgRemoved = m.bgRemoved && !!item.cutout;
+      if (m.cutPoint !== undefined && item.cutPoint === undefined) item.cutPoint = m.cutPoint;
       items.push(item);
     }
     this.media.set(items);
@@ -780,6 +1074,8 @@ export class EditorStore {
     this.style.set(s.style);
     this.story.set(s.story);
     this.texts.set((s.texts ?? []).map((t: TextItem) => ({ ...t })));
+    this.stickers.set((s.stickers ?? []).filter((x: Sticker) => this.registry.has(x.mediaId)).map((x: Sticker) => ({ ...x })));
+    if (!this.stickers().some((x) => x.id === this.selectedStickerId())) this.selectedStickerId.set(null);
     // Escenas: se vuelve a editar la primera.
     const scenes: SceneSegment[] = (s.scenes ?? []).length > 1 ? s.scenes : [];
     this.scenes.set(scenes);
@@ -837,6 +1133,7 @@ export class EditorStore {
       this.media.update((m) => [...m, ...added]);
       this.ensureDefaultAudio();
       this.relayout();
+      this.analyze(added);
       return;
     }
     // No caben en esta historia: se reparten en historias nuevas y se abre el organizador.
@@ -855,6 +1152,7 @@ export class EditorStore {
       this.touch();
     }
     this.organizerOpen.set(true);
+    this.analyze(added);
   }
 
   // -------------------------------------------------------------------------
@@ -940,6 +1238,7 @@ export class EditorStore {
       style: { ...(prev?.style ?? base.style), blurSourceId: null },
       story: prev?.story ?? base.story,
       texts: prev?.texts ?? [],
+      stickers: prev?.stickers ?? [],
       scenes: prev && prev.media.length === n ? (prev.scenes ?? []) : [],
       media: items.map((m) => {
         let audioRanges = m.audioRanges;
@@ -960,6 +1259,9 @@ export class EditorStore {
           offset: m.offset,
           holds: m.holds,
           adjust: m.adjust,
+          focus: m.focus,
+          smart: m.smart,
+          follow: m.follow,
         };
       }),
     });
@@ -1107,6 +1409,8 @@ export class EditorStore {
     if (this.saveTimer) clearTimeout(this.saveTimer);
     this.projectId.set(null);
     this.texts.set([]);
+    this.stickers.set([]);
+    this.selectedStickerId.set(null);
     this.selectedTextId.set(null);
     this.selectedId.set(null);
     this.tab.set('layouts');
@@ -1572,7 +1876,7 @@ export class EditorStore {
     }
   }
 
-  private find(id: string) {
+  find(id: string) {
     return this.media().find((m) => m.id === id);
   }
 }

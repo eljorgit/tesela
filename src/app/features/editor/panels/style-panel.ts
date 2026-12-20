@@ -1,27 +1,47 @@
+import { ChipSelect } from '../../../shared/chip-select';
 import { Component, computed, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { SelectButton } from 'primeng/selectbutton';
 import { AppSlider } from '../../../shared/slider';
 import { EditorStore } from '../../../core/editor-store';
-import { BackgroundMode, FRAMES, Gradient } from '../../../core/models';
+import { BackgroundMode, FRAMES, frameDefaultColor, Gradient } from '../../../core/models';
 import { ColorField } from '../../../shared/color-field';
+import { paletteOf } from '../../../core/palette';
 
 const DEFAULT_GRADIENT: Gradient = { from: '#ff4d6d', to: '#4361ee', angle: 180 };
 
 @Component({
   selector: 'app-style-panel',
-  imports: [FormsModule, SelectButton, AppSlider, ColorField],
+  imports: [ChipSelect, FormsModule, AppSlider, ColorField],
   template: `
+    @if (palette().colors.length) {
+      <div class="label first">Colores de tus fotos</div>
+      <div class="swatches">
+        @for (c of palette().colors; track c) {
+          <button
+            class="sw"
+            [style.background]="c"
+            [class.active]="store.style().background === 'color' && store.style().color === c"
+            (click)="store.setStyle({ background: 'color', color: c })"
+            [attr.aria-label]="'Fondo ' + c"
+            data-no-tr
+          ></button>
+        }
+      </div>
+      <div class="grad-presets">
+        @for (g of palette().gradients; track $index) {
+          <button
+            class="grad"
+            [style.background]="'linear-gradient(' + grad().angle + 'deg, ' + g.from + ', ' + g.to + ')'"
+            [class.active]="store.style().background === 'gradient' && isGrad({ from: g.from, to: g.to, angle: grad().angle })"
+            (click)="store.setStyle({ background: 'gradient', gradient: { from: g.from, to: g.to, angle: grad().angle } })"
+            aria-label="Degradado con los colores de tus fotos"
+          ></button>
+        }
+      </div>
+    }
+
     <div class="label">Fondo</div>
-    <p-selectbutton
-      [options]="backgrounds"
-      optionLabel="label"
-      optionValue="value"
-      [allowEmpty]="false"
-      [ngModel]="store.style().background"
-      (ngModelChange)="setBg($event)"
-      size="small"
-    />
+    <app-chips [options]="backgrounds" [value]="store.style().background" (valueChange)="setBg($event)" />
 
     @if (store.style().background === 'color') {
       <div class="row">
@@ -80,13 +100,13 @@ const DEFAULT_GRADIENT: Gradient = { from: '#ff4d6d', to: '#4361ee', angle: 180 
     <div class="label">Marco</div>
     <div class="chips">
       @for (f of frames; track f.id) {
-        <button class="chip" [class.active]="(store.style().frame ?? 'none') === f.id" (click)="store.setStyle({ frame: f.id })">{{ f.label }}</button>
+        <button class="chip" [class.active]="(store.style().frame ?? 'none') === f.id" (click)="store.setStyle({ frame: f.id, frameColor: '' })">{{ f.label }}</button>
       }
     </div>
     @if ((store.style().frame ?? 'none') !== 'none') {
       <div class="sub-label">Color del marco</div>
       <app-color-field
-        [value]="store.style().frameColor || (store.style().frame === 'polaroid' ? '#fbfaf7' : '#ffffff')"
+        [value]="store.style().frameColor || frameColor(store.style().frame)"
         (valueChange)="store.setStyle({ frameColor: $event })"
       />
     }
@@ -99,6 +119,20 @@ const DEFAULT_GRADIENT: Gradient = { from: '#ff4d6d', to: '#4361ee', angle: 180 
         <app-color-field [value]="store.style().gapColor ?? '#ffffff'" (valueChange)="store.setStyle({ gapColor: $event })" />
       </span>
     </div>
+    @if (palette().colors.length) {
+      <div class="swatches small">
+        @for (c of palette().colors; track c) {
+          <button
+            class="sw"
+            [style.background]="c"
+            [class.active]="store.style().gapColor === c"
+            (click)="store.setStyle({ gapColor: c })"
+            [attr.aria-label]="'Separación ' + c"
+            data-no-tr
+          ></button>
+        }
+      </div>
+    }
     <div class="slider-row">
       <span>Grosor</span>
       <app-slider [min]="0" [max]="80" [ngModel]="store.style().gap" (ngModelChange)="store.setStyle({ gap: $event })" />
@@ -128,6 +162,7 @@ const DEFAULT_GRADIENT: Gradient = { from: '#ff4d6d', to: '#4361ee', angle: 180 
 })
 export class StylePanel {
   readonly frames = FRAMES;
+  readonly frameColor = frameDefaultColor;
   readonly store = inject(EditorStore);
   readonly backgrounds: { label: string; value: BackgroundMode }[] = [
     { label: 'Blanco', value: 'white' },
@@ -149,6 +184,15 @@ export class StylePanel {
   ];
 
   readonly grad = computed(() => this.store.style().gradient ?? DEFAULT_GRADIENT);
+
+  /** Colores principales de las fotos del collage (se recalcula al cambiar las fotos). */
+  readonly palette = computed(() => {
+    const els = this.store
+      .media()
+      .map((m) => m.el as HTMLImageElement | HTMLVideoElement)
+      .filter(Boolean);
+    return paletteOf(els);
+  });
 
   css(g: Gradient) {
     return `linear-gradient(${g.angle}deg, ${g.from}, ${g.to})`;

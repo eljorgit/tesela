@@ -4,13 +4,26 @@
  * PeerJS solo presenta a los dos dispositivos; los archivos van directos y cifrados.
  */
 import type { DataConnection, Peer as PeerT } from 'peerjs';
+import { lang } from './i18n';
 
 /** Parámetro de la URL que abre la pantalla de envío: https://…/?enviar=<id> (sin '#'). */
 export const SEND_PARAM = 'enviar';
+/** Los enlaces van en el idioma de la página; al leer se aceptan los dos. */
+const SEND_PARAMS = ['enviar', 'send'];
+const FETCH_PARAMS = ['recibir', 'receive'];
+const param = (es: string, en: string) => (lang() === 'en' ? en : es);
+const readParam = (names: string[]) => {
+  const q = new URLSearchParams(location.search);
+  for (const n of names) {
+    const v = q.get(n);
+    if (v) return v;
+  }
+  return null;
+};
 
 /** Id del dispositivo al que enviar, si la página se abrió desde un QR (también admite el formato antiguo con '#'). */
 export function sendTarget(): string | null {
-  const q = new URLSearchParams(location.search).get(SEND_PARAM);
+  const q = readParam(SEND_PARAMS);
   if (q) return q;
   const h = location.hash.split(`${SEND_PARAM}=`)[1];
   return h || null;
@@ -21,7 +34,7 @@ export const FETCH_PARAM = 'recibir';
 
 /** Id del dispositivo que ofrece archivos exportados, si la página se abrió desde su QR. */
 export function fetchTarget(): string | null {
-  return new URLSearchParams(location.search).get(FETCH_PARAM);
+  return readParam(FETCH_PARAMS);
 }
 
 /** Dirección de la pantalla principal (sin parámetros). */
@@ -198,7 +211,7 @@ export class Receiver {
   }
 
   link(): string {
-    return `${homeUrl()}?${SEND_PARAM}=${this.id}`;
+    return `${homeUrl()}?${param('enviar', 'send')}=${this.id}`;
   }
 
   private accept(conn: DataConnection, ev: ReceiverEvents) {
@@ -299,7 +312,7 @@ export class Offer {
   }
 
   link(): string {
-    return `${homeUrl()}?${FETCH_PARAM}=${this.id}`;
+    return `${homeUrl()}?${param('recibir', 'receive')}=${this.id}`;
   }
 
   stop() {

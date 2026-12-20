@@ -1,16 +1,20 @@
-import { Component, computed, inject } from '@angular/core';
+import { ChipSelect } from '../../../shared/chip-select';
+import { Component, computed, inject, signal, viewChild } from '@angular/core';
+import { CutoutPicker } from './cutout-picker';
 import { FormsModule } from '@angular/forms';
 import { Button } from 'primeng/button';
-import { SelectButton } from 'primeng/selectbutton';
 import { AppSlider } from '../../../shared/slider';
 import { EditorStore } from '../../../core/editor-store';
 import { fmtTime } from '../../../core/format';
 import { ADJUST_PRESETS, Adjust, NO_ADJUST, isNeutral } from '../../../core/models';
+import { VideoFocus, labelEs } from '../../../core/smart-crop';
+import { lang } from '../../../core/i18n';
+import { SubjectPicker } from './subject-picker';
 import { FillMode, cleanHolds, playSegments, playbackRate } from '../../../core/timing';
 
 @Component({
   selector: 'app-cell-panel',
-  imports: [FormsModule, Button, AppSlider, SelectButton],
+  imports: [ChipSelect, CutoutPicker, FormsModule, Button, AppSlider, SubjectPicker],
   template: `
     @if (store.selected(); as m) {
       <div class="cell-head">
@@ -65,15 +69,7 @@ import { FillMode, cleanHolds, playSegments, playbackRate } from '../../../core/
         </div>
 
         <div class="sub">Si dura menos que {{ store.isPost() ? 'el post' : 'la historia' }}</div>
-        <p-selectbutton
-          [options]="fillOptions"
-          optionLabel="label"
-          optionValue="value"
-          [allowEmpty]="false"
-          [ngModel]="m.fill"
-          (ngModelChange)="store.setFill(m.id, $event)"
-          size="small"
-        />
+        <app-chips [options]="fillOptions" [value]="m.fill" (valueChange)="store.setFill(m.id, $event)" />
         @if (m.fill === 'stretch') {
           <p class="hint">Velocidad {{ rate().toFixed(2) }}× para ocupar todo el tiempo{{ rate() < 1 ? ' (más lento)' : rate() > 1 ? ' (más rápido)' : '' }}. El sonido cambia de tono.</p>
         }
@@ -142,15 +138,7 @@ import { FillMode, cleanHolds, playSegments, playbackRate } from '../../../core/
           </button>
         </div>
         @if (m.keyframes.length > 1) {
-          <p-selectbutton
-            [options]="easeOptions"
-            optionLabel="label"
-            optionValue="value"
-            [allowEmpty]="false"
-            [ngModel]="m.ease"
-            (ngModelChange)="store.setEase(m.id, $event)"
-            size="small"
-          />
+          <app-chips [options]="easeOptions" [value]="m.ease" (valueChange)="store.setEase(m.id, $event)" />
         }
         <p class="hint">
           @if (m.keyframes.length) {
@@ -162,6 +150,55 @@ import { FillMode, cleanHolds, playSegments, playbackRate } from '../../../core/
           }
         </p>
       }
+
+      @if (m.kind === 'image') {
+        <div class="label">Fondo de la foto</div>
+        <app-chips [options]="cutOptions" [value]="!!m.bgRemoved" (valueChange)="setCut(m.id, $event)" [disabled]="!!store.cutting()" />
+        <div class="chips" style="margin-top: 8px">
+          @if (m.bgRemoved) {
+            <button class="chip" (click)="openCut(m.id)"><i class="bi bi-hand-index"></i> Elegir qué recortar</button>
+          }
+          <button class="chip" (click)="cutToTop(m.id)" [disabled]="!!store.cutting()"><i class="bi bi-layers"></i> Poner encima, sin fondo</button>
+        </div>
+        <p class="hint">
+          @if (store.cutting() === m.id) {
+            <i class="bi bi-arrow-repeat spin"></i> Quitando el fondo…
+          } @else {
+            «Poner encima» saca lo recortado fuera de la cuadrícula: muévelo libremente, por ejemplo cruzando el corte entre dos diapositivas.
+          }
+        </p>
+        <app-cutout-picker #cutPicker [(visible)]="cutOpen" [mediaId]="m.id" target="cell" />
+      }
+
+      <div class="label">Encuadre inteligente</div>
+      <div class="tools two">
+        <button class="tool row" [class.active]="m.smart !== false" (click)="store.setSmart(m.id, m.smart === false)">
+          <i [class]="m.smart !== false ? 'bi bi-bullseye' : 'bi bi-circle'"></i>
+          <span>{{ m.smart !== false ? 'Activado' : 'Desactivado' }}</span>
+        </button>
+        @if (m.kind === 'video' && m.smart !== false) {
+          <button class="tool row" (click)="pickerOpen.set(true)" [disabled]="!!store.smartBusy()">
+            <i class="bi bi-person-bounding-box"></i><span>Elegir a quién seguir</span>
+          </button>
+        }
+      </div>
+      @if (m.smart !== false) {
+        <p class="hint">
+          @if (store.smartBusy()) {
+            <i class="bi bi-arrow-repeat spin"></i> Buscando… {{ store.smartBusy() }}
+          } @else {
+            {{ smartText() }}
+          }
+        </p>
+        @if (hasTrack()) {
+          <div class="tools">
+            <button class="tool row" [class.active]="m.follow !== false" (click)="store.setFollow(m.id, m.follow === false)">
+              <i class="bi bi-crosshair"></i><span>{{ m.follow !== false ? 'Siguiendo al sujeto' : 'Seguir al sujeto' }}</span>
+            </button>
+          </div>
+        }
+      }
+      <app-subject-picker [(visible)]="pickerOpen" [item]="m" />
 
       <div class="label">Ajustes de color</div>
       <div class="chips">
@@ -227,6 +264,28 @@ import { FillMode, cleanHolds, playSegments, playbackRate } from '../../../core/
 export class CellPanel {
   readonly store = inject(EditorStore);
   readonly fmt = fmtTime;
+  readonly cutOptions = [
+    { label: 'Con fondo', value: false },
+    { label: 'Sin fondo', value: true, icon: 'bi-scissors' },
+  ];
+  readonly cutOpen = signal(false);
+  readonly cutPicker = viewChild<CutoutPicker>('cutPicker');
+
+  openCut(_id: string) {
+    this.cutPicker()?.reset();
+    this.cutOpen.set(true);
+  }
+
+  setCut(id: string, on: boolean) {
+    const m = this.store.mediaById(id);
+    if (on && !m?.cutoutEl) this.openCut(id);
+    else this.store.setBgRemoved(id, on);
+  }
+
+  /** Copia lo recortado como foto libre encima (si aún no hay recorte, primero personas automático). */
+  async cutToTop(id: string) {
+    await this.store.stickerFromCell(id);
+  }
 
   readonly index = computed(() => {
     const s = this.store.selected();
@@ -239,6 +298,24 @@ export class CellPanel {
     return m ? this.store.currentTransform(m) : null;
   });
   readonly zoom = computed(() => Math.round((this.cur()?.scale ?? 1) * 100));
+
+  readonly pickerOpen = signal(false);
+  /** Qué ha encontrado el encuadre inteligente en esta foto o vídeo. */
+  readonly smartText = computed(() => {
+    this.store.version();
+    const f = this.store.selected()?.focus;
+    if (f === undefined) return 'Pendiente de analizar.';
+    if (!f) return 'No se ha podido analizar.';
+    const en = lang() === 'en';
+    if (f.kind === 'face') return 'Centrado en las caras.';
+    if (f.kind === 'object') return `Centrado en: ${en ? f.label : labelEs(f.label)}.`;
+    return 'Centrado en lo que más destaca.';
+  });
+  readonly hasTrack = computed(() => {
+    this.store.version();
+    const m = this.store.selected();
+    return m?.kind === 'video' && !!(m.focus as VideoFocus | null | undefined)?.track?.length;
+  });
 
   readonly presets = ADJUST_PRESETS;
   readonly noAdjust = NO_ADJUST;

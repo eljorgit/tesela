@@ -1,7 +1,7 @@
+import { ChipSelect } from '../../../shared/chip-select';
 import { Component, computed, inject } from '@angular/core';
 import { Button } from 'primeng/button';
 import { FormsModule } from '@angular/forms';
-import { SelectButton } from 'primeng/selectbutton';
 import { AppSlider } from '../../../shared/slider';
 import { TemplatesSection } from './templates-section';
 import { EditorStore } from '../../../core/editor-store';
@@ -14,7 +14,7 @@ const TH = 64;
 
 @Component({
   selector: 'app-layout-panel',
-  imports: [Button, TemplatesSection, FormsModule, SelectButton, AppSlider],
+  imports: [ChipSelect, Button, TemplatesSection, FormsModule, AppSlider],
   template: `
     <div class="label first">Formato</div>
     <div class="chips">
@@ -39,6 +39,15 @@ const TH = 64;
       }
     }
 
+    <div class="label">Encuadre inteligente</div>
+    <div class="tools">
+      <button class="tool row" (click)="store.reframeAll()" [disabled]="!!store.smartBusy()">
+        <i [class]="store.smartBusy() ? 'bi bi-arrow-repeat spin' : 'bi bi-magic'"></i>
+        <span>{{ store.smartBusy() ? 'Buscando… ' + store.smartBusy() : 'Encuadrar todo' }}</span>
+      </button>
+    </div>
+    <p class="hint">Busca caras, personas y objetos en cada foto y vídeo y los centra en su hueco. Se hace solo al añadirlas.</p>
+
     <div class="label">Escenas</div>
     <div class="chips">
       @for (s of store.scenes(); track $index) {
@@ -56,15 +65,7 @@ const TH = 64;
           <b>{{ s.start.toFixed(1) }} s</b>
         </div>
         <div class="sub-label">Transición al entrar</div>
-        <p-selectbutton
-          [options]="transitions"
-          optionLabel="label"
-          optionValue="value"
-          [allowEmpty]="false"
-          [ngModel]="s.transition"
-          (ngModelChange)="store.updateScene(store.editingScene(), { transition: $event })"
-          size="small"
-        />
+        <app-chips [options]="transitions" [value]="s.transition" (valueChange)="store.updateScene(store.editingScene(), { transition: $event })" />
       }
       <div class="sub-label">Qué se ve</div>
       <div class="focus-row">

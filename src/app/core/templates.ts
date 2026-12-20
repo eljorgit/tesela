@@ -3,6 +3,7 @@
  * sin las fotos. Se guardan en el navegador y se comparten con un enlace o un QR que lleva
  * la plantilla entera dentro, sin servidor.
  */
+import { lang } from './i18n';
 import { LayoutNode } from './layout';
 import { Format, StyleSettings, normalizeFormat } from './models';
 import { CreativeLayout } from './shapes';
@@ -67,12 +68,13 @@ function compact(v: unknown): unknown {
 export function templateLink(t: Template): string {
   const { id: _id, createdAt: _c, ...rest } = t;
   const payload = toB64url(JSON.stringify(compact({ v: 1, ...rest })));
-  return `${location.origin}${location.pathname}?${TEMPLATE_PARAM}=${payload}`;
+  return `${location.origin}${location.pathname}?${lang() === 'en' ? 'template' : TEMPLATE_PARAM}=${payload}`;
 }
 
 /** Lee una plantilla de la URL (si la hay). */
 export function templateFromUrl(): Omit<Template, 'id' | 'createdAt'> | null {
-  const p = new URLSearchParams(location.search).get(TEMPLATE_PARAM);
+  const q = new URLSearchParams(location.search);
+  const p = q.get(TEMPLATE_PARAM) ?? q.get('template');
   if (!p) return null;
   try {
     const t = JSON.parse(fromB64url(p));
@@ -93,6 +95,7 @@ export function templateFromUrl(): Omit<Template, 'id' | 'createdAt'> | null {
 export function clearTemplateFromUrl() {
   const u = new URL(location.href);
   u.searchParams.delete(TEMPLATE_PARAM);
+  u.searchParams.delete('template');
   history.replaceState(null, '', u.pathname + u.search + u.hash);
 }
 
