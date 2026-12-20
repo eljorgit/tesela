@@ -10,6 +10,7 @@
     [disabled]="!store.canUndo()"
     (onClick)="store.undo()"
     ariaLabel="Deshacer"
+   
   />
   <p-button
     icon="bi bi-arrow-clockwise"
@@ -39,7 +40,7 @@
     (onClick)="store.previewing.set(true)"
     ariaLabel="Previsualizar a pantalla completa"
   />
-  <p-button label="Exportar" icon="bi bi-download" size="small" (onClick)="exportOpen.set(true)" />
+  <p-button label="Exportar" icon="bi bi-download" size="small" styleClass="export-btn" (onClick)="exportOpen.set(true)" />
   <input #add type="file" accept="image/*,video/*" multiple hidden (change)="onAdd(add)" />
 </header>
 

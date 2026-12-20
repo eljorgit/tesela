@@ -37,19 +37,11 @@ canvas {
   outline-offset: -2px;
   transition: outline-color 0.15s;
 
-  &:hover {
-    outline-color: rgba(255, 255, 255, 0.25);
-  }
-  &.selected {
-    outline-color: #fff;
-  }
   &.swap-source {
     background: rgba(0, 0, 0, 0.45);
-    outline: 2px dashed rgba(255, 255, 255, 0.7);
   }
   &.swap-target {
     background: rgba(255, 255, 255, 0.18);
-    outline: 3px solid #fff;
   }
   &:active {
     cursor: grabbing;
@@ -155,5 +147,25 @@ canvas {
     height: 100%;
     object-fit: cover;
     display: block;
+  }
+}
+
+.outlines {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: visible;
+  z-index: 1;
+
+  polygon {
+    fill: none;
+    stroke: #fff;
+    stroke-width: 2.5;
+    stroke-linejoin: round;
+    filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.5));
+
+    &.target {
+      stroke-width: 3.5;
+    }
   }
 }

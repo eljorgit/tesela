@@ -13,7 +13,8 @@ import { EditorStore } from '../../../core/editor-store';
 import { DividerInfo, MIN_SIZE } from '../../../core/layout';
 import { BASE_H, BASE_W, CellTransform } from '../../../core/models';
 import { previewDrawable } from '../../../core/frame-cache';
-import { Drawable, layoutAtBase, renderScene } from '../../../core/render';
+import { Drawable, layoutAtBase, renderScene, sceneGeometry } from '../../../core/render';
+import { polyToSvg } from '../../../core/shapes';
 
 interface Pt {
   x: number;
@@ -57,13 +58,24 @@ export class Stage implements AfterViewInit, OnDestroy {
 
   readonly geometry = computed(() => {
     this.store.version();
-    return layoutAtBase(this.store.layout(), this.store.style());
+    const scene = this.store.scene();
+    return {
+      cells: sceneGeometry(scene),
+      dividers: scene.creative ? [] : layoutAtBase(scene.layout, scene.style).dividers,
+    };
   });
 
   readonly cells = computed(() => {
     const k = this.k();
     const media = this.store.media();
     return this.geometry().cells.map((c) => ({
+      // clip-path en % de la caja: así solo responde el área de la forma.
+      clip: c.poly
+        ? `polygon(${c.poly.map(([px, py]) => `${(((px - c.x) / c.w) * 100).toFixed(2)}% ${(((py - c.y) / c.h) * 100).toFixed(2)}%`).join(',')})`
+        : null,
+      outline: c.poly
+        ? polyToSvg(c.poly, 0, 0, k)
+        : polyToSvg([[c.x, c.y], [c.x + c.w, c.y], [c.x + c.w, c.y + c.h], [c.x, c.y + c.h]], 0, 0, k),
       slot: c.slot,
       id: media[c.slot]?.id ?? '',
       kind: media[c.slot]?.kind ?? 'image',

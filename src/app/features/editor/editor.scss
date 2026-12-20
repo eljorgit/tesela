@@ -81,6 +81,7 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  overflow-x: hidden;
   overscroll-behavior: contain;
   padding: 14px 16px 18px;
 }
@@ -152,5 +153,18 @@
   }
   .stage-wrap {
     padding: 28px;
+  }
+}
+
+/* Pantallas estrechas: la barra superior no debe desbordarse */
+@media (max-width: 400px) {
+  .brand {
+    font-size: 15px;
+  }
+  .count {
+    display: none;
+  }
+  :host ::ng-deep .export-btn .p-button-label {
+    display: none;
   }
 }
