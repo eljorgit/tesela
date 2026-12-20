@@ -93,3 +93,47 @@ export interface StorySettings {
 }
 
 export const DEFAULT_TRANSFORM: CellTransform = { scale: 1, rotation: 0, x: 0, y: 0 };
+
+// ---------------------------------------------------------------------------
+// Formato: historia (9:16) o post (cuadrado / vertical), con carrusel.
+// ---------------------------------------------------------------------------
+
+export type FormatKind = 'story' | 'post';
+export type PostRatio = '1:1' | '4:5' | '3:4';
+
+export interface Format {
+  kind: FormatKind;
+  ratio: PostRatio;
+  /** Diapositivas del carrusel (1 = post normal). Una imagen puede cruzar de una a otra. */
+  slides: number;
+}
+
+export const MAX_SLIDES = 10;
+export const DEFAULT_FORMAT: Format = { kind: 'story', ratio: '4:5', slides: 1 };
+
+export const POST_RATIOS: { value: PostRatio; label: string; h: number; hint: string }[] = [
+  { value: '4:5', label: 'Vertical 4:5', h: 1350, hint: '1080×1350' },
+  { value: '3:4', label: 'Vertical 3:4', h: 1440, hint: '1080×1440' },
+  { value: '1:1', label: 'Cuadrado', h: 1080, hint: '1080×1080' },
+];
+
+/** Alto de una diapositiva (o de la historia) en la base de 1080 de ancho. */
+export function slideHeight(f: Format | undefined): number {
+  if (!f || f.kind === 'story') return BASE_H;
+  return POST_RATIOS.find((r) => r.value === f.ratio)?.h ?? 1350;
+}
+
+export function slideCount(f: Format | undefined): number {
+  return f && f.kind === 'post' ? Math.max(1, Math.min(MAX_SLIDES, f.slides | 0)) : 1;
+}
+
+/** Tamaño del lienzo completo en la base: un carrusel es una tira ancha de diapositivas. */
+export function baseSize(f: Format | undefined): { w: number; h: number } {
+  return { w: BASE_W * slideCount(f), h: slideHeight(f) };
+}
+
+export function normalizeFormat(f: Partial<Format> | null | undefined): Format {
+  const kind = f?.kind === 'post' ? 'post' : 'story';
+  const ratio = POST_RATIOS.some((r) => r.value === f?.ratio) ? (f!.ratio as PostRatio) : '4:5';
+  return { kind, ratio, slides: Math.max(1, Math.min(MAX_SLIDES, Math.round(f?.slides ?? 1))) };
+}
