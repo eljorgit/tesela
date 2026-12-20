@@ -11,17 +11,19 @@ import { CellPanel } from './panels/cell-panel';
 import { LayoutPanel } from './panels/layout-panel';
 import { StylePanel } from './panels/style-panel';
 import { Preview } from './preview/preview';
+import { ReceiveDialog } from '../../shared/receive-dialog';
 import { Stage } from './stage/stage';
 
 @Component({
   selector: 'app-editor',
-  imports: [FormsModule, Button, Slider, Stage, LayoutPanel, StylePanel, AudioPanel, CellPanel, ExportDialog, Preview],
+  imports: [FormsModule, Button, Slider, Stage, LayoutPanel, StylePanel, AudioPanel, CellPanel, ExportDialog, Preview, ReceiveDialog],
   templateUrl: './editor.html',
   styleUrl: './editor.scss',
 })
 export class Editor {
   readonly store = inject(EditorStore);
   readonly exportOpen = signal(false);
+  readonly receiveOpen = signal(false);
   readonly fmt = fmtTime;
   readonly max = MAX_MEDIA;
 

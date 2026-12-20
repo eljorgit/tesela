@@ -32,6 +32,13 @@
             "styles": [
               "node_modules/bootstrap-icons/font/bootstrap-icons.css",
               "src/styles.scss"
+            ],
+            "allowedCommonJsDependencies": [
+              "qrcode",
+              "peerjs",
+              "sdp",
+              "webrtc-adapter",
+              "dijkstrajs"
             ]
           },
           "configurations": {

@@ -41,6 +41,15 @@
     ariaLabel="Previsualizar a pantalla completa"
   />
   <p-button label="Exportar" icon="bi bi-download" size="small" styleClass="export-btn" (onClick)="exportOpen.set(true)" />
+  <p-button
+    icon="bi bi-qr-code"
+    [text]="true"
+    [rounded]="true"
+    severity="secondary"
+    [disabled]="store.media().length >= max"
+    (onClick)="receiveOpen.set(true)"
+    ariaLabel="Añadir desde otro dispositivo"
+  />
   <input #add type="file" accept="image/*,video/*" multiple hidden (change)="onAdd(add)" />
 </header>
 
@@ -96,6 +105,7 @@
 </main>
 
 <app-export-dialog [(visible)]="exportOpen" />
+<app-receive-dialog [(visible)]="receiveOpen" />
 
 @if (store.previewing()) {
   <app-preview />

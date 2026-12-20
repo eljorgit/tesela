@@ -1,0 +1,185 @@
+/**
+ * Pasar fotos y vídeos de un dispositivo a otro (por ejemplo, del móvil al iPad) sin
+ * servidor propio: WebRTC de navegador a navegador con PeerJS. El servidor público de
+ * PeerJS solo presenta a los dos dispositivos; los archivos van directos y cifrados.
+ */
+import type { DataConnection, Peer as PeerT } from 'peerjs';
+
+export const SEND_HASH = 'enviar=';
+const CHUNK = 64 * 1024;
+const HIGH_WATER = 4 * 1024 * 1024;
+const OPEN_TIMEOUT = 10000;
+
+export const UNAVAILABLE =
+  'Ahora mismo no se puede conectar con el servicio para pasar archivos entre dispositivos. Inténtalo más tarde.';
+
+type Ctrl =
+  | { t: 'file'; name: string; mime: string; size: number; index: number; total: number }
+  | { t: 'end' }
+  | { t: 'done' };
+
+async function createPeer(id?: string): Promise<PeerT> {
+  if (typeof RTCPeerConnection === 'undefined') throw new Error('Este navegador no permite conexiones directas entre dispositivos.');
+  const { Peer } = await import('peerjs');
+  return new Promise((resolve, reject) => {
+    const peer = id ? new Peer(id, { debug: 0 }) : new Peer({ debug: 0 });
+    const timer = setTimeout(() => {
+      peer.destroy();
+      reject(new Error(UNAVAILABLE));
+    }, OPEN_TIMEOUT);
+    peer.on('open', () => {
+      clearTimeout(timer);
+      resolve(peer);
+    });
+    peer.on('error', (e) => {
+      clearTimeout(timer);
+      peer.destroy();
+      reject(new Error(e.type === 'browser-incompatible' ? 'Este navegador no es compatible.' : UNAVAILABLE));
+    });
+  });
+}
+
+function shortId() {
+  const abc = 'abcdefghijkmnpqrstuvwxyz23456789';
+  let s = '';
+  const r = crypto.getRandomValues(new Uint8Array(8));
+  for (const b of r) s += abc[b % abc.length];
+  return `tesela-${s}`;
+}
+
+// ---------------------------------------------------------------------------
+// Receptor (el dispositivo donde se edita)
+// ---------------------------------------------------------------------------
+
+export interface ReceiverEvents {
+  onConnected(): void;
+  onProgress(fileIndex: number, total: number, pct: number, name: string): void;
+  onFiles(files: File[]): void;
+  onError(msg: string): void;
+}
+
+export class Receiver {
+  private peer: PeerT | null = null;
+  readonly id = shortId();
+
+  static async start(ev: ReceiverEvents): Promise<Receiver> {
+    const r = new Receiver();
+    r.peer = await createPeer(r.id);
+    r.peer.on('connection', (conn) => r.accept(conn, ev));
+    r.peer.on('error', (e) => {
+      if (e.type !== 'peer-unavailable') ev.onError(UNAVAILABLE);
+    });
+    return r;
+  }
+
+  link(): string {
+    const base = location.href.split('#')[0];
+    return `${base}#${SEND_HASH}${this.id}`;
+  }
+
+  private accept(conn: DataConnection, ev: ReceiverEvents) {
+    let current: { meta: Extract<Ctrl, { t: 'file' }>; parts: BlobPart[]; got: number } | null = null;
+    let batch: File[] = [];
+    conn.on('open', () => ev.onConnected());
+    conn.on('data', (data) => {
+      if (typeof data === 'string') {
+        const msg = JSON.parse(data) as Ctrl;
+        if (msg.t === 'file') {
+          current = { meta: msg, parts: [], got: 0 };
+          ev.onProgress(msg.index, msg.total, 0, msg.name);
+        } else if (msg.t === 'end' && current) {
+          batch.push(new File(current.parts, current.meta.name, { type: current.meta.mime }));
+          current = null;
+        } else if (msg.t === 'done') {
+          ev.onFiles(batch);
+          batch = [];
+        }
+        return;
+      }
+      // Según el navegador llega como ArrayBuffer, vista tipada o Blob.
+      const part = data instanceof ArrayBuffer || data instanceof Blob ? data : ArrayBuffer.isView(data) ? data : null;
+      if (current && part) {
+        current.parts.push(part as BlobPart);
+        current.got += part instanceof Blob ? part.size : part.byteLength;
+        const pct = current.meta.size ? Math.round((current.got / current.meta.size) * 100) : 100;
+        ev.onProgress(current.meta.index, current.meta.total, pct, current.meta.name);
+      }
+    });
+    conn.on('error', () => ev.onError('Se ha cortado la conexión con el otro dispositivo.'));
+  }
+
+  stop() {
+    this.peer?.destroy();
+    this.peer = null;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Emisor (el móvil que tiene las fotos)
+// ---------------------------------------------------------------------------
+
+export class Sender {
+  private peer: PeerT | null = null;
+  private conn: DataConnection | null = null;
+
+  static async connect(targetId: string): Promise<Sender> {
+    const s = new Sender();
+    s.peer = await createPeer();
+    s.conn = await new Promise<DataConnection>((resolve, reject) => {
+      const conn = s.peer!.connect(targetId, { reliable: true, serialization: 'raw' });
+      const timer = setTimeout(() => reject(new Error('No se encuentra el otro dispositivo. Vuelve a escanear el QR.')), OPEN_TIMEOUT);
+      conn.on('open', () => {
+        clearTimeout(timer);
+        resolve(conn);
+      });
+      s.peer!.on('error', (e) => {
+        clearTimeout(timer);
+        reject(
+          new Error(
+            e.type === 'peer-unavailable'
+              ? 'No se encuentra el otro dispositivo. Comprueba que la pantalla del QR sigue abierta y vuelve a escanearlo.'
+              : UNAVAILABLE,
+          ),
+        );
+      });
+    });
+    return s;
+  }
+
+  get connected() {
+    return !!this.conn?.open;
+  }
+
+  onClose(cb: () => void) {
+    this.conn?.on('close', cb);
+  }
+
+  private async drain() {
+    const ch = this.conn!.dataChannel;
+    while (ch.bufferedAmount > HIGH_WATER) {
+      await new Promise((r) => setTimeout(r, 30));
+      if (!this.conn?.open) throw new Error('Se ha cortado la conexión.');
+    }
+  }
+
+  async send(files: File[], onProgress: (index: number, total: number, pct: number, name: string) => void) {
+    const conn = this.conn!;
+    for (let i = 0; i < files.length; i++) {
+      const f = files[i];
+      conn.send(JSON.stringify({ t: 'file', name: f.name, mime: f.type, size: f.size, index: i, total: files.length } satisfies Ctrl));
+      for (let off = 0; off < f.size; off += CHUNK) {
+        await this.drain();
+        conn.send(await f.slice(off, off + CHUNK).arrayBuffer());
+        onProgress(i, files.length, Math.round((Math.min(f.size, off + CHUNK) / f.size) * 100), f.name);
+      }
+      conn.send(JSON.stringify({ t: 'end' } satisfies Ctrl));
+    }
+    await this.drain();
+    conn.send(JSON.stringify({ t: 'done' } satisfies Ctrl));
+  }
+
+  stop() {
+    this.peer?.destroy();
+    this.peer = null;
+  }
+}

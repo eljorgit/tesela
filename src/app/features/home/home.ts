@@ -2,10 +2,11 @@ import { Component, inject, signal } from '@angular/core';
 import { Button } from 'primeng/button';
 import { EditorStore } from '../../core/editor-store';
 import { MAX_MEDIA } from '../../core/models';
+import { ReceiveDialog } from '../../shared/receive-dialog';
 
 @Component({
   selector: 'app-home',
-  imports: [Button],
+  imports: [Button, ReceiveDialog],
   template: `
     <div
       class="drop"
@@ -28,6 +29,14 @@ import { MAX_MEDIA } from '../../core/models';
         (onClick)="input.click()"
       />
       <input #input type="file" accept="image/*,video/*" multiple hidden (change)="onPick(input)" />
+      <p-button
+        label="Desde otro dispositivo"
+        icon="bi bi-qr-code"
+        severity="secondary"
+        [outlined]="true"
+        (onClick)="receiveOpen.set(true)"
+      />
+      <app-receive-dialog [(visible)]="receiveOpen" />
 
       <ul class="facts">
         <li><i class="bi bi-collection"></i> De 1 a {{ max }} archivos</li>
@@ -104,6 +113,7 @@ import { MAX_MEDIA } from '../../core/models';
 export class Home {
   readonly store = inject(EditorStore);
   readonly over = signal(false);
+  readonly receiveOpen = signal(false);
   readonly max = MAX_MEDIA;
 
   onPick(input: HTMLInputElement) {
