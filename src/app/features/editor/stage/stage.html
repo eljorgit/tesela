@@ -92,6 +92,24 @@
         }
       }
     </svg>
+    <!-- Fotos libres encima (se dibujan en el lienzo; esto es para tocarlas y moverlas) -->
+    @for (b of stickerBoxes(); track b.s.id) {
+      <div
+        class="txt stk"
+        [class.selected]="store.selectedStickerId() === b.s.id"
+        [style.left.px]="b.x - b.w / 2"
+        [style.top.px]="b.y - b.h / 2"
+        [style.width.px]="b.w"
+        [style.height.px]="b.h"
+        [style.transform]="'rotate(' + b.deg + 'deg)'"
+        (pointerdown)="onTextDown($event, b.s.id, 'sticker')"
+        (pointermove)="onTextMove($event)"
+        (pointerup)="onTextUp($event)"
+        (pointercancel)="onTextUp($event)"
+        (wheel)="onTextWheel($event, b.s.id, 'sticker')"
+        aria-label="Foto encima"
+      ></div>
+    }
     <!-- Textos y emojis (se dibujan en el lienzo; esto es solo para tocarlos) -->
     @for (b of textBoxes(); track b.t.id) {
       <div
@@ -117,7 +135,7 @@
     @for (y of guides().h; track $index) {
       <div class="guide h" [style.top.px]="y"></div>
     }
-    @for (dv of dividers(); track $index) {
+    @for (dv of layerActive() ? [] : dividers(); track $index) {
       <div
         class="divider"
         [class.vertical]="dv.d.dir === 'h'"
