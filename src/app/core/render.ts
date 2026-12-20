@@ -1,5 +1,6 @@
 import { Adjust, BASE_H, BASE_W, CellTransform, Ease, Format, Keyframe, StyleSettings, TextItem, baseSize, frameInsets, isNeutral, textFontCss } from './models';
 import { CellRect, LayoutNode, computeLayout } from './layout';
+import { focusOffset } from './smart-crop';
 import { CellGeom, CreativeLayout, creativeCells, maskPoly, polyBBox } from './shapes';
 
 type Ctx2D = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
@@ -17,7 +18,14 @@ export interface SceneItem {
   keyframes?: Keyframe[];
   ease?: Ease;
   adjust?: Adjust;
+  /** Punto de interés (encuadre inteligente): se centra solo, sin enseñar bordes. */
+  focus?: { x: number; y: number } | null;
+  /** Vídeo siguiendo al sujeto: dónde está en el instante t de la historia. */
+  focusAt?: ((t: number) => { x: number; y: number } | null) | null;
 }
+
+/** Zoom extra al seguir a un sujeto, para que el vídeo se pueda mover sin enseñar bordes. */
+export const FOLLOW_ZOOM = 1.18;
 
 /** Filtro de canvas para los ajustes (brillo, contraste, saturación, blanco y negro). */
 export function adjustFilter(a: Adjust): string {
@@ -335,10 +343,12 @@ function smooth(p: number) {
 /** Dibuja una foto o vídeo dentro de una celda ya recortada (clip). */
 function drawMedia(ctx: Ctx2D, item: SceneItem, d: Drawable, x: number, y: number, w: number, h: number, time: number, W: number, H: number) {
   const t = transformAt(item, time);
-  const base = Math.max(w / d.w, h / d.h) * t.scale;
+  const follow = item.focusAt ? item.focusAt(time) : null;
+  const base = Math.max(w / d.w, h / d.h) * t.scale * (follow ? FOLLOW_ZOOM : 1);
   const dw = d.w * base;
   const dh = d.h * base;
-  ctx.translate(x + w / 2 + t.x * w, y + h / 2 + t.y * h);
+  const auto = focusOffset(follow ?? item.focus, w, h, dw, dh);
+  ctx.translate(x + w / 2 + (t.x + auto.x) * w, y + h / 2 + (t.y + auto.y) * h);
   ctx.rotate(t.rotation);
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
