@@ -1,0 +1,101 @@
+<header class="topbar">
+  <p-button icon="bi bi-chevron-left" [text]="true" [rounded]="true" severity="secondary" (onClick)="back()" ariaLabel="Empezar de nuevo" />
+  <div class="brand">tesela</div>
+  <div class="spacer"></div>
+  <p-button
+    icon="bi bi-arrow-counterclockwise"
+    [text]="true"
+    [rounded]="true"
+    severity="secondary"
+    [disabled]="!store.canUndo()"
+    (onClick)="store.undo()"
+    ariaLabel="Deshacer"
+  />
+  <p-button
+    icon="bi bi-arrow-clockwise"
+    [text]="true"
+    [rounded]="true"
+    severity="secondary"
+    [disabled]="!store.canRedo()"
+    (onClick)="store.redo()"
+    ariaLabel="Rehacer"
+  />
+  <span class="count">{{ store.media().length }}/{{ max }}</span>
+  <p-button
+    icon="bi bi-plus-lg"
+    [text]="true"
+    [rounded]="true"
+    severity="secondary"
+    [disabled]="store.media().length >= max || store.loading()"
+    [loading]="store.loading()"
+    (onClick)="add.click()"
+    ariaLabel="Añadir fotos o vídeos"
+  />
+  <p-button
+    icon="bi bi-play-btn"
+    [text]="true"
+    [rounded]="true"
+    severity="secondary"
+    (onClick)="store.previewing.set(true)"
+    ariaLabel="Previsualizar a pantalla completa"
+  />
+  <p-button label="Exportar" icon="bi bi-download" size="small" (onClick)="exportOpen.set(true)" />
+  <input #add type="file" accept="image/*,video/*" multiple hidden (change)="onAdd(add)" />
+</header>
+
+<main class="workspace">
+  <section class="stage-wrap" (pointerdown)="onWrapDown($event)">
+    <app-stage />
+  </section>
+
+  <aside class="side">
+    @if (store.hasVideo()) {
+      <div class="transport">
+        <p-button
+          [icon]="store.playing() ? 'bi bi-pause-fill' : 'bi bi-play-fill'"
+          [rounded]="true"
+          size="small"
+          (onClick)="store.toggle()"
+          [ariaLabel]="store.playing() ? 'Pausa' : 'Reproducir'"
+        />
+        <p-slider class="scrub" [min]="0" [max]="store.duration()" [step]="0.01" [ngModel]="store.time()" (ngModelChange)="onSeek($event)" />
+        <span class="time">{{ fmt(store.time()) }} / {{ fmt(store.duration()) }}</span>
+      </div>
+    }
+
+    <div class="panel">
+      @switch (store.tab()) {
+        @case ('layouts') {
+          <app-layout-panel />
+        }
+        @case ('style') {
+          <app-style-panel />
+        }
+        @case ('audio') {
+          <app-audio-panel />
+        }
+        @case ('cell') {
+          <app-cell-panel />
+        }
+      }
+    </div>
+
+    <nav class="tabs">
+      @for (t of tabs; track t.id) {
+        <button class="tab" [class.active]="store.tab() === t.id" (click)="setTab(t.id)">
+          <i [class]="'bi ' + t.icon"></i>
+          <span>{{ t.label }}</span>
+          @if (t.id === 'cell' && store.selected(); as sel) {
+            <img class="tab-thumb" [src]="sel.thumb" alt="" />
+          }
+        </button>
+      }
+    </nav>
+  </aside>
+</main>
+
+<app-export-dialog [(visible)]="exportOpen" />
+
+@if (store.previewing()) {
+  <app-preview />
+}

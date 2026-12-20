@@ -1,0 +1,65 @@
+<div class="frame" [style.width.px]="w()" [style.height.px]="h()">
+  <canvas #cv></canvas>
+  <div
+    #overlay
+    class="overlay"
+    (pointerdown)="onPointerDown($event)"
+    (pointermove)="onPointerMove($event)"
+    (pointerup)="onPointerUp($event)"
+    (pointercancel)="onPointerUp($event)"
+    (wheel)="onWheel($event)"
+    (contextmenu)="$event.preventDefault()"
+  >
+    @for (c of cells(); track c.slot) {
+      <div
+        class="cell"
+        [attr.data-id]="c.id"
+        [class.selected]="store.tab() === 'cell' && store.selectedId() === c.id"
+        [class.swap-source]="swapDrag()?.fromId === c.id"
+        [class.swap-target]="swapDrag()?.overId === c.id"
+        [style.left.px]="c.x"
+        [style.top.px]="c.y"
+        [style.width.px]="c.w"
+        [style.height.px]="c.h"
+      >
+        @if (c.kind === 'video' || c.animated) {
+          <span class="badge">
+            @if (c.animated) {
+              <i class="bi bi-bezier2"></i>
+            }
+            @if (c.kind === 'video') {
+              <i class="bi bi-camera-video-fill"></i>
+            }
+          </span>
+        }
+      </div>
+    }
+    @for (dv of dividers(); track $index) {
+      <div
+        class="divider"
+        [class.vertical]="dv.d.dir === 'h'"
+        [style.left.px]="dv.x"
+        [style.top.px]="dv.y"
+        [style.--len]="dv.len + 'px'"
+        (pointerdown)="onDividerDown($event, dv.d)"
+        (pointermove)="onDividerMove($event)"
+        (pointerup)="onDividerUp()"
+        (pointercancel)="onDividerUp()"
+      >
+        <span class="grip"></span>
+      </div>
+    }
+  </div>
+</div>
+
+@if (swapDrag(); as sd) {
+  <div class="swap-ghost" [style.left.px]="sd.x" [style.top.px]="sd.y">
+    <img [src]="sd.thumb" alt="" />
+  </div>
+}
+
+@if (dragLabel(); as l) {
+  <div class="drag-label" [style.left.px]="l.x" [style.top.px]="l.y - 44">{{ l.text }}</div>
+}
+
+<div #videoHost class="video-host" aria-hidden="true"></div>
