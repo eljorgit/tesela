@@ -44,11 +44,12 @@ import {
   storageUse,
 } from './persistence';
 import { previewDrawable } from './frame-cache';
-import { tr } from './i18n';
+import { lang, tr } from './i18n';
 import { NoPersonError, removeBackground } from './cutout';
 import { holderCanvas, holderDef, holderThumb, stickerCanvas } from './decor';
 import { holePath } from './holders';
 import { alphaBox, croppedCanvas, shapeSvgPath } from './crop-shape';
+import { straightenDeg } from './straighten';
 import { CellShape, CreativeKind, CreativeLayout, creativeSupports } from './shapes';
 
 export interface NoticeAction {
@@ -2137,6 +2138,38 @@ export class EditorStore {
     const q = Math.round(t.rotation / (Math.PI / 2)) + 1;
     t.rotation = ((q % 4) * Math.PI) / 2;
     this.applyTransform(m, t);
+  }
+
+  /** «Enderezar»: gira la foto para poner rectas sus líneas (horizonte, edificios…) y la amplía lo justo. */
+  straighten(id: string) {
+    const m = this.find(id);
+    if (!m || m.frameOf) return;
+    const el = m.el as HTMLImageElement | HTMLVideoElement;
+    const deg = straightenDeg(el, m.width, m.height);
+    if (deg === null) {
+      this.notify('No encuentro líneas claras (horizonte, edificios…) para enderezar esta foto.');
+      return;
+    }
+    const t = this.currentTransform(m);
+    const rot = (-deg * Math.PI) / 180;
+    if (Math.abs(deg) < 0.3 && Math.abs(t.rotation) < 0.005) {
+      this.notify('Ya está derecha.');
+      return;
+    }
+    // Lo justo para que, girada, siga cubriendo todo el hueco (sin esquinas vacías).
+    const sc = this.editScene();
+    const cell = sceneGeometry(sc).find((c) => sc.items[c.slot]?.id === id);
+    let scale = t.scale;
+    if (cell) {
+      const base = Math.max(cell.w / m.width, cell.h / m.height);
+      const dw = m.width * base;
+      const dh = m.height * base;
+      const c = Math.abs(Math.cos(rot));
+      const s = Math.abs(Math.sin(rot));
+      scale = Math.max(t.scale, (cell.w * c + cell.h * s) / dw, (cell.w * s + cell.h * c) / dh);
+    }
+    this.applyTransform(m, { ...t, rotation: rot, scale });
+    this.notify(`Enderezada: ${(-deg).toFixed(1).replace('.', lang() === 'en' ? '.' : ',')}°`);
   }
 
   fitInside(id: string) {

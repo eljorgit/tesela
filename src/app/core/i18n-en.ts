@@ -866,4 +866,9 @@ export const EN: Record<string, string> = {
   'Forma': 'Shape',
   'por un servidor (más lento)': 'through a server (slower)',
   'conexión directa': 'direct connection',
+  'Enderezar': 'Straighten',
+  'Enderezada: {}°': 'Straightened: {}°',
+  'Ya está derecha.': 'It is already straight.',
+  'No encuentro líneas claras (horizonte, edificios…) para enderezar esta foto.': 'I can’t find clear lines (horizon, buildings…) to straighten this photo.',
+  'Pone rectos el horizonte, los edificios…': 'Levels the horizon, buildings…',
 };
