@@ -22,6 +22,14 @@ export interface SceneItem {
   focus?: { x: number; y: number } | null;
   /** Vídeo siguiendo al sujeto: dónde está en el instante t de la historia. */
   focusAt?: ((t: number) => { x: number; y: number } | null) | null;
+  /** La celda es un marco con hueco: se ve entero (con el fondo alrededor) y su foto dentro. */
+  frame?: {
+    el: CanvasImageSource | null;
+    vw: number;
+    vh: number;
+    slots: { path: string; x: number; y: number; w: number; h: number; mediaId?: string; inner?: { x: number; y: number; z: number } | null }[];
+    empty: boolean;
+  };
 }
 
 /** Zoom extra al seguir a un sujeto, para que el vídeo se pueda mover sin enseñar bordes. */
@@ -648,6 +656,11 @@ function drawCells(ctx: Ctx2D, W: number, H: number, scene: Scene, drawables: Ma
       roundRectPath(ctx, x, y, w, h, style.radius * k);
     }
     ctx.clip();
+    if (item?.frame) {
+      drawFrameCell(ctx, item, item.frame, x, y, w, h, drawables, placeholder);
+      ctx.restore();
+      continue;
+    }
     const d = item ? drawables.get(item.id) : null;
     if (!d) {
       if (placeholder) {
@@ -660,6 +673,46 @@ function drawCells(ctx: Ctx2D, W: number, H: number, scene: Scene, drawables: Ma
     ctx.restore();
   }
   drawFrame(ctx, W, H, style, scene.format, k, false);
+}
+
+/** Un marco dentro de una celda: cabe entero (con el zoom de la celda) y lleva su foto en el hueco. */
+function drawFrameCell(
+  ctx: Ctx2D,
+  item: SceneItem,
+  f: NonNullable<SceneItem['frame']>,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  drawables: Map<string, Drawable | null>,
+  placeholder: boolean,
+) {
+  const t = item.transform;
+  const fit = Math.min(w / f.vw, h / f.vh) * 0.92 * (t.scale || 1);
+  const fw = f.vw * fit;
+  const fh = f.vh * fit;
+  const fx = x + (w - fw) / 2 + (t.x || 0) * w;
+  const fy = y + (h - fh) / 2 + (t.y || 0) * h;
+  for (const ho of f.slots) {
+    const hm = ho.mediaId ? drawables.get(ho.mediaId) : null;
+    if (!hm && !(f.empty && placeholder)) continue;
+    ctx.save();
+    ctx.translate(fx, fy);
+    ctx.scale(fit, fit);
+    ctx.clip(new Path2D(ho.path));
+    if (hm) {
+      const inn = ho.inner ?? { x: 0, y: 0, z: 1 };
+      const sc = Math.max(ho.w / hm.w, ho.h / hm.h) * Math.max(1, inn.z);
+      const dw = hm.w * sc;
+      const dh = hm.h * sc;
+      hm.draw(ctx, ho.x + (ho.w - dw) / 2 + (inn.x * (dw - ho.w)) / 2, ho.y + (ho.h - dh) / 2 + (inn.y * (dh - ho.h)) / 2, dw, dh);
+    } else {
+      ctx.fillStyle = 'rgba(63,63,70,0.85)';
+      ctx.fillRect(ho.x, ho.y, ho.w, ho.h);
+    }
+    ctx.restore();
+  }
+  if (f.el) ctx.drawImage(f.el, fx, fy, fw, fh);
 }
 
 /** Transición «movimiento»: cada foto viaja de su hueco en una escena a su hueco en la otra. */

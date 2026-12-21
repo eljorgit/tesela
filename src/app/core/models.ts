@@ -59,6 +59,8 @@ export interface MediaItem {
   bgRemoved?: boolean;
   /** Dónde se tocó para recortar (null: personas, automático). */
   cutPoint?: { x: number; y: number } | null;
+  /** Celda que es un marco (con su foto dentro): id de la capa del marco. */
+  frameOf?: string;
 
   // --- solo vídeo ---
   duration: number;
@@ -318,6 +320,8 @@ export interface Sticker {
   plain?: boolean;
   /** Oculta (desde las capas): no se ve ni se exporta, pero sigue en el proyecto. */
   hidden?: boolean;
+  /** Marco metido en el collage: ocupa un hueco (no va encima). */
+  cell?: boolean;
   /** Foto suelta: trozo elegido (fracciones de la foto) y forma. */
   crop?: { x: number; y: number; w: number; h: number } | null;
   shape?: 'rect' | 'rounded' | 'circle' | 'heart' | 'star';

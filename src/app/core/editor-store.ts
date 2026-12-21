@@ -25,7 +25,7 @@ import {
   normalizeFormat,
   slideCount,
 } from './models';
-import { Drawable, Scene, SceneSegment, TRANSITION_S, TransitionKind, containScale, renderScene, sceneGeometry, segmentScene, transformAt } from './render';
+import { Drawable, Scene, SceneSegment, TRANSITION_S, TransitionKind, containScale, renderScene, sceneGeometry, segmentScene, transformAt, SceneItem } from './render';
 import { FillMode, frameAt, naturalSpan, playbackRate } from './timing';
 import { Subject, VideoFocus, findFocus, findFocusVideo, trackAt } from './smart-crop';
 import { Template, clearTemplateFromUrl, loadTemplates, sameFormat, saveTemplates, templateFromUrl } from './templates';
@@ -46,7 +46,7 @@ import {
 import { previewDrawable } from './frame-cache';
 import { tr } from './i18n';
 import { NoPersonError, removeBackground } from './cutout';
-import { holderCanvas, holderDef, stickerCanvas } from './decor';
+import { holderCanvas, holderDef, holderThumb, stickerCanvas } from './decor';
 import { holePath } from './holders';
 import { alphaBox, croppedCanvas } from './crop-shape';
 import { CellShape, CreativeKind, CreativeLayout, creativeSupports } from './shapes';
@@ -226,9 +226,93 @@ export class EditorStore {
     this.relayout();
   }
 
+  /** Lo que necesita el dibujo para pintar un marco dentro de una celda. */
+  private frameInfo(stickerId: string): SceneItem['frame'] {
+    const s = this.stickers().find((x) => x.id === stickerId);
+    const hd = s ? holderDef(s.decoId!) : undefined;
+    if (!s || !hd) return undefined;
+    const holes = [hd.hole, ...(hd.holes ?? [])];
+    return {
+      el: (this.layerArt.get(s.id)?.canvas as CanvasImageSource | undefined) ?? null,
+      vw: hd.w,
+      vh: hd.h,
+      slots: holes.map((h, i) => ({ path: holePath(h), x: h.x, y: h.y, w: h.w, h: h.h, mediaId: i ? s.extra?.[i - 1]?.mediaId : s.mediaId, inner: i ? s.extra?.[i - 1]?.inner : s.inner })),
+      empty: !s.clear,
+    };
+  }
+
+  /** La celda que representa un marco metido en el collage. */
+  private frameProxy(s: Sticker): MediaItem {
+    const id = 'frame:' + s.id;
+    const old = this.registry.get(id);
+    if (old) return old;
+    const hd = holderDef(s.decoId!);
+    const el = document.createElement('canvas');
+    el.width = hd?.w ?? 100;
+    el.height = hd?.h ?? 100;
+    const m: MediaItem = {
+      id,
+      kind: 'image',
+      file: new File([], 'marco.png', { type: 'image/png' }),
+      name: hd?.label ?? 'Marco',
+      url: '',
+      width: hd?.w ?? 100,
+      height: hd?.h ?? 100,
+      el: el as unknown as HTMLImageElement,
+      thumb: hd ? holderThumb(hd) : '',
+      transform: { ...DEFAULT_TRANSFORM },
+      keyframes: [],
+      ease: 'smooth',
+      duration: 0,
+      trimStart: 0,
+      trimEnd: 0,
+      hasAudio: false,
+      volume: 1,
+      audioRanges: [],
+      fill: 'freeze',
+      offset: 0,
+      holds: [],
+      frameOf: s.id,
+      smart: false,
+    };
+    this.registry.set(id, m);
+    return m;
+  }
+
+  /** Mete un marco en el collage: ocupa un hueco y se ve entero, con su foto dentro. */
+  frameToCell(stickerId: string, at?: number) {
+    const s = this.stickers().find((x) => x.id === stickerId);
+    if (!s || s.kind !== 'holder' || this.media().length >= this.maxMedia()) return;
+    this.pause();
+    const m = this.frameProxy(s);
+    this.stickers.update((l) => l.map((x) => (x.id === stickerId ? { ...x, cell: true, hidden: false } : x)));
+    if (this.selectedStickerId() === stickerId) this.selectedStickerId.set(null);
+    this.media.update((l) => {
+      const n = l.filter((x) => x.id !== m.id);
+      n.splice(at === undefined ? n.length : Math.max(0, Math.min(n.length, at)), 0, m);
+      return n;
+    });
+    this.relayout();
+  }
+
   /** Saca una foto del collage y la pone encima como capa suelta (en la posición `to`). */
   cellToLayer(id: string, to?: number): string | null {
     if (this.media().length <= 1 || !this.media().some((m) => m.id === id)) return null;
+    // Un marco del collage vuelve a ser capa (la misma, con su foto).
+    const fm = this.registry.get(id)?.frameOf;
+    if (fm) {
+      this.pause();
+      this.media.update((l) => l.filter((m) => m.id !== id));
+      this.stickers.update((l) => {
+        const n = l.filter((x) => x.id !== fm);
+        const s = l.find((x) => x.id === fm);
+        if (!s) return l;
+        n.splice(to === undefined ? n.length : Math.max(0, Math.min(n.length, to)), 0, { ...s, cell: false });
+        return n;
+      });
+      this.relayout();
+      return fm;
+    }
     this.pause();
     this.media.update((l) => l.filter((m) => m.id !== id));
     if (this.selectedId() === id) this.selectedId.set(null);
@@ -496,6 +580,7 @@ export class EditorStore {
       layout: this.layout(),
       creative: this.creative(),
       items: this.media().map((m) => ({
+        frame: m.frameOf ? this.frameInfo(m.frameOf) : undefined,
         id: m.id,
         transform: m.transform,
         keyframes: m.keyframes,
@@ -510,6 +595,12 @@ export class EditorStore {
       segments: this.scenes().length > 1 ? this.liveScenes() : undefined,
       stickers: this.stickers().flatMap((s): NonNullable<Scene["stickers"]> => {
         if (s.hidden) return [];
+        if (s.cell) {
+          // Va dentro del collage: aquí solo se prepara su dibujo.
+          const art = this.layerArt.get(s.id);
+          if (!art || art.key !== this.artKey(s)) this.buildArt(s);
+          return [];
+        }
         if (s.kind === 'deco' || s.kind === 'holder') {
           const art = this.layerArt.get(s.id);
           if (!art || art.key !== this.artKey(s)) this.buildArt(s);
@@ -904,7 +995,7 @@ export class EditorStore {
   /** Analiza fotos y vídeos (en cola, uno detrás de otro). */
   analyze(items: MediaItem[], opts: { force?: boolean; recenter?: boolean } = {}) {
     // Se analiza siempre en segundo plano; solo se aplica a las que tienen el encuadre activado.
-    const list = items.filter((m) => opts.force || m.focus === undefined);
+    const list = items.filter((m) => !m.frameOf && (opts.force || m.focus === undefined));
     if (!list.length) return this.smartChain;
     this.smartChain = this.smartChain.then(async () => {
       let found = { face: 0, object: 0, salient: 0 };
@@ -940,6 +1031,7 @@ export class EditorStore {
   /** Botón «Encuadre inteligente»: vuelve a buscar en todas y las recoloca. */
   reframeAll() {
     for (const m of this.media()) {
+      if (m.frameOf) continue;
       m.smart = true;
       m.transform = { ...m.transform, x: 0, y: 0 };
     }
@@ -1285,7 +1377,7 @@ export class EditorStore {
       this.projectId.set(id);
     }
     // Archivos: los de las celdas, los de las capas y las versiones sin fondo.
-    const base = new Set([...this.allIds(), ...this.allStickerMediaIds()]);
+    const base = new Set([...this.allIds(), ...this.allStickerMediaIds()].filter((i) => !i.startsWith('frame:')));
     const ids = [...base, ...[...base].filter((i) => this.registry.get(i)?.cutout).map((i) => i + '.cut')];
     const bytes = ids.reduce((a, i) => a + (this.registry.get(i)?.file.size ?? 0), 0);
     await saveProject({
@@ -1438,6 +1530,8 @@ export class EditorStore {
     const s = JSON.parse(json);
     this.restoring = true;
     this.pause();
+    // Los marcos metidos en el collage no son archivos: su celda se crea a partir de la capa.
+    for (const x of (s.stickers ?? []) as Sticker[]) if (x.cell && x.kind === 'holder') this.frameProxy(x);
     const items: MediaItem[] = [];
     for (const m of s.media) {
       const item = this.registry.get(m.id);
@@ -1776,6 +1870,8 @@ export class EditorStore {
   removeMedia(id: string) {
     const m = this.media().find((x) => x.id === id);
     if (!m) return;
+    // Quitar un marco del collage lo borra (con su foto, que si no es de otra celda pasa a oculta).
+    if (m.frameOf) this.stickers.update((l) => l.filter((x) => x.id !== m.frameOf));
     if (this.media().length === 1) return this.stories().length > 1 ? this.deleteStory(this.current()) : this.clearAll();
     this.pause();
     if (m.el instanceof HTMLVideoElement) m.el.pause();
@@ -1907,6 +2003,9 @@ export class EditorStore {
   // -------------------------------------------------------------------------
 
   select(id: string | null) {
+    // Un marco del collage se edita como marco (su foto, su hueco…).
+    const fm = id ? this.registry.get(id)?.frameOf : undefined;
+    if (fm) return this.selectSticker(fm);
     this.selectedId.set(id);
     if (id) {
       this.selectedTextId.set(null);

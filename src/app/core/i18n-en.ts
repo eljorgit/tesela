@@ -861,4 +861,5 @@ export const EN: Record<string, string> = {
   "Quitar el encuadre automático": "Remove auto-framing",
   "Ajustar / Rellenar": "Fit / Fill",
   "Quitar del collage": "Remove from collage",
+  'Arrastra encima de las capas, a un marco o al lienzo': 'Drag above the layers, onto a frame or onto the canvas',
 };

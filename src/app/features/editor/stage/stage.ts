@@ -801,7 +801,7 @@ export class Stage implements AfterViewInit, OnDestroy {
       const m = id ? st.media().find((x) => x.id === id) : undefined;
       if (m) {
         st.select(m.id);
-        if (m.kind === 'image') {
+        if (m.kind === 'image' && !m.frameOf) {
           items.push(
             { label: 'Quitar el fondo…', icon: 'bi-scissors', run: () => st.request('cut', m.id) },
             { label: 'Poner encima, sin fondo', icon: 'bi-layers', run: () => st.request('cut', 'top:' + m.id) },

@@ -76,12 +76,13 @@ type Drag =
           <div
             class="layer child cellrow"
             [attr.data-layer]="'c:' + m.id"
+            [class.drop-in]="target()?.key === 'c:' + m.id && target()?.pos === 'in'"
             [class.drop-before]="target()?.key === 'c:' + m.id && target()?.pos === 'before'"
             [class.drop-after]="target()?.key === 'c:' + m.id && target()?.pos === 'after'"
             [class.active]="store.selectedId() === m.id" (click)="selectCell(m.id)" (contextmenu)="openMenu($event, { cell: m.id })" (pointerdown)="start($event, { what: 'cell', mediaId: m.id, thumb: m.thumb })">
             <span class="grip" title="Arrastra encima de las capas, a un marco o al lienzo"><i class="bi bi-grip-vertical"></i></span>
-            <span class="th photo"><img draggable="false" [src]="m.thumb" alt="" /></span>
-            <span class="name">{{ (m.kind === 'video' ? 'Vídeo ' : 'Foto ') + (i + 1) }}</span>
+            <span class="th" [class.photo]="!m.frameOf"><img draggable="false" [src]="m.thumb" alt="" /></span>
+            <span class="name">{{ m.frameOf ? m.name : (m.kind === 'video' ? 'Vídeo ' : 'Foto ') + (i + 1) }}</span>
             @if (store.media().length > 1) {
               <button class="eye" (click)="$event.stopPropagation(); store.hideCell(m.id)" aria-label="Ocultar" title="Ocultar (el collage pasa a tener una menos)"><i class="bi bi-eye"></i></button>
             }
@@ -114,7 +115,9 @@ type Drag =
           <button (click)="act('dup')"><i class="bi bi-copy"></i> Duplicar</button>
           <button class="danger" (click)="act('del')"><i class="bi bi-trash3"></i> Eliminar</button>
         } @else {
-          <button (click)="act('cellRetouch')"><i class="bi bi-magic"></i> Retocar (quitar fondo, borrar)…</button>
+          @if (!isFrameCell(mn.cell)) {
+            <button (click)="act('cellRetouch')"><i class="bi bi-magic"></i> Retocar (quitar fondo, borrar)…</button>
+          }
           <button (click)="act('cellTop')"><i class="bi bi-layers"></i> Poner encima del collage</button>
           @if (store.media().length > 1) {
             <button (click)="act('cellHide')"><i class="bi bi-eye-slash"></i> Ocultar</button>
@@ -388,7 +391,7 @@ export class Layers {
       name: t.text.split('\n')[0] || '…',
       hidden: !!t.hidden,
     }));
-    const stickers: Row[] = [...this.store.stickers()].reverse().map((s) => {
+    const stickers: Row[] = [...this.store.stickers()].filter((s) => !s.cell).reverse().map((s) => {
       const slots: Slot[] = [];
       if (s.kind === 'holder') {
         const ids = [s.mediaId, ...(s.extra ?? []).map((e) => e.mediaId)];
@@ -466,6 +469,10 @@ export class Layers {
       st.request('cut', r.id);
     } else if (a === 'dup') text ? st.duplicateText(r.id) : st.duplicateSticker(r.id);
     else if (a === 'del') text ? st.removeText(r.id) : st.removeSticker(r.id);
+  }
+
+  isFrameCell(id?: string) {
+    return !!id && id.startsWith('frame:');
   }
 
   selectCell(id: string) {
@@ -557,9 +564,12 @@ export class Layers {
     if (!el) return null;
     const key = el.dataset['layer']!;
     // El collage: una foto suelta vuelve a él; las del collage se reordenan entre ellas.
-    const loosePhoto = d.what === 'row' && d.row.kind === 'sticker' && !d.row.s.kind;
+    const loosePhoto = d.what === 'row' && d.row.kind === 'sticker' && (!d.row.s.kind || d.row.s.kind === 'holder');
     if (key === 'collage') return loosePhoto ? { key, pos: 'in' } : null;
     if (key.startsWith('c:')) {
+      // Una foto encima de un marco del collage entra en su hueco.
+      const photoish = d.what === 'slot' || (d.what === 'row' && d.row.kind === 'sticker' && !d.row.s.kind);
+      if (key.startsWith('c:frame:') && photoish) return { key, pos: 'in' };
       if (!loosePhoto && d.what !== 'cell') return null;
       if (d.what === 'cell' && key === 'c:' + d.mediaId) return null;
       const r = el.getBoundingClientRect();
@@ -616,7 +626,20 @@ export class Layers {
         const i = media.findIndex((m) => 'c:' + m.id === t.key);
         at = t.pos === 'before' ? i : i + 1;
       }
-      if (d.what === 'row' && d.row.kind === 'sticker') this.store.layerToCell(d.row.id, at);
+      if (t.pos === 'in' && t.key.startsWith('c:frame:')) {
+        const holderId = t.key.slice('c:frame:'.length);
+        const hs = this.store.stickers().find((x) => x.id === holderId);
+        const slot = hs ? this.freeSlot(hs) : 0;
+        if (d.what === 'row') this.store.photoIntoHolder(d.row.id, holderId, slot);
+        else if (d.what === 'slot') {
+          const id = this.store.detachSlot(d.slot.holderId, d.slot.slot);
+          if (id) this.store.photoIntoHolder(id, holderId, slot);
+          else this.store.setHolderMedia(holderId, d.slot.mediaId, slot);
+        }
+        return;
+      }
+      if (d.what === 'row' && d.row.kind === 'sticker' && d.row.s.kind === 'holder') this.store.frameToCell(d.row.id, at);
+      else if (d.what === 'row' && d.row.kind === 'sticker') this.store.layerToCell(d.row.id, at);
       else if (d.what === 'cell') {
         const from = media.findIndex((m) => m.id === d.mediaId);
         this.store.moveCell(d.mediaId, from < at ? at - 1 : at);
