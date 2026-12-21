@@ -27,7 +27,8 @@ function normalize(v: string): string | null {
 
     <p-popover #pop appendTo="body">
       <div class="picker">
-        <p-colorpicker [inline]="true" format="hex" [ngModel]="value()" (ngModelChange)="fromPicker($event)" />
+        <!-- Con teclado se usa el código o la paleta; el área de color es solo para el ratón o el dedo. -->
+        <p-colorpicker aria-hidden="true" [inline]="true" format="hex" [ngModel]="value()" (ngModelChange)="fromPicker($event)" />
         <div class="hex-row">
           <span class="chip big" [style.background]="value()"></span>
           <span class="hash">#</span>
@@ -43,7 +44,7 @@ function normalize(v: string): string | null {
         </div>
         <div class="palette">
           @for (c of palette; track c) {
-            <button type="button" class="sw" [style.background]="c" [class.active]="value() === c" (click)="set(c)"></button>
+            <button type="button" class="sw" [style.background]="c" [attr.aria-label]="c" data-no-tr [class.active]="value() === c" [attr.aria-pressed]="value() === c" (click)="set(c)"></button>
           }
         </div>
       </div>

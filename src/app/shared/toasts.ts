@@ -10,6 +10,8 @@ interface Toast {
 /** Avisos discretos. Los que llevan botón (p. ej. "Recargar ahora") se quedan hasta que los cierras. */
 @Component({
   selector: 'app-toasts',
+  // Con un diálogo abierto, los avisos van arriba para no tapar sus botones.
+  host: { '[class.top]': 'top()' },
   template: `
     @for (t of visible(); track t.id) {
       <div class="toast" [class.sticky]="!!t.action" (click)="!t.action && dismiss(t.id)">
@@ -75,10 +77,19 @@ interface Toast {
       cursor: pointer;
       white-space: nowrap;
     }
+    :host(.top) {
+      bottom: auto;
+      top: calc(16px + env(safe-area-inset-top));
+    }
     .close {
       border: none;
       background: none;
       color: #52525b;
+      min-width: 32px;
+      min-height: 32px;
+      display: inline-grid;
+      place-items: center;
+      border-radius: 8px;
       padding: 6px;
       cursor: pointer;
       font-size: 13px;
@@ -94,6 +105,7 @@ interface Toast {
 export class Toasts {
   private store = inject(EditorStore);
   readonly visible = signal<Toast[]>([]);
+  readonly top = signal(false);
   private seen = 0;
   private n = 0;
 
@@ -102,6 +114,7 @@ export class Toasts {
       const msgs = this.store.messages();
       const fresh = msgs.slice(this.seen);
       this.seen = msgs.length;
+      if (fresh.length) this.top.set(!!document.querySelector('.p-dialog-mask, [role="dialog"][aria-modal="true"]'));
       for (const m of fresh) {
         const id = ++this.n;
         this.visible.update((v) => [...v, { id, text: m.text, action: m.action }]);

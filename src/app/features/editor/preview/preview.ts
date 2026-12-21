@@ -44,8 +44,8 @@ const PHOTO_SECONDS = 5;
       } @else {
         @if (store.slides() > 1) {
           <div class="modes" (pointerdown)="$event.stopPropagation()">
-            <button [class.active]="mode() === 'swipe'" (click)="setMode('swipe')"><i class="bi bi-phone"></i> Deslizar</button>
-            <button [class.active]="mode() === 'pano'" (click)="setMode('pano')"><i class="bi bi-arrows-angle-expand"></i> Panorámica</button>
+            <button [class.active]="mode() === 'swipe'" [attr.aria-pressed]="mode() === 'swipe'" (click)="setMode('swipe')"><i class="bi bi-phone"></i> Deslizar</button>
+            <button [class.active]="mode() === 'pano'" [attr.aria-pressed]="mode() === 'pano'" (click)="setMode('pano')"><i class="bi bi-arrows-angle-expand"></i> Panorámica</button>
           </div>
         }
         @if (swipe()) {

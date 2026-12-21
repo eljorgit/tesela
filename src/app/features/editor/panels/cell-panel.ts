@@ -181,7 +181,7 @@ import { warmTouchCutout } from '../../../core/cutout';
 
       <div class="label">Encuadre inteligente</div>
       <div class="tools two">
-        <button class="tool row" [class.active]="m.smart === true" (click)="store.setSmart(m.id, m.smart !== true)">
+        <button class="tool row" [class.active]="m.smart === true" [attr.aria-pressed]="m.smart === true" (click)="store.setSmart(m.id, m.smart !== true)">
           <i [class]="m.smart === true ? 'bi bi-bullseye' : 'bi bi-magic'"></i>
           <span>{{ m.smart === true ? 'Encuadrada (quitar)' : 'Encuadrar esta' }}</span>
         </button>
@@ -201,7 +201,7 @@ import { warmTouchCutout } from '../../../core/cutout';
         </p>
         @if (hasTrack()) {
           <div class="tools">
-            <button class="tool row" [class.active]="m.follow !== false" (click)="store.setFollow(m.id, m.follow === false)">
+            <button class="tool row" [class.active]="m.follow !== false" [attr.aria-pressed]="m.follow !== false" (click)="store.setFollow(m.id, m.follow === false)">
               <i class="bi bi-crosshair"></i><span>{{ m.follow !== false ? 'Siguiendo al sujeto' : 'Seguir al sujeto' }}</span>
             </button>
           </div>
@@ -212,7 +212,7 @@ import { warmTouchCutout } from '../../../core/cutout';
       <div class="label">Ajustes de color</div>
       <div class="chips">
         @for (p of presets; track p.id) {
-          <button class="chip" [class.active]="isPreset(m.adjust, p.adjust)" (click)="store.setAdjust(m.id, p.adjust)">{{ p.label }}</button>
+          <button class="chip" [class.active]="isPreset(m.adjust, p.adjust)" [attr.aria-pressed]="isPreset(m.adjust, p.adjust)" (click)="store.setAdjust(m.id, p.adjust)">{{ p.label }}</button>
         }
       </div>
       @for (s of adjSliders; track s.key) {
@@ -226,7 +226,7 @@ import { warmTouchCutout } from '../../../core/cutout';
         </div>
       }
       <div class="tools two">
-        <button class="tool row" [class.active]="adj().bw" (click)="store.setAdjust(m.id, { bw: !adj().bw })">
+        <button class="tool row" [class.active]="adj().bw" [attr.aria-pressed]="adj().bw" (click)="store.setAdjust(m.id, { bw: !adj().bw })">
           <i class="bi bi-circle-half"></i><span>Blanco y negro</span>
         </button>
         <button class="tool row" [disabled]="neutral()" (click)="store.setAdjust(m.id, noAdjust)">

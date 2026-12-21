@@ -45,7 +45,7 @@ type State = 'connecting' | 'ready' | 'sending' | 'done' | 'error';
         }
         @case ('sending') {
           <p class="muted">Enviando {{ idx() + 1 }} de {{ total() }} · {{ pct() }}% · {{ eta() }}</p>
-          <p-progressbar [value]="pct()" [showValue]="false" class="bar" />
+          <p-progressbar [value]="pct()" [showValue]="false" aria-label="Progreso de la transferencia" class="bar" />
           <p class="muted small">Mantén esta pantalla abierta hasta que termine. Si sales de la app el envío se pausa y sigue al volver.</p>
         }
         @case ('done') {

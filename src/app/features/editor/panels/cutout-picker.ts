@@ -1,3 +1,4 @@
+import { tr } from '../../../core/i18n';
 import { Component, ElementRef, computed, effect, inject, input, model, output, signal, viewChild } from '@angular/core';
 import { ChipSelect } from '../../../shared/chip-select';
 import { Button } from 'primeng/button';
@@ -81,6 +82,7 @@ import { removeBackground } from '../../../core/cutout';
             <input type="range" min="0.01" max="0.12" step="0.005" [value]="brush()" (input)="brush.set(+$any($event.target).value)" />
           </div>
         }
+        <p class="status" role="status" aria-live="polite">{{ busy() ? tr('Buscando…') : status() }}</p>
         <div class="actions">
           @if (mode() === 'cut') {
           <p-button label="Solo personas (automático)" icon="bi bi-person" severity="secondary" [outlined]="true" size="small" [disabled]="busy()" (onClick)="run(null)" />
@@ -227,6 +229,12 @@ import { removeBackground } from '../../../core/cutout';
       display: block;
       margin-bottom: 10px;
     }
+    .status {
+      margin: 0;
+      min-height: 1.3em;
+      font-size: 12px;
+      color: #a1a1aa;
+    }
     .actions {
       display: flex;
       gap: 8px;
@@ -245,6 +253,9 @@ export class CutoutPicker {
   readonly done = output<void>();
 
   readonly busy = signal(false);
+  /** Lo que ha pasado al recortar, dicho dentro del propio diálogo. */
+  readonly status = signal('');
+  readonly tr = tr;
   readonly dot = signal<{ x: number; y: number } | null>(null);
   private readonly version = signal(0);
   readonly media = computed(() => {
@@ -530,14 +541,19 @@ export class CutoutPicker {
     this.busy.set(false);
     if (r) {
       // Si el recorte sale casi vacío, se dice (en vez de dejar la foto como estaba sin explicación).
-      if (nearlyEmpty(r.img)) {
-        this.store.notify(
+      const cover = coverage(r.img);
+      // Casi vacío, o casi entera (no ha distinguido nada): se dice en vez de dejarlo igual sin explicación.
+      if (cover < 0.005 || (!point && !lasso && cover > 0.97)) {
+        const msg = tr(
           !point && !lasso
             ? 'No se ve a ninguna persona. Toca lo que quieres recortar o rodéalo con el dedo.'
             : 'No se ha podido recortar ahí. Prueba a tocar más en el centro o a rodearlo.',
         );
+        this.status.set(msg);
+        this.store.notify(msg);
         return;
       }
+      this.status.set(tr('Recortado. Pulsa «Listo» para usarlo.'));
       this.trial.set(r);
       this.edited.set(false);
       this.push();
@@ -557,6 +573,7 @@ export class CutoutPicker {
 
   /** Al abrir de nuevo, se empieza mostrando la foto original. */
   reset() {
+    this.status.set('');
     this.done_.set(false);
     this.dot.set(null);
     this.stroke.set([]);
@@ -571,7 +588,8 @@ export class CutoutPicker {
 type CutTrial = { file: File; img: HTMLImageElement; point: { x: number; y: number } | null };
 
 /** ¿El recorte apenas tiene nada (menos del 0,5 % de la imagen)? */
-function nearlyEmpty(img: HTMLImageElement): boolean {
+/** Parte de la imagen que queda visible tras recortar (0–1). */
+function coverage(img: HTMLImageElement): number {
   try {
     const W = 96;
     const H = Math.max(1, Math.round((W * img.naturalHeight) / Math.max(1, img.naturalWidth)));
@@ -579,13 +597,13 @@ function nearlyEmpty(img: HTMLImageElement): boolean {
     c.width = W;
     c.height = H;
     const x = c.getContext('2d', { willReadFrequently: true });
-    if (!x) return false;
+    if (!x) return 0.5;
     x.drawImage(img, 0, 0, W, H);
     const d = x.getImageData(0, 0, W, H).data;
     let on = 0;
     for (let i = 3; i < d.length; i += 4) if (d[i] > 40) on++;
-    return on < W * H * 0.005;
+    return on / (W * H);
   } catch {
-    return false;
+    return 0.5;
   }
 }

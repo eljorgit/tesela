@@ -131,6 +131,7 @@ export const EN: Record<string, string> = {
   'foto en cada una': 'photo in each',
   'fotos en cada una': 'photos in each',
   'Quedaría: {}': 'Result: {}',
+  'Mirando cuáles se parecen…': 'Checking which ones look alike…',
   Aplicar: 'Apply',
   'A mano: toca las fotos y elige a qué historia van.': 'By hand: tap photos and choose which story they go to.',
   'A mano: toca las fotos y elige a qué post van.': 'By hand: tap photos and choose which post they go to.',
@@ -419,6 +420,15 @@ export const EN: Record<string, string> = {
     'Add titles, quotes or emojis on top of the collage. In a carousel, a text can cross from one slide to the next.',
   'Toca un texto del lienzo para editarlo.': 'Tap a text on the canvas to edit it.',
   'Texto: {}': 'Text: {}',
+  'la más nítida': 'the sharpest',
+  'repetida': 'duplicate',
+  'Abriendo el editor…': 'Opening the editor…',
+  'El enlace de la plantilla está incompleto o dañado. Pide que te lo vuelvan a enviar.': 'The template link is incomplete or damaged. Ask for it to be sent again.',
+  'Ver entero': 'Fit to screen',
+  'Progreso de la exportación': 'Export progress',
+  'Progreso de la transferencia': 'Transfer progress',
+  'Buscando…': 'Looking…',
+  'Recortado. Pulsa «Listo» para usarlo.': 'Cut out. Press “Done” to use it.',
 
   // --- Ajustes de color, marco, perfil y portada ---
   'Ajustes de color': 'Color adjustments',

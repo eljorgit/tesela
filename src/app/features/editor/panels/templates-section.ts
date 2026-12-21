@@ -8,6 +8,7 @@ import { sceneGeometry } from '../../../core/render';
 import { baseSize } from '../../../core/models';
 import { polyToSvg } from '../../../core/shapes';
 import { Template, formatLabel, sameFormat, templateLink } from '../../../core/templates';
+import { tr } from '../../../core/i18n';
 
 const TW = 36;
 const TH = 64;
@@ -263,7 +264,7 @@ export class TemplatesSection {
     const t = this.sharing();
     if (!t) return;
     try {
-      await navigator.share({ title: `Plantilla de tesela: ${t.name}`, url: templateLink(t) });
+      await navigator.share({ title: tr('Plantilla de tesela: {}').replace('{}', t.name), url: templateLink(t) });
     } catch {
       /* cancelado */
     }

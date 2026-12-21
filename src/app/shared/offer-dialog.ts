@@ -41,7 +41,7 @@ type State = 'starting' | 'waiting' | 'sending' | 'sent' | 'error';
             }
             @if (state() === 'sending') {
               <p class="muted">Enviando {{ idx() + 1 }} de {{ total() }} · {{ pct() }}% · {{ eta() }}</p>
-              <p-progressbar [value]="pct()" [showValue]="false" class="bar" />
+              <p-progressbar [value]="pct()" [showValue]="false" aria-label="Progreso de la transferencia" class="bar" />
             }
             @if (state() === 'sent') {
               <p class="ok"><i class="bi bi-check-circle-fill"></i> Enviado. Ya lo tienes en el otro dispositivo.</p>

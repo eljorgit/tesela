@@ -25,7 +25,10 @@ import { Fetch } from './features/fetch/fetch';
       @defer (prefetch on idle) {
         <app-editor />
       } @loading (minimum 0ms) {
-        <div class="boot-editor"></div>
+        <div class="boot-editor" role="status">
+          <span class="spin" aria-hidden="true"></span>
+          <span>Abriendo el editor…</span>
+        </div>
       }
     } @else {
       <app-home />

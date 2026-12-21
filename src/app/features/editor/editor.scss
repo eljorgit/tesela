@@ -137,6 +137,9 @@
 }
 
 .panel {
+  /* Lo que recibe el foco con el teclado no queda debajo de las barras fijas de arriba. */
+  scroll-padding-top: 72px;
+  scroll-padding-bottom: 24px;
   flex: 1;
   min-height: 0;
   overflow-y: auto;

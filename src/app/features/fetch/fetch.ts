@@ -30,7 +30,7 @@ interface Got {
         }
         @case ('receiving') {
           <p class="muted">Recibiendo {{ idx() + 1 }} de {{ total() }} · {{ pct() }}% · {{ eta() }}</p>
-          <p-progressbar [value]="pct()" [showValue]="false" class="bar" />
+          <p-progressbar [value]="pct()" [showValue]="false" aria-label="Progreso de la transferencia" class="bar" />
           <p class="muted small">No cierres esta pantalla hasta que termine.</p>
         }
         @case ('done') {

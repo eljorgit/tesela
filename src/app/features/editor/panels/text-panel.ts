@@ -60,16 +60,16 @@ function splitEmojis(s: string): string[] {
         @if (slotCount(s) > 1) {
           <div class="chips slot-chips">
             @for (n of slotList(s); track n) {
-              <button class="chip" [class.active]="curSlot(s) === n" (click)="slot.set(n)">Hueco {{ n + 1 }}</button>
+              <button class="chip" [class.active]="curSlot(s) === n" [attr.aria-pressed]="curSlot(s) === n" (click)="slot.set(n)">Hueco {{ n + 1 }}</button>
             }
           </div>
         }
         <div class="stk-list">
-          <button class="stk-thumb clear" [class.active]="!slotMedia(s) && s.clear" (click)="store.setHolderClear(s.id)" title="Transparente" aria-label="Transparente">
+          <button class="stk-thumb clear" [class.active]="!slotMedia(s) && s.clear" [attr.aria-pressed]="!slotMedia(s) && s.clear" (click)="store.setHolderClear(s.id)" title="Transparente" aria-label="Transparente">
             <i class="bi bi-transparency"></i>
           </button>
           @for (m of projectPhotos(); track m.id) {
-            <button class="stk-thumb" [class.active]="slotMedia(s) === m.id" (click)="store.setHolderMedia(s.id, m.id, curSlot(s))" aria-label="Usar esta foto">
+            <button class="stk-thumb" [class.active]="slotMedia(s) === m.id" [attr.aria-pressed]="slotMedia(s) === m.id" (click)="store.setHolderMedia(s.id, m.id, curSlot(s))" aria-label="Usar esta foto">
               <img [src]="m.thumb" alt="" style="object-fit: cover" />
               @if (m.kind === 'video') {
                 <i class="bi bi-camera-video-fill stk-vid"></i>
@@ -163,7 +163,7 @@ function splitEmojis(s: string): string[] {
       </div>
       <div class="chips">
         @if (s.kind !== 'deco' && !isVideo(s)) {
-          <button class="chip" [class.active]="s.shadow" (click)="store.updateSticker(s.id, { shadow: !s.shadow })"><i class="bi bi-shadows"></i> Sombra</button>
+          <button class="chip" [class.active]="s.shadow" [attr.aria-pressed]="s.shadow" (click)="store.updateSticker(s.id, { shadow: !s.shadow })"><i class="bi bi-shadows"></i> Sombra</button>
         }
         <button class="chip" (click)="centerSticker(s.id)"><i class="bi bi-align-center"></i> Centrar</button>
       </div>
@@ -176,25 +176,25 @@ function splitEmojis(s: string): string[] {
       <button class="tool" data-track="add-text" (click)="closePanels(); store.addText()">
         <i [class]="store.texts().length ? 'bi bi-plus-lg' : 'bi bi-fonts'"></i><span>{{ store.texts().length ? 'Otro texto' : 'Texto' }}</span>
       </button>
-      <button class="tool" data-track="add-emoji" [class.active]="emojiOpen()" (click)="decoOpen.set(null); toggleEmoji()">
+      <button class="tool" data-track="add-emoji" [class.active]="emojiOpen()" [attr.aria-pressed]="emojiOpen()" (click)="decoOpen.set(null); toggleEmoji()">
         <i class="bi bi-emoji-smile"></i><span>Emoji</span>
       </button>
       <button class="tool" data-track="add-photo" (click)="closePanels(); pick(photoInput, remotePhotos)">
         <i [class]="hasPhotos() ? 'bi bi-plus-lg' : 'bi bi-image'"></i><span>{{ hasPhotos() ? 'Otra foto' : 'Foto' }}</span>
       </button>
-      <button class="tool" data-track="add-sticker" [class.active]="decoOpen() === 'deco'" (click)="toggleDeco('deco')">
+      <button class="tool" data-track="add-sticker" [class.active]="decoOpen() === 'deco'" [attr.aria-pressed]="decoOpen() === 'deco'" (click)="toggleDeco('deco')">
         <i class="bi bi-star"></i><span>Pegatina</span>
       </button>
-      <button class="tool" data-track="add-frame" [class.active]="decoOpen() === 'holder'" (click)="toggleDeco('holder')">
+      <button class="tool" data-track="add-frame" [class.active]="decoOpen() === 'holder'" [attr.aria-pressed]="decoOpen() === 'holder'" (click)="toggleDeco('holder')">
         <i class="bi bi-phone"></i><span>Marco</span>
       </button>
     </div>
 
     @if (decoOpen() === 'deco') {
       <div class="emoji-tabs deco-tabs sticky-sub">
-        <button class="chip" [class.active]="decoGroup() === ''" (click)="decoGroup.set('')">Todos</button>
+        <button class="chip" [class.active]="decoGroup() === ''" [attr.aria-pressed]="decoGroup() === ''" (click)="decoGroup.set('')">Todos</button>
         @for (g of stickerGroups; track g) {
-          <button class="chip" [class.active]="decoGroup() === g" (click)="decoGroup.set(g)">{{ g }}</button>
+          <button class="chip" [class.active]="decoGroup() === g" [attr.aria-pressed]="decoGroup() === g" (click)="decoGroup.set(g)">{{ g }}</button>
         }
       </div>
       <div class="deco-grid">
@@ -249,9 +249,9 @@ function splitEmojis(s: string): string[] {
           <p class="hint">{{ keyboardHint }}</p>
         }
         <div class="emoji-tabs">
-          <button class="chip" [class.active]="emojiTab() === -1" (click)="emojiTab.set(-1)">Todos</button>
+          <button class="chip" [class.active]="emojiTab() === -1" [attr.aria-pressed]="emojiTab() === -1" (click)="emojiTab.set(-1)">Todos</button>
           @for (g of emojiGroups; track g.label; let i = $index) {
-            <button class="chip" [class.active]="emojiTab() === i" (click)="emojiTab.set(i)"><span data-no-tr>{{ first(g.list) }}</span> {{ g.label }}</button>
+            <button class="chip" [class.active]="emojiTab() === i" [attr.aria-pressed]="emojiTab() === i" (click)="emojiTab.set(i)"><span data-no-tr>{{ first(g.list) }}</span> {{ g.label }}</button>
           }
         </div>
         </div>
@@ -298,7 +298,7 @@ function splitEmojis(s: string): string[] {
         @for (f of shownFonts(); track f.id) {
           <button
             class="font"
-            [class.active]="t.font === f.id"
+            [class.active]="t.font === f.id" [attr.aria-pressed]="t.font === f.id"
             [style.font-family]="f.css"
             [style.font-weight]="f.weight"
             (click)="store.updateText(t.id, { font: f.id })"
@@ -337,13 +337,13 @@ function splitEmojis(s: string): string[] {
 
       <div class="label">Alineación</div>
       <div class="chips">
-        <button class="chip" [class.active]="t.align === 'left'" (click)="store.updateText(t.id, { align: 'left' })" aria-label="Izquierda">
+        <button class="chip" [class.active]="t.align === 'left'" [attr.aria-pressed]="t.align === 'left'" (click)="store.updateText(t.id, { align: 'left' })" aria-label="Izquierda">
           <i class="bi bi-text-left"></i>
         </button>
-        <button class="chip" [class.active]="t.align === 'center'" (click)="store.updateText(t.id, { align: 'center' })" aria-label="Centro">
+        <button class="chip" [class.active]="t.align === 'center'" [attr.aria-pressed]="t.align === 'center'" (click)="store.updateText(t.id, { align: 'center' })" aria-label="Centro">
           <i class="bi bi-text-center"></i>
         </button>
-        <button class="chip" [class.active]="t.align === 'right'" (click)="store.updateText(t.id, { align: 'right' })" aria-label="Derecha">
+        <button class="chip" [class.active]="t.align === 'right'" [attr.aria-pressed]="t.align === 'right'" (click)="store.updateText(t.id, { align: 'right' })" aria-label="Derecha">
           <i class="bi bi-text-right"></i>
         </button>
         <button class="chip" (click)="center(t.id)"><i class="bi bi-align-center"></i> Centrar en el lienzo</button>

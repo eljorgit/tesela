@@ -77,10 +77,10 @@ interface Row {
         </label>
         <div class="preview">
           <span class="muted">
-            @if (bySimilar() && analyzed() && mode() === 'count') {
-              Cada {{ store.unit() }} con las que se parecen
+            @if (bySimilar() && !analyzed() && rows().length > 1) {
+              <span data-no-tr>{{ tr('Mirando cuáles se parecen…') }}</span>
             } @else {
-              Quedaría: {{ preview().join(' · ') }}
+              <span data-no-tr>{{ tr('Quedaría: {}').replace('{}', shownPreview().join(' · ')) }}</span>
             }
           </span>
           <p-button label="Aplicar" size="small" (onClick)="applyAuto()" />
@@ -106,6 +106,7 @@ interface Row {
                   [class.sel]="selected().has(r.item.id)"
                   [attr.aria-pressed]="selected().has(r.item.id)"
                   [attr.aria-label]="phLabel(r.item, $index, s)"
+                  [attr.data-ph]="r.item.id"
                   (click)="toggle(r.item.id)"
                 >
                   <img [src]="r.item.thumb" alt="" loading="lazy" />
@@ -449,6 +450,23 @@ export class Organizer {
     return Array.from({ length: k }, (_, i) => Math.floor(n / k) + (i < n % k ? 1 : 0));
   });
 
+  /** Lo que de verdad saldrá al aplicar: con «Juntar las parecidas», el reparto por parecido. */
+  readonly shownPreview = computed(() => {
+    const n = this.rows().length;
+    if (this.bySimilar() && this.analyzed() && n > 1) {
+      const infos = this.rows().map((r) => this.infos.get(r.item.id));
+      if (infos.every(Boolean)) {
+        const k = this.mode() === 'count' ? Math.min(this.parts(), n) : Math.ceil(n / this.per());
+        const cap = this.mode() === 'count' ? this.store.maxMedia() : this.per();
+        const g = groupBySimilarity(infos as PhotoInfo[], k, cap);
+        const counts = Array.from({ length: Math.max(...g) + 1 }, (_, i) => g.filter((x) => x === i).length);
+        return counts.filter((c) => c > 0);
+      }
+    }
+    return this.preview();
+  });
+  readonly tr = tr;
+
   // ---- Repetidas y parecidas ----
   readonly analyzing = signal('');
   readonly analyzed = signal(false);
@@ -556,8 +574,9 @@ export class Organizer {
   }
 
   /** «Foto 3 de la historia 2» (o «Vídeo…»), para el lector de pantalla. */
-  phLabel(item: { kind: string }, i: number, s: number) {
-    return `${tr(item.kind === 'video' ? 'Vídeo' : 'Foto')} ${i + 1} · ${tr(this.isPostWord())} ${s + 1}`;
+  phLabel(item: { kind: string; id: string }, i: number, s: number) {
+    const tag = this.dupBest().has(item.id) ? ` · ${tr('la más nítida')}` : this.dupExtra().has(item.id) ? ` · ${tr('repetida')}` : '';
+    return `${tr(item.kind === 'video' ? 'Vídeo' : 'Foto')} ${i + 1} · ${tr(this.isPostWord())} ${s + 1}${tag}`;
   }
   private isPostWord() {
     return this.store.isPost() ? 'post' : 'historia';
@@ -571,9 +590,13 @@ export class Organizer {
 
   moveTo(story: number) {
     const sel = this.selected();
+    const kb = document.activeElement instanceof HTMLElement && document.activeElement.matches(':focus-visible');
     this.rows.update((rows) => rows.map((r) => (sel.has(r.item.id) ? { ...r, story } : r)));
     this.selected.set(new Set());
     this.compact();
+    // Con teclado, el foco sigue a la primera foto movida (si no, se perdería al rehacerse la lista).
+    const first = [...sel][0];
+    if (kb && first) setTimeout(() => (document.querySelector(`[data-ph="${CSS.escape(first)}"]`) as HTMLElement | null)?.focus());
   }
 
   /** Reparto automático en el orden actual: de N en N. */

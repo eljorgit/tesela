@@ -24,7 +24,7 @@ const TH = 64;
         <button class="chip active" disabled><i class="bi bi-phone"></i> Historia 9:16</button>
       } @else {
         @for (r of postRatios; track r.value) {
-          <button class="chip" [class.active]="store.format().ratio === r.value" (click)="store.setFormat({ kind: 'post', ratio: r.value })">
+          <button class="chip" [class.active]="store.format().ratio === r.value" [attr.aria-pressed]="store.format().ratio === r.value" (click)="store.setFormat({ kind: 'post', ratio: r.value })">
             {{ r.value === '1:1' ? 'Post 1:1' : 'Post ' + r.value }}
           </button>
         }
@@ -54,7 +54,7 @@ const TH = 64;
     <div class="label">Escenas</div>
     <div class="chips">
       @for (s of store.scenes(); track $index) {
-        <button class="chip" [class.active]="store.editingScene() === $index" (click)="store.selectScene($index)">
+        <button class="chip" [class.active]="store.editingScene() === $index" [attr.aria-pressed]="store.editingScene() === $index" (click)="store.selectScene($index)">
           {{ $index + 1 }} · {{ s.start.toFixed(1) }} s
         </button>
       }
@@ -155,7 +155,7 @@ const TH = 64;
       <div class="label">Forma de las celdas</div>
       <div class="shapes">
         @for (sh of shapes; track sh.id) {
-          <button class="shape" [class.active]="(store.style().shape ?? 'rect') === sh.id" (click)="store.setShape(sh.id)">
+          <button class="shape" [class.active]="(store.style().shape ?? 'rect') === sh.id" [attr.aria-pressed]="(store.style().shape ?? 'rect') === sh.id" (click)="store.setShape(sh.id)">
             <svg viewBox="0 0 24 24" width="22" height="22"><polygon [attr.points]="sh.svg" /></svg>
             <span>{{ sh.label }}</span>
           </button>
@@ -167,7 +167,7 @@ const TH = 64;
       <div class="label">Proporción</div>
       <div class="chips">
         @for (r of ratios; track r.v) {
-          <button class="chip" [class.active]="isRatio(r.v)" (click)="store.setRootRatio(r.v)">{{ r.label }}</button>
+          <button class="chip" [class.active]="isRatio(r.v)" [attr.aria-pressed]="isRatio(r.v)" (click)="store.setRootRatio(r.v)">{{ r.label }}</button>
         }
       </div>
     }

@@ -207,7 +207,7 @@ const T = {
       ['bi-bookmark-star', 'Templates', 'Save your favorite layouts and share them with a link or a QR code.'],
       ['bi-qr-code', 'Across your devices', 'Send photos or a project in progress from your phone to your computer with a QR code, no cables or cloud.'],
       ['bi-sliders', 'Filters and adjustments', 'Brightness, contrast, warmth, black and white and filters on each photo, and solid or blurred backgrounds.'],
-      ['bi-magic', 'Smart framing', 'Centre faces and what matters in each photo with one tap.'],
+      ['bi-magic', 'Smart framing', 'Center faces and what matters in each photo with one tap.'],
     ],
     featuresMore: 'See all features',
     howTitle: 'How it works',
