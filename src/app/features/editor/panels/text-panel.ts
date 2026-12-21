@@ -254,7 +254,7 @@ function splitEmojis(s: string): string[] {
       </div>
     }
 
-    @if (store.stickers().length || store.texts().length) {
+    @if (store.media().length) {
       <div class="label">Capas</div>
       <app-layers />
     }

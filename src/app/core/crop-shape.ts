@@ -50,6 +50,34 @@ export function shapePath(shape: LayerShape, w: number, h: number): Path2D {
   return p;
 }
 
+/** La misma forma como trazo SVG (para el recuadro de selección del editor). */
+export function shapeSvgPath(shape: LayerShape | undefined, w: number, h: number): string {
+  const f = (n: number) => n.toFixed(1);
+  if (shape === 'rounded') {
+    const r = Math.min(w, h) * 0.08;
+    return `M${f(r)} 0H${f(w - r)}A${f(r)} ${f(r)} 0 0 1 ${f(w)} ${f(r)}V${f(h - r)}A${f(r)} ${f(r)} 0 0 1 ${f(w - r)} ${f(h)}H${f(r)}A${f(r)} ${f(r)} 0 0 1 0 ${f(h - r)}V${f(r)}A${f(r)} ${f(r)} 0 0 1 ${f(r)} 0Z`;
+  }
+  if (shape === 'circle') return `M0 ${f(h / 2)}A${f(w / 2)} ${f(h / 2)} 0 1 0 ${f(w)} ${f(h / 2)}A${f(w / 2)} ${f(h / 2)} 0 1 0 0 ${f(h / 2)}Z`;
+  if (shape === 'heart') {
+    const P = (x: number, y: number) => `${f(w / 2 + x * w * 0.5)} ${f(h * 0.52 + y * h * 0.62)}`;
+    return (
+      `M${P(0, 0.75)}C${P(-0.6, 0.33)} ${P(-1, 0.02)} ${P(-1, -0.28)}C${P(-1, -0.62)} ${P(-0.72, -0.82)} ${P(-0.44, -0.82)}` +
+      `C${P(-0.22, -0.82)} ${P(-0.06, -0.7)} ${P(0, -0.56)}C${P(0.06, -0.7)} ${P(0.22, -0.82)} ${P(0.44, -0.82)}` +
+      `C${P(0.72, -0.82)} ${P(1, -0.62)} ${P(1, -0.28)}C${P(1, 0.02)} ${P(0.6, 0.33)} ${P(0, 0.75)}Z`
+    );
+  }
+  if (shape === 'star') {
+    let d = '';
+    for (let i = 0; i < 10; i++) {
+      const a = (Math.PI * i) / 5 - Math.PI / 2;
+      const r = i % 2 ? 0.42 : 1;
+      d += `${i ? 'L' : 'M'}${f(w / 2 + (r * w * Math.cos(a)) / 2)} ${f(h * 0.53 + (r * h * Math.sin(a)) / 2)}`;
+    }
+    return d + 'Z';
+  }
+  return `M0 0H${f(w)}V${f(h)}H0Z`;
+}
+
 const cache = new Map<string, HTMLCanvasElement>();
 
 /** Lienzo con el trozo elegido de la foto y su forma (se guarda en caché). */
