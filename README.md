@@ -26,6 +26,11 @@
 
 ---
 
+<p align="center">
+  <img src="screenshots/home-es.png" width="49%" alt="Portada de tesela">
+  <img src="screenshots/editor-layers.png" width="49%" alt="Editor de tesela con un collage de fotos de una pista de patinaje y el panel de capas">
+</p>
+
 ## Úsala directamente
 
 Entra en **[tesela.malvioapps.com](https://tesela.malvioapps.com)** desde el móvil, la tablet o el ordenador. No hay que registrarse. En inglés: [tesela.malvioapps.com/en/](https://tesela.malvioapps.com/en/).
