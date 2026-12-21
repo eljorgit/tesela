@@ -360,9 +360,12 @@ export class Stage implements AfterViewInit, OnDestroy {
     // Vista previa: hasta 2x de densidad (más no se aprecia y cuesta mucho en el móvil).
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const pw = Math.min(B.w, Math.round(Math.floor(w) * dpr));
-    if (cv.width !== pw) {
+    const ph = Math.round((pw * B.h) / B.w);
+    // También si solo cambia la altura (p. ej. de 3:4 a 4:5 con el mismo ancho): si no, el lienzo
+    // se queda con la proporción vieja y las fotos no casan con sus huecos.
+    if (cv.width !== pw || cv.height !== ph) {
       cv.width = pw;
-      cv.height = Math.round((pw * B.h) / B.w);
+      cv.height = ph;
       // Se pinta en el acto: cambiar el tamaño borra el lienzo y, si no, parpadea.
       this.draw();
     }

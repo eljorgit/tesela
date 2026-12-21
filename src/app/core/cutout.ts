@@ -170,3 +170,21 @@ function lassoCenter(pts: { x: number; y: number }[]) {
   }
   return { x: cx, y: cy };
 }
+
+/**
+ * Descarga por adelantado (con poca prioridad) los modelos de quitar el fondo, para que la primera
+ * vez no haya que esperar la descarga al tocar. Quedan en la caché del navegador / de la app.
+ */
+let prefetched = false;
+export function prefetchCutoutModels() {
+  if (prefetched || typeof fetch === 'undefined') return;
+  prefetched = true;
+  const base = new URL('./', document.baseURI).href;
+  for (const f of ['models/magic_touch.tflite', 'models/selfie_segmenter.tflite'])
+    fetch(base + f, { priority: 'low' } as RequestInit).catch(() => (prefetched = false));
+}
+
+/** Prepara ya el recorte por toque (al elegir una foto): el primer toque responde mucho antes. */
+export function warmTouchCutout() {
+  void getSegmenter('touch');
+}
