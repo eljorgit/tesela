@@ -53,7 +53,7 @@ type State = 'starting' | 'ready' | 'connected' | 'receiving' | 'error';
           }
           @case ('receiving') {
             <div class="muted">Recibiendo {{ fileIdx() + 1 }} de {{ fileTotal() }} · {{ pct() }}% · {{ eta() }}</div>
-            <p-progressbar [value]="pct()" [showValue]="false" />
+            <p-progressbar [value]="pct()" [showValue]="false" aria-label="Progreso de la transferencia" />
           }
           @case ('error') {
             <div class="error"><i class="bi bi-wifi-off"></i> {{ error() }}</div>

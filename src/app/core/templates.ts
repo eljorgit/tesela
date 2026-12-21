@@ -3,7 +3,7 @@
  * sin las fotos. Se guardan en el navegador y se comparten con un enlace o un QR que lleva
  * la plantilla entera dentro, sin servidor.
  */
-import { lang } from './i18n';
+import { lang, tr } from './i18n';
 import { LayoutNode } from './layout';
 import { Format, StyleSettings, normalizeFormat } from './models';
 import { CreativeLayout } from './shapes';
@@ -72,15 +72,16 @@ export function templateLink(t: Template): string {
 }
 
 /** Lee una plantilla de la URL (si la hay). */
-export function templateFromUrl(): Omit<Template, 'id' | 'createdAt'> | null {
+/** La plantilla del enlace; 'bad' si el enlace trae una plantilla que no se puede leer. */
+export function templateFromUrl(): Omit<Template, 'id' | 'createdAt'> | 'bad' | null {
   const q = new URLSearchParams(location.search);
   const p = q.get(TEMPLATE_PARAM) ?? q.get('template');
   if (!p) return null;
   try {
     const t = JSON.parse(fromB64url(p));
-    if (!t || typeof t.count !== 'number' || !t.layout || !t.style) return null;
+    if (!t || typeof t.count !== 'number' || !t.layout || !t.style) return 'bad';
     return {
-      name: String(t.name || 'Plantilla'),
+      name: String(t.name || tr('Plantilla')),
       count: t.count,
       layout: t.layout,
       creative: t.creative ?? null,
@@ -88,7 +89,7 @@ export function templateFromUrl(): Omit<Template, 'id' | 'createdAt'> | null {
       format: normalizeFormat(t.format),
     };
   } catch {
-    return null;
+    return 'bad';
   }
 }
 

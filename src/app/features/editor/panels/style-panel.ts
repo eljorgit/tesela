@@ -17,7 +17,7 @@ const DEFAULT_GRADIENT: Gradient = { from: '#ff4d6d', to: '#4361ee', angle: 180 
     <div class="label first">Espacio y esquinas</div>
     <div class="space-presets">
       @for (p of spacePresets; track p.label) {
-        <button class="sp" [class.active]="isSpace(p)" (click)="store.setStyle({ gap: p.gap, padding: p.padding, radius: p.radius })" [attr.aria-label]="p.label">
+        <button class="sp" [class.active]="isSpace(p)" [attr.aria-pressed]="isSpace(p)" (click)="store.setStyle({ gap: p.gap, padding: p.padding, radius: p.radius })" [attr.aria-label]="p.label">
           <svg viewBox="0 0 36 64" width="30" height="52" aria-hidden="true">
             <rect x="0" y="0" width="36" height="64" rx="3" class="bgr" />
             @for (r of spaceRects(p); track $index) {
@@ -60,7 +60,7 @@ const DEFAULT_GRADIENT: Gradient = { from: '#ff4d6d', to: '#4361ee', angle: 180 
           <button
             class="sw"
             [style.background]="c"
-            [class.active]="store.style().background === 'color' && store.style().color === c"
+            [class.active]="store.style().background === 'color' && store.style().color === c" [attr.aria-pressed]="store.style().background === 'color' && store.style().color === c"
             (click)="store.setStyle({ background: 'color', color: c })"
             [attr.aria-label]="tr('Fondo') + ' ' + c"
             data-no-tr
@@ -72,7 +72,7 @@ const DEFAULT_GRADIENT: Gradient = { from: '#ff4d6d', to: '#4361ee', angle: 180 
           <button
             class="grad"
             [style.background]="'linear-gradient(' + grad().angle + 'deg, ' + g.from + ', ' + g.to + ')'"
-            [class.active]="store.style().background === 'gradient' && isGrad({ from: g.from, to: g.to, angle: grad().angle })"
+            [class.active]="store.style().background === 'gradient' && isGrad({ from: g.from, to: g.to, angle: grad().angle })" [attr.aria-pressed]="store.style().background === 'gradient' && isGrad({ from: g.from, to: g.to, angle: grad().angle })"
             (click)="store.setStyle({ background: 'gradient', gradient: { from: g.from, to: g.to, angle: grad().angle } })"
             aria-label="Degradado con los colores de tus fotos"
           ></button>
@@ -96,7 +96,7 @@ const DEFAULT_GRADIENT: Gradient = { from: '#ff4d6d', to: '#4361ee', angle: 180 
           <button
             class="grad"
             [style.background]="css(g)"
-            [class.active]="isGrad(g)"
+            [class.active]="isGrad(g)" [attr.aria-pressed]="isGrad(g)"
             (click)="setGrad(g)"
             aria-label="Degradado predefinido"
           ></button>
@@ -125,10 +125,12 @@ const DEFAULT_GRADIENT: Gradient = { from: '#ff4d6d', to: '#4361ee', angle: 180 
     @if (store.style().background === 'blur') {
       <div class="label">Desenfocar a partir de</div>
       <div class="thumb-pick">
-        @for (m of store.media(); track m.id) {
+        @for (m of store.media(); track m.id; let i = $index) {
           <button
             class="thumb"
-            [class.active]="(store.style().blurSourceId ?? store.media()[0]?.id) === m.id"
+            [attr.aria-label]="tr(m.kind === 'video' ? 'Vídeo' : 'Foto') + ' ' + (i + 1)"
+            data-no-tr
+            [class.active]="(store.style().blurSourceId ?? store.media()[0]?.id) === m.id" [attr.aria-pressed]="(store.style().blurSourceId ?? store.media()[0]?.id) === m.id"
             (click)="store.setStyle({ blurSourceId: m.id })"
           >
             <img [src]="m.thumb" alt="" />
@@ -140,15 +142,15 @@ const DEFAULT_GRADIENT: Gradient = { from: '#ff4d6d', to: '#4361ee', angle: 180 
     <div class="label">Marco</div>
     <div class="chips">
       @for (f of frames; track f.id) {
-        <button class="chip" [class.active]="(store.style().frame ?? 'none') === f.id" (click)="store.setStyle({ frame: f.id, frameColor: '' })">{{ f.label }}</button>
+        <button class="chip" [class.active]="(store.style().frame ?? 'none') === f.id" [attr.aria-pressed]="(store.style().frame ?? 'none') === f.id" (click)="store.setStyle({ frame: f.id, frameColor: '' })">{{ f.label }}</button>
       }
     </div>
     @if ((store.style().frame ?? 'none') !== 'none') {
       <div class="sub-label">Color del marco</div>
       <div class="row">
         <span class="grad-colors">
-          <button class="pill" [class.active]="!store.style().frameColor" (click)="store.setStyle({ frameColor: '' })">De serie</button>
-          <button class="pill" [class.active]="store.style().frameColor === bgColor()" (click)="store.setStyle({ frameColor: bgColor() })">Como el fondo</button>
+          <button class="pill" [class.active]="!store.style().frameColor" [attr.aria-pressed]="!store.style().frameColor" (click)="store.setStyle({ frameColor: '' })">De serie</button>
+          <button class="pill" [class.active]="store.style().frameColor === bgColor()" [attr.aria-pressed]="store.style().frameColor === bgColor()" (click)="store.setStyle({ frameColor: bgColor() })">Como el fondo</button>
           <app-color-field
             [value]="store.style().frameColor || frameColor(store.style().frame)"
             (valueChange)="store.setStyle({ frameColor: $event })"
@@ -160,9 +162,9 @@ const DEFAULT_GRADIENT: Gradient = { from: '#ff4d6d', to: '#4361ee', angle: 180 
           <button
             class="sw"
             [style.background]="c"
-            [class.active]="store.style().frameColor === c"
+            [class.active]="store.style().frameColor === c" [attr.aria-pressed]="store.style().frameColor === c"
             (click)="store.setStyle({ frameColor: c })"
-            [attr.aria-label]="'Marco ' + c"
+            [attr.aria-label]="tr('Color del marco') + ' ' + c"
             data-no-tr
           ></button>
         }
@@ -173,7 +175,7 @@ const DEFAULT_GRADIENT: Gradient = { from: '#ff4d6d', to: '#4361ee', angle: 180 
     <div class="row">
       <span>Color</span>
       <span class="grad-colors">
-        <button class="pill" [class.active]="!store.style().gapColor" (click)="store.setStyle({ gapColor: null })">Como el fondo</button>
+        <button class="pill" [class.active]="!store.style().gapColor" [attr.aria-pressed]="!store.style().gapColor" (click)="store.setStyle({ gapColor: null })">Como el fondo</button>
         <app-color-field [value]="store.style().gapColor ?? '#ffffff'" (valueChange)="store.setStyle({ gapColor: $event })" />
       </span>
     </div>
@@ -183,7 +185,7 @@ const DEFAULT_GRADIENT: Gradient = { from: '#ff4d6d', to: '#4361ee', angle: 180 
           <button
             class="sw"
             [style.background]="c"
-            [class.active]="store.style().gapColor === c"
+            [class.active]="store.style().gapColor === c" [attr.aria-pressed]="store.style().gapColor === c"
             (click)="store.setStyle({ gapColor: c })"
             [attr.aria-label]="tr('Separación') + ' ' + c"
             data-no-tr

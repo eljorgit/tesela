@@ -29,7 +29,7 @@ type Drag =
     <div class="layers" [class.dragging]="!!drag()">
       @for (r of rows(); track r.key) {
         <div
-          class="layer" tabindex="0" role="button" (keydown)="rowKey($event)"
+          class="layer"
           [attr.data-layer]="r.key"
           [class.active]="isActive(r)"
           [class.off]="r.hidden"
@@ -46,7 +46,8 @@ type Drag =
           } @else {
             <span class="th"><img draggable="false" [src]="r.thumb" alt="" /></span>
           }
-          <span class="name" [attr.data-no-tr]="r.kind === 'text' ? '' : null">{{ r.name }}</span>
+          <!-- El nombre es el botón de la fila (el ojo va aparte: no se anidan controles). -->
+          <span class="name" tabindex="0" role="button" [attr.aria-pressed]="isActive(r)" (keydown)="rowKey($event)" [attr.data-no-tr]="r.kind === 'text' ? '' : null">{{ r.name }}</span>
           <button class="eye" (click)="$event.stopPropagation(); toggle(r)" [attr.aria-label]="r.hidden ? 'Mostrar' : 'Ocultar'" [title]="r.hidden ? 'Mostrar' : 'Ocultar'">
             <i [class]="r.hidden ? 'bi bi-eye-slash' : 'bi bi-eye'"></i>
           </button>
@@ -74,7 +75,7 @@ type Drag =
       @if (openCells()) {
         @for (m of store.media(); track m.id; let i = $index) {
           <div
-            class="layer child cellrow" tabindex="0" role="button" (keydown)="rowKey($event)"
+            class="layer child cellrow"
             [attr.data-layer]="'c:' + m.id"
             [class.drop-in]="target()?.key === 'c:' + m.id && target()?.pos === 'in'"
             [class.drop-before]="target()?.key === 'c:' + m.id && target()?.pos === 'before'"
@@ -82,7 +83,7 @@ type Drag =
             [class.active]="store.selectedId() === m.id" (click)="selectCell(m.id)" (contextmenu)="openMenu($event, { cell: m.id })" (pointerdown)="start($event, { what: 'cell', mediaId: m.id, thumb: m.thumb })">
             <span class="grip" title="Arrastra encima de las capas, a un marco o al lienzo"><i class="bi bi-grip-vertical"></i></span>
             <span class="th" [class.photo]="!m.frameOf"><img draggable="false" [src]="m.thumb" alt="" /></span>
-            <span class="name">{{ m.frameOf ? m.name : (m.kind === 'video' ? 'Vídeo ' : 'Foto ') + (i + 1) }}</span>
+            <span class="name" tabindex="0" role="button" [attr.aria-pressed]="store.selectedId() === m.id" (keydown)="rowKey($event)">{{ m.frameOf ? m.name : (m.kind === 'video' ? 'Vídeo ' : 'Foto ') + (i + 1) }}</span>
             @if (store.media().length > 1) {
               <button class="eye" (click)="$event.stopPropagation(); store.hideCell(m.id)" aria-label="Ocultar" title="Ocultar (el collage pasa a tener una menos)"><i class="bi bi-eye"></i></button>
             }
@@ -163,6 +164,9 @@ type Drag =
       background: rgba(255, 255, 255, 0.06);
     }
     .layer.off .th,
+    .name:focus-visible {
+      outline: 2px solid #f4f4f5;
+    }
     .layer.off .name {
       opacity: 0.4;
     }
@@ -237,6 +241,9 @@ type Drag =
     }
     .name {
       flex: 1;
+      padding: 6px 4px;
+      border-radius: 6px;
+      outline-offset: 2px;
       min-width: 0;
       overflow: hidden;
       text-overflow: ellipsis;

@@ -139,7 +139,7 @@ export class EditorStore {
   saveTemplate(name: string) {
     const t: Template = {
       id: `t${Date.now().toString(36)}`,
-      name: name.trim() || `Plantilla ${this.templates().length + 1}`,
+      name: name.trim() || `${tr('Plantilla')} ${this.templates().length + 1}`,
       count: this.media().length,
       layout: JSON.parse(JSON.stringify(this.layout())),
       creative: this.creative() ? { ...this.creative()! } : null,
@@ -173,6 +173,10 @@ export class EditorStore {
     const t = templateFromUrl();
     if (!t) return;
     clearTemplateFromUrl();
+    if (t === 'bad') {
+      this.notify(tr('El enlace de la plantilla está incompleto o dañado. Pide que te lo vuelvan a enviar.'));
+      return;
+    }
     const exists = this.templates().some((x) => JSON.stringify(x.layout) === JSON.stringify(t.layout) && x.name === t.name);
     if (!exists) this.setTemplates([{ ...t, id: `t${Date.now().toString(36)}`, createdAt: Date.now() }, ...this.templates()]);
     this.notify(`Plantilla «${t.name}» añadida a tus plantillas (para ${t.count} foto${t.count === 1 ? '' : 's'}).`);
@@ -1284,7 +1288,10 @@ export class EditorStore {
   private storyHistory = new Map<number, { undo: string[]; redo: string[] }>();
   readonly undoStack = signal<string[]>([]);
   readonly redoStack = signal<string[]>([]);
-  readonly canUndo = computed(() => this.undoStack().length > 0 || this.pendingCommit());
+  readonly canUndo = computed(() => this.undoStack().length > 0 || this.pendingCommit() || !!this.projectUndo());
+  /** Deshacer de todo el proyecto (p. ej. el reparto en historias): se usa cuando no queda deshacer de la historia. */
+  private readonly projectUndo = signal<(() => void) | null>(null);
+  private projectUndoAt = 0;
   readonly canRedo = computed(() => this.redoStack().length > 0);
   private readonly pendingCommit = signal(false);
   private committed: string | null = null;
@@ -1319,7 +1326,7 @@ export class EditorStore {
         focus: m.focus,
         smart: m.smart,
         follow: m.follow,
-        bgRemoved: m.bgRemoved,
+        bgRemoved: !!m.bgRemoved,
         cutPoint: m.cutPoint,
       })),
       texts: this.texts(),
@@ -1349,6 +1356,8 @@ export class EditorStore {
     const now = this.snapshot();
     if (this.committed !== null && now !== this.committed) {
       this.undoStack.update((u) => [...u.slice(-99), this.committed!]);
+      // Los ajustes automáticos de justo después de repartir (encuadre, carga) no cuentan como un paso del usuario.
+      if (Date.now() - this.projectUndoAt > 4000) this.projectUndo.set(null);
       this.redoStack.set([]);
     }
     this.committed = now;
@@ -1579,7 +1588,14 @@ export class EditorStore {
   undo() {
     this.flushCommit();
     const u = this.undoStack();
-    if (!u.length) return;
+    if (!u.length || this.projectUndo()) {
+      const pu = this.projectUndo();
+      if (pu) {
+        this.projectUndo.set(null);
+        pu();
+      }
+      return;
+    }
     const prev = u[u.length - 1];
     this.undoStack.set(u.slice(0, -1));
     this.redoStack.update((r) => [...r, this.committed ?? this.snapshot()]);
@@ -1639,14 +1655,15 @@ export class EditorStore {
         .map((x: Sticker) => ({ ...x, mediaId: x.mediaId && !this.registry.has(x.mediaId) ? '' : x.mediaId })),
     );
     if (!this.stickers().some((x) => x.id === this.selectedStickerId())) this.selectedStickerId.set(null);
-    // Escenas: se vuelve a editar la primera.
+    // Escenas: se sigue en la que se estaba editando (si aún existe), para ver lo que se deshace.
     const scenes: SceneSegment[] = (s.scenes ?? []).length > 1 ? s.scenes : [];
     this.scenes.set(scenes);
-    this.editingScene.set(0);
+    const at = scenes.length ? Math.min(this.editingScene(), scenes.length - 1) : 0;
+    this.editingScene.set(at);
     if (scenes.length) {
-      this.layout.set(scenes[0].layout);
-      this.creative.set(scenes[0].creative ?? null);
-      this.presetId.set(scenes[0].presetId);
+      this.layout.set(scenes[at].layout);
+      this.creative.set(scenes[at].creative ?? null);
+      this.presetId.set(scenes[at].presetId);
     }
     if (!this.texts().some((t) => t.id === this.selectedTextId())) this.selectedTextId.set(null);
     if (this.texts().length) this.ensureFonts();
@@ -1928,10 +1945,7 @@ export class EditorStore {
     this.seek(0);
     this.saveSoon();
     if (changed) {
-      this.notify(jsons.length > 1 ? `Repartido en ${jsons.length} historias.` : 'Historias reorganizadas.', {
-        label: 'Deshacer',
-        icon: 'bi bi-arrow-counterclockwise',
-        run: () => {
+      const back = () => {
           this.pause();
           this.stories.set(before.stories);
           this.current.set(before.current);
@@ -1943,6 +1957,16 @@ export class EditorStore {
           this.committed = this.snapshot();
           this.seek(0);
           this.saveSoon();
+      };
+      // También con el botón de deshacer (y Ctrl+Z), no solo desde el aviso.
+      this.projectUndo.set(back);
+      this.projectUndoAt = Date.now();
+      this.notify(jsons.length > 1 ? `Repartido en ${jsons.length} historias.` : 'Historias reorganizadas.', {
+        label: 'Deshacer',
+        icon: 'bi bi-arrow-counterclockwise',
+        run: () => {
+          if (this.projectUndo() === back) this.projectUndo.set(null);
+          back();
         },
       });
     }
@@ -2007,6 +2031,7 @@ export class EditorStore {
     this.current.set(0);
     this.undoStack.set([]);
     this.storyHistory.clear();
+    this.projectUndo.set(null);
     this.redoStack.set([]);
     this.committed = null;
     if (this.saveTimer) clearTimeout(this.saveTimer);
@@ -2017,6 +2042,10 @@ export class EditorStore {
     this.selectedTextId.set(null);
     this.selectedId.set(null);
     this.tab.set('layouts');
+    // Un proyecto nuevo empieza sin las escenas ni la duración del anterior.
+    this.scenes.set([]);
+    this.editingScene.set(0);
+    this.story.set({ durationMode: 'auto', manualDuration: 15, loopVideos: true });
     this.setClock(0);
   }
 

@@ -85,7 +85,7 @@
 
     @if (busy()) {
       <div class="progress">
-        <p-progressbar [value]="progress()" [showValue]="false" />
+        <p-progressbar [value]="progress()" [showValue]="false" aria-label="Progreso de la exportación" />
         <div class="stage">{{ stage() }} · {{ progress() }}%{{ eta() ? ' · ' + eta() : '' }}</div>
       </div>
     }

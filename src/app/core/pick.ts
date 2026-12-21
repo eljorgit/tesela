@@ -26,9 +26,9 @@ export function isMedia(f: File) {
 }
 
 /** Dónde se pulsó por última vez (para abrir el menú junto al botón en el ordenador). */
-let lastPress: { x: number; y: number } | null = null;
+let lastPress: { x: number; y: number; at?: number } | null = null;
 if (typeof document !== 'undefined') {
-  document.addEventListener('pointerdown', (e) => (lastPress = { x: e.clientX, y: e.clientY }), true);
+  document.addEventListener('pointerdown', (e) => (lastPress = { x: e.clientX, y: e.clientY, at: Date.now() }), true);
 }
 const isDesktop = () => typeof matchMedia !== 'undefined' && matchMedia('(min-width: 700px) and (pointer: fine)').matches;
 
@@ -93,7 +93,28 @@ export function openPicker(input: HTMLInputElement, remote?: () => void) {
       }
       ${remote ? `<button type="button" data-k="r"><i class="bi bi-qr-code"></i><span><b>${tr('Desde otro dispositivo')}</b><small>${tr('Escanea un QR con el móvil y envíalas')}</small></span></button>` : ''}
     </div>`;
-  const close = () => sheet.remove();
+  const back = document.activeElement as HTMLElement | null;
+  const close = () => {
+    sheet.remove();
+    document.removeEventListener('keydown', onKey, true);
+  };
+  // Escape cierra; Tab se queda dentro del menú.
+  const onKey = (e: KeyboardEvent) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      close();
+      back?.focus?.();
+    } else if (e.key === 'Tab') {
+      const bs = [...sheet.querySelectorAll('button')] as HTMLElement[];
+      const i = bs.indexOf(document.activeElement as HTMLElement);
+      const j = e.shiftKey ? (i <= 0 ? bs.length - 1 : i - 1) : i >= bs.length - 1 ? 0 : i + 1;
+      e.preventDefault();
+      bs[j]?.focus();
+    }
+  };
+  document.addEventListener('keydown', onKey, true);
+  const focusFirst = () => requestAnimationFrame(() => (sheet.querySelector('button') as HTMLElement | null)?.focus());
+  sheet.querySelector('.pick-box')!.setAttribute('aria-modal', 'true');
   sheet.querySelector('.pick-back')!.addEventListener('click', close);
   sheet.querySelectorAll('button').forEach((b) =>
     b.addEventListener('click', () => {
@@ -104,17 +125,29 @@ export function openPicker(input: HTMLInputElement, remote?: () => void) {
     }),
   );
   // En el ordenador, un menú pequeño junto a donde se ha pulsado (como un menú contextual).
-  if (isDesktop() && lastPress) {
+  // Con el teclado (o un clic viejo) se abre junto al botón que tiene el foco.
+  const fresh = lastPress && Date.now() - (lastPress.at ?? 0) < 1500 ? lastPress : null;
+  const fr = !fresh && back && back !== document.body ? back.getBoundingClientRect() : null;
+  const anchor = fresh ?? (fr ? { x: fr.left + 12, y: fr.bottom - 4 } : null);
+  if (isDesktop() && anchor) {
     sheet.classList.add('pop');
     const box = sheet.querySelector('.pick-box') as HTMLElement;
     document.body.appendChild(sheet);
-    const r = box.getBoundingClientRect();
-    const x = Math.min(Math.max(8, lastPress.x - 12), innerWidth - r.width - 8);
-    const below = lastPress.y + 10;
-    const y = below + r.height > innerHeight - 8 ? Math.max(8, lastPress.y - r.height - 10) : below;
-    box.style.left = `${x}px`;
-    box.style.top = `${y}px`;
+    // Se coloca y se vuelve a medir: el ancho final puede cambiar al cargar iconos o fuentes.
+    const place = () => {
+      // offsetWidth no cuenta la animación de escala (getBoundingClientRect sí).
+      const r = { width: box.offsetWidth, height: box.offsetHeight };
+      const x = Math.min(Math.max(8, anchor.x - 12), innerWidth - r.width - 8);
+      const below = anchor.y + 10;
+      const y = below + r.height > innerHeight - 8 ? Math.max(8, anchor.y - r.height - 10) : below;
+      box.style.left = `${Math.max(8, x)}px`;
+      box.style.top = `${y}px`;
+    };
+    place();
+    requestAnimationFrame(place);
+    focusFirst();
     return;
   }
   document.body.appendChild(sheet);
+  focusFirst();
 }
