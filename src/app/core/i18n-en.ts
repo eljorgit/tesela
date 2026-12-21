@@ -420,6 +420,7 @@ export const EN: Record<string, string> = {
     'Add titles, quotes or emojis on top of the collage. In a carousel, a text can cross from one slide to the next.',
   'Toca un texto del lienzo para editarlo.': 'Tap a text on the canvas to edit it.',
   'Texto: {}': 'Text: {}',
+  'Compartir «{}»': 'Share “{}”',
   'la más nítida': 'the sharpest',
   'repetida': 'duplicate',
   'Abriendo el editor…': 'Opening the editor…',
