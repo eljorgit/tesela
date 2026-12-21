@@ -242,6 +242,8 @@ export interface TextItem {
   /** Color de la caja o del contorno. */
   boxColor: string;
   align: TextAlign;
+  /** Oculto desde las capas. */
+  hidden?: boolean;
 }
 
 export const TEXT_FONTS: { id: TextFont; label: string; css: string; weight: number }[] = [
@@ -314,6 +316,8 @@ export interface Sticker {
   texts?: (string | null)[] | null;
   /** Marco con hueco sin brillo, reflejo ni sombras. */
   plain?: boolean;
+  /** Oculta (desde las capas): no se ve ni se exporta, pero sigue en el proyecto. */
+  hidden?: boolean;
   /** Foto suelta: trozo elegido (fracciones de la foto) y forma. */
   crop?: { x: number; y: number; w: number; h: number } | null;
   shape?: 'rect' | 'rounded' | 'circle' | 'heart' | 'star';

@@ -3,6 +3,7 @@ import { ChipSelect } from '../../../shared/chip-select';
 import { Component, ElementRef, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { CutoutPicker } from './cutout-picker';
 import { CropDialog } from './crop-dialog';
+import { Layers } from './layers';
 import { LAYER_SHAPES } from '../../../core/crop-shape';
 import { STICKERS } from '../../../core/stickers';
 import { HOLDERS } from '../../../core/holders';
@@ -32,7 +33,7 @@ function splitEmojis(s: string): string[] {
 
 @Component({
   selector: 'app-text-panel',
-  imports: [ChipSelect, CutoutPicker, CropDialog, FormsModule, AppSlider, ColorField, DecimalPipe],
+  imports: [ChipSelect, CutoutPicker, CropDialog, Layers, FormsModule, AppSlider, ColorField, DecimalPipe],
   template: `
     <app-cutout-picker #picker [(visible)]="cutOpen" [mediaId]="cutMedia()" target="sticker" />
     <input #photoInput type="file" accept="image/*" multiple hidden (change)="addPhotos($event)" />
@@ -253,26 +254,9 @@ function splitEmojis(s: string): string[] {
       </div>
     }
 
-    @if (store.stickers().length) {
-      <div class="label">Encima del collage</div>
-      <div class="stk-list">
-        @for (s of store.stickers(); track s.id) {
-          <button class="stk-thumb layer" [class.active]="store.selectedStickerId() === s.id" (click)="store.selectSticker(s.id)" [attr.aria-label]="'Foto ' + ($index + 1)">
-            <img [src]="thumbOf(s)" alt="" />
-          </button>
-        }
-      </div>
-    }
-
-    @if (store.texts().length > 1) {
-      <div class="label">En el lienzo</div>
-      <div class="chips" data-no-tr>
-        @for (t of store.texts(); track t.id) {
-          <button class="chip ellipsis" [class.active]="store.selectedTextId() === t.id" (click)="store.selectText(t.id)">
-            {{ t.text.split('\n')[0] || '…' }}
-          </button>
-        }
-      </div>
+    @if (store.stickers().length || store.texts().length) {
+      <div class="label">Capas</div>
+      <app-layers />
     }
 
     @if (!emojiOpen() && !decoOpen() && store.selectedText(); as t) {

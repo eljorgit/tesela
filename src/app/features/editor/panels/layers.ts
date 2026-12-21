@@ -1,0 +1,425 @@
+import { Component, computed, inject, signal } from '@angular/core';
+import { EditorStore } from '../../../core/editor-store';
+import { holderDef, holderThumb, stickerDef, thumbUrl } from '../../../core/decor';
+import { Sticker, TextItem } from '../../../core/models';
+
+type Row =
+  | { key: string; kind: 'text'; id: string; t: TextItem; name: string; hidden: boolean }
+  | { key: string; kind: 'sticker'; id: string; s: Sticker; name: string; thumb: string; hidden: boolean; slots: Slot[] };
+interface Slot {
+  key: string;
+  holderId: string;
+  slot: number;
+  mediaId: string;
+  thumb: string;
+}
+type Drag =
+  | { what: 'row'; row: Row }
+  | { what: 'slot'; slot: Slot }
+  | { what: 'cell'; mediaId: string; thumb: string };
+
+/**
+ * Capas: todo lo que hay encima del collage (de delante a atrás) y, debajo, el collage.
+ * Se ordenan arrastrando, se ocultan con el ojo, las fotos entran y salen de los marcos y
+ * se pueden soltar en el lienzo para colocarlas.
+ */
+@Component({
+  selector: 'app-layers',
+  template: `
+    <div class="layers" [class.dragging]="!!drag()">
+      @for (r of rows(); track r.key) {
+        <div
+          class="layer"
+          [attr.data-layer]="r.key"
+          [class.active]="isActive(r)"
+          [class.off]="r.hidden"
+          [class.drop-before]="target()?.key === r.key && target()?.pos === 'before'"
+          [class.drop-after]="target()?.key === r.key && target()?.pos === 'after'"
+          [class.drop-in]="target()?.key === r.key && target()?.pos === 'in'"
+          (click)="select(r)"
+        >
+          <span class="grip" (pointerdown)="start($event, { what: 'row', row: r })" title="Arrastrar"><i class="bi bi-grip-vertical"></i></span>
+          @if (r.kind === 'text') {
+            <span class="th txt" data-no-tr>{{ glyph(r.t) }}</span>
+          } @else {
+            <span class="th"><img [src]="r.thumb" alt="" /></span>
+          }
+          <span class="name" [attr.data-no-tr]="r.kind === 'text' ? '' : null">{{ r.name }}</span>
+          <button class="eye" (click)="$event.stopPropagation(); toggle(r)" [attr.aria-label]="r.hidden ? 'Mostrar' : 'Ocultar'" [title]="r.hidden ? 'Mostrar' : 'Ocultar'">
+            <i [class]="r.hidden ? 'bi bi-eye-slash' : 'bi bi-eye'"></i>
+          </button>
+        </div>
+        @if (r.kind === 'sticker') {
+          @for (sl of r.slots; track sl.key) {
+            <div class="layer child" [attr.data-layer]="sl.key" (click)="select(r)">
+              <span class="grip" (pointerdown)="start($event, { what: 'slot', slot: sl })" title="Arrastrar para sacarla del marco"><i class="bi bi-grip-vertical"></i></span>
+              <span class="th"><img [src]="sl.thumb" alt="" /></span>
+              <span class="name">{{ r.slots.length > 1 ? 'Hueco ' + (sl.slot + 1) : 'Dentro del marco' }}</span>
+            </div>
+          }
+        }
+      }
+      <div class="layer group" (click)="openCells.set(!openCells())">
+        <span class="grip"><i [class]="openCells() ? 'bi bi-chevron-down' : 'bi bi-chevron-right'"></i></span>
+        <span class="th"><i class="bi bi-grid-1x2"></i></span>
+        <span class="name">Collage · {{ store.media().length }}</span>
+      </div>
+      @if (openCells()) {
+        <div class="cells">
+          @for (m of store.media(); track m.id) {
+            <span class="cell" (pointerdown)="start($event, { what: 'cell', mediaId: m.id, thumb: m.thumb })" title="Arrastra a un marco para ponerla dentro">
+              <img [src]="m.thumb" alt="" />
+            </span>
+          }
+        </div>
+      }
+      <p class="hint">Arrastra para cambiar el orden, a un marco para meter una foto, o al lienzo para colocarla. El ojo oculta sin borrar.</p>
+    </div>
+    @if (drag(); as d) {
+      <div class="ghost" [style.left.px]="pos().x" [style.top.px]="pos().y">
+        @if (d.what === 'row' && d.row.kind === 'text') {
+          <span class="txt" data-no-tr>{{ glyph(d.row.t) }}</span>
+        } @else {
+          <img [src]="d.what === 'row' && d.row.kind === 'sticker' ? d.row.thumb : d.what === 'slot' ? d.slot.thumb : d.what === 'cell' ? d.thumb : ''" alt="" />
+        }
+      </div>
+    }
+  `,
+  styles: `
+    .layers {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .layer {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 6px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      position: relative;
+      user-select: none;
+    }
+    .layer:hover {
+      background: rgba(255, 255, 255, 0.04);
+    }
+    .layer.active {
+      border-color: var(--text);
+      background: rgba(255, 255, 255, 0.06);
+    }
+    .layer.off .th,
+    .layer.off .name {
+      opacity: 0.4;
+    }
+    .layer.child {
+      margin-left: 26px;
+      border-left: 2px solid var(--line);
+      border-radius: 0 10px 10px 0;
+    }
+    .layer.group {
+      margin-top: 6px;
+      border-top: 1px solid var(--line);
+      border-radius: 0;
+      padding-top: 10px;
+    }
+    .layer.drop-before::before,
+    .layer.drop-after::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: #3b82f6;
+      border-radius: 2px;
+    }
+    .layer.drop-before::before {
+      top: -3px;
+    }
+    .layer.drop-after::after {
+      bottom: -3px;
+    }
+    .layer.drop-in {
+      border-color: #3b82f6;
+      background: rgba(59, 130, 246, 0.12);
+    }
+    .grip {
+      color: var(--muted);
+      cursor: grab;
+      touch-action: none;
+      padding: 6px 2px;
+      font-size: 16px;
+    }
+    .th {
+      width: 40px;
+      height: 40px;
+      flex: none;
+      border-radius: 8px;
+      background: #f4f4f5;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      color: #09090b;
+    }
+    .th img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      padding: 3px;
+    }
+    .th i {
+      font-size: 18px;
+    }
+    .txt {
+      font-size: 18px;
+      font-weight: 700;
+      overflow: hidden;
+      white-space: nowrap;
+      max-width: 40px;
+      text-overflow: clip;
+    }
+    .name {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 13.5px;
+    }
+    .eye {
+      border: 0;
+      background: transparent;
+      color: var(--text);
+      font-size: 17px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .eye:hover {
+      background: rgba(255, 255, 255, 0.08);
+    }
+    .cells {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 4px 0 4px 30px;
+    }
+    .cell {
+      width: 46px;
+      height: 46px;
+      border-radius: 8px;
+      overflow: hidden;
+      touch-action: none;
+      cursor: grab;
+      border: 1px solid var(--line);
+    }
+    .cell img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .hint {
+      font-size: 12px;
+      color: var(--muted);
+      margin: 8px 0 0;
+      line-height: 1.45;
+    }
+    .ghost {
+      position: fixed;
+      z-index: 3000;
+      width: 54px;
+      height: 54px;
+      margin: -27px 0 0 -27px;
+      border-radius: 10px;
+      background: #f4f4f5;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+      pointer-events: none;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      color: #09090b;
+    }
+    .ghost img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      padding: 4px;
+    }
+  `,
+})
+export class Layers {
+  readonly store = inject(EditorStore);
+  readonly openCells = signal(false);
+  readonly drag = signal<Drag | null>(null);
+  readonly pos = signal({ x: 0, y: 0 });
+  readonly target = signal<{ key: string; pos: 'before' | 'after' | 'in' } | null>(null);
+
+  readonly rows = computed<Row[]>(() => {
+    this.store.version();
+    const texts: Row[] = [...this.store.texts()].reverse().map((t) => ({
+      key: 't:' + t.id,
+      kind: 'text',
+      id: t.id,
+      t,
+      name: t.text.split('\n')[0] || '…',
+      hidden: !!t.hidden,
+    }));
+    const stickers: Row[] = [...this.store.stickers()].reverse().map((s) => {
+      const slots: Slot[] = [];
+      if (s.kind === 'holder') {
+        const ids = [s.mediaId, ...(s.extra ?? []).map((e) => e.mediaId)];
+        ids.forEach((mid, i) => {
+          if (!mid) return;
+          const m = this.store.mediaById(mid);
+          slots.push({ key: `h:${s.id}:${i}`, holderId: s.id, slot: i, mediaId: mid, thumb: m?.thumb ?? '' });
+        });
+      }
+      return { key: 's:' + s.id, kind: 'sticker', id: s.id, s, name: this.nameOf(s), thumb: this.thumbOf(s), hidden: !!s.hidden, slots };
+    });
+    return [...texts, ...stickers];
+  });
+
+  glyph(t: TextItem) {
+    const first = [...t.text.trim()][0] ?? 'T';
+    return /\p{Extended_Pictographic}/u.test(first) ? first : 'T';
+  }
+
+  private nameOf(s: Sticker) {
+    if (s.kind === 'deco') return stickerDef(s.decoId!)?.label ?? 'Pegatina';
+    if (s.kind === 'holder') return holderDef(s.decoId!)?.label ?? 'Marco';
+    return s.cut ? 'Foto sin fondo' : 'Foto';
+  }
+
+  private thumbOf(s: Sticker): string {
+    if (s.kind === 'deco') return thumbUrl(stickerDef(s.decoId!)?.svg ?? '');
+    if (s.kind === 'holder') {
+      const h = holderDef(s.decoId!);
+      return h ? holderThumb(h) : '';
+    }
+    const m = this.store.mediaById(s.mediaId);
+    const el = s.cut && m?.cutoutEl ? m.cutoutEl : m?.el;
+    return (el as HTMLImageElement | undefined)?.src ?? m?.thumb ?? '';
+  }
+
+  isActive(r: Row) {
+    return r.kind === 'text' ? this.store.selectedTextId() === r.id : this.store.selectedStickerId() === r.id;
+  }
+
+  private dragEnd = 0;
+
+  select(r: Row) {
+    // El clic que llega al soltar un arrastre no cuenta.
+    if (r.hidden || performance.now() - this.dragEnd < 300) return;
+    if (r.kind === 'text') this.store.selectText(r.id);
+    else this.store.selectSticker(r.id);
+  }
+
+  toggle(r: Row) {
+    this.store.setHidden(r.kind, r.id, !r.hidden);
+  }
+
+  // ---- Arrastrar ----
+
+  start(e: PointerEvent, d: Drag) {
+    e.preventDefault();
+    e.stopPropagation();
+    const el = e.currentTarget as HTMLElement;
+    el.setPointerCapture(e.pointerId);
+    const x0 = e.clientX;
+    const y0 = e.clientY;
+    let moved = false;
+    const move = (ev: PointerEvent) => {
+      if (!moved && Math.hypot(ev.clientX - x0, ev.clientY - y0) < 6) return;
+      moved = true;
+      this.drag.set(d);
+      this.pos.set({ x: ev.clientX, y: ev.clientY });
+      this.target.set(this.hit(ev.clientX, ev.clientY, d));
+    };
+    const up = (ev: PointerEvent) => {
+      el.removeEventListener('pointermove', move);
+      el.removeEventListener('pointerup', up);
+      el.removeEventListener('pointercancel', up);
+      if (moved) {
+        this.dragEnd = performance.now();
+        this.drop(ev.clientX, ev.clientY, d);
+      }
+      this.drag.set(null);
+      this.target.set(null);
+    };
+    el.addEventListener('pointermove', move);
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointercancel', up);
+  }
+
+  /** Dónde caería: antes o después de una capa, o dentro de un marco. */
+  private hit(x: number, y: number, d: Drag): { key: string; pos: 'before' | 'after' | 'in' } | null {
+    const el = document.elementsFromPoint(x, y).find((n) => (n as HTMLElement).dataset?.['layer']) as HTMLElement | undefined;
+    if (!el) return null;
+    const key = el.dataset['layer']!;
+    const row = this.rows().find((r) => r.key === key);
+    if (!row) return null;
+    const holder = row.kind === 'sticker' && row.s.kind === 'holder';
+    const photo = d.what === 'slot' || d.what === 'cell' || (d.what === 'row' && d.row.kind === 'sticker' && !d.row.s.kind);
+    if (holder && photo) return { key, pos: 'in' };
+    if (d.what !== 'row' || d.row.kind !== row.kind || d.row.key === key) return null;
+    const r = el.getBoundingClientRect();
+    return { key, pos: y < r.top + r.height / 2 ? 'before' : 'after' };
+  }
+
+  private drop(x: number, y: number, d: Drag) {
+    // Al lienzo: se coloca ahí.
+    const cv = document.querySelector('app-stage canvas') as HTMLCanvasElement | null;
+    const cr = cv?.getBoundingClientRect();
+    if (cr && x >= cr.left && x <= cr.right && y >= cr.top && y <= cr.bottom) {
+      const fx = (x - cr.left) / cr.width;
+      const fy = (y - cr.top) / cr.height;
+      if (d.what === 'row') return this.store.placeLayer(d.row.kind, d.row.id, fx, fy);
+      if (d.what === 'slot') {
+        const id = this.store.detachSlot(d.slot.holderId, d.slot.slot);
+        if (id) this.store.placeLayer('sticker', id, fx, fy);
+        return;
+      }
+      return;
+    }
+    const t = this.target();
+    if (!t) {
+      // Una foto sacada de un marco a la lista: queda suelta y oculta.
+      if (d.what === 'slot' && !this.overRow(x, y, 'h:' + d.slot.holderId)) this.store.detachSlot(d.slot.holderId, d.slot.slot);
+      return;
+    }
+    const row = this.rows().find((r) => r.key === t.key);
+    if (!row) return;
+    if (t.pos === 'in' && row.kind === 'sticker') {
+      const slot = this.freeSlot(row.s);
+      if (d.what === 'row' && d.row.kind === 'sticker') this.store.photoIntoHolder(d.row.id, row.id, slot);
+      else if (d.what === 'cell') this.store.setHolderMedia(row.id, d.mediaId, slot);
+      else if (d.what === 'slot' && d.slot.holderId !== row.id) {
+        const id = this.store.detachSlot(d.slot.holderId, d.slot.slot);
+        if (id) this.store.photoIntoHolder(id, row.id, slot);
+        else this.store.setHolderMedia(row.id, d.slot.mediaId, slot);
+      }
+      return;
+    }
+    if (d.what !== 'row' || d.row.kind !== row.kind) return;
+    // La lista va de delante a atrás; en el proyecto, de atrás a delante.
+    const list = (row.kind === 'text' ? this.store.texts() : this.store.stickers()) as { id: string }[];
+    const without = list.filter((it) => it.id !== d.row.id);
+    const at = without.findIndex((it) => it.id === row.id);
+    const to = t.pos === 'before' ? at + 1 : at;
+    this.store.moveLayer(row.kind, d.row.id, to);
+  }
+
+  private overRow(x: number, y: number, prefix: string) {
+    return document.elementsFromPoint(x, y).some((n) => ((n as HTMLElement).dataset?.['layer'] ?? '').startsWith(prefix));
+  }
+
+  /** El primer hueco libre del marco (o el primero, si están todos llenos). */
+  private freeSlot(s: Sticker) {
+    const n = 1 + (holderDef(s.decoId!)?.holes?.length ?? 0);
+    const ids = [s.mediaId, ...Array.from({ length: n - 1 }, (_, i) => s.extra?.[i]?.mediaId ?? '')];
+    const i = ids.findIndex((m) => !m);
+    return i < 0 ? 0 : i;
+  }
+}
