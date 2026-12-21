@@ -169,3 +169,23 @@
   font-size: 13px;
   margin: 8px 0 0;
 }
+
+/* El nombre se corta si no cabe; el tamaño y el formato se leen siempre enteros. */
+.batch-row .info {
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+  .nm {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .sz {
+    flex: none;
+    color: var(--muted);
+    &::before {
+      content: '· ';
+    }
+  }
+}

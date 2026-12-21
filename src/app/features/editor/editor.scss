@@ -75,6 +75,8 @@
   min-height: 0;
   min-width: 0;
   padding: 12px;
+  /* Hueco para la barra de zoom: la historia no queda debajo de ella. */
+  padding-bottom: 56px;
   display: flex;
 }
 
@@ -221,6 +223,7 @@
   }
   .stage-wrap {
     padding: 28px;
+    padding-bottom: 60px;
   }
 }
 
@@ -322,4 +325,9 @@
     width: 110px;
     accent-color: #fafafa;
   }
+}
+
+.resizer:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -2px;
 }

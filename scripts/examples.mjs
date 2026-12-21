@@ -104,11 +104,9 @@ async function framed(file, holes, names, photos, width, rotate = 0) {
     .composite(layers)
     .png()
     .toBuffer();
-  // Recorta lo que no es marco (lo de fuera del dibujo queda transparente).
-  const mask = await sharp(`public/frames/${file}`).extractChannel(3).toBuffer();
-  const holeMask = Buffer.from(`<svg width="${meta.width}" height="${meta.height}">${holes.map(([x, y, w, h]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#fff"/>`).join('')}</svg>`);
-  const alpha = await sharp(mask).composite([{ input: await sharp(holeMask).greyscale().toBuffer(), blend: 'lighten' }]).toColourspace('b-w').raw().toBuffer();
-  let out = sharp(await sharp(full).removeAlpha().joinChannel(alpha, { raw: { width: meta.width, height: meta.height, channels: 1 } }).png().toBuffer()).resize(Math.round(width));
+  // Las fotos solo ocupan los huecos y el marco va encima: lo de fuera ya es transparente.
+  // (Antes se rehacía la transparencia y los bordes semitransparentes quedaban negros.)
+  let out = sharp(full).resize(Math.round(width));
   out = sharp(await out.png().toBuffer());
   if (rotate) out = out.rotate(rotate, { background: { r: 0, g: 0, b: 0, alpha: 0 } });
   return out.png().toBuffer();

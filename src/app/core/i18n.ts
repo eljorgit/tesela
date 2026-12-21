@@ -30,14 +30,15 @@ function escapeRe(s: string) {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-function addPairs(pairs: [string, string][]) {
+function addPairs(pairs: [string, string][], own = false) {
   for (const [k, v] of pairs) {
     if (k.includes('{}')) {
       const re = new RegExp('^' + k.split('{}').map(escapeRe).join('([\\s\\S]+?)') + '$');
       patterns.push({ re, out: v });
     } else {
       exact.set(k, v);
-      if (!reverse.has(v)) reverse.set(v, k);
+      // Al volver al español, las frases de la portada mandan sobre las de la app («Exporta», no «Exportar»).
+      if (own || !reverse.has(v)) reverse.set(v, k);
     }
   }
   // Primero los patrones con más texto fijo (más concretos).
@@ -47,7 +48,7 @@ function addPairs(pairs: [string, string][]) {
 addPairs(Object.entries(EN));
 // Frases de la portada estática (las pone el HTML generado al compilar).
 const extra = typeof window !== 'undefined' ? (window as unknown as { __teselaDict?: [string, string][] }).__teselaDict : undefined;
-if (extra) addPairs(extra);
+if (extra) addPairs(extra, true);
 
 function splitWs(s: string) {
   return s.match(/^(\s*)([\s\S]*?)(\s*)$/)!;

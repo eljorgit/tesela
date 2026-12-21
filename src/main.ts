@@ -1,3 +1,5 @@
+import { startA11yFixes, startDialogFocus } from './app/core/a11y';
+import { PRIMEUI_LICENSE } from './app/license.generated';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { appConfig } from './app/app.config';
 import { App } from './app/app';
@@ -9,9 +11,13 @@ startTranslation();
 (window as unknown as { __teselaSetLang?: typeof setLang }).__teselaSetLang = setLang;
 // Antes de arrancar: el aviso de instalación del navegador llega muy pronto.
 listenForInstall();
+startA11yFixes();
+startDialogFocus();
 
 /** env.json (junto a index.html) permite poner la clave sin recompilar. */
 async function runtimeLicense(): Promise<string> {
+  // Si la clave ya viene al compilar (como en la web publicada), no se pide: así no hay un 404 en cada visita.
+  if (PRIMEUI_LICENSE) return '';
   try {
     const r = await fetch('env.json', { cache: 'no-store' });
     if (!r.ok) return '';

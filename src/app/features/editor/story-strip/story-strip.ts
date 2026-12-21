@@ -15,7 +15,7 @@ import { EditorStore } from '../../../core/editor-store';
       } @else {
       @for (s of store.storyList(); track s.index) {
         <div class="story" [class.active]="s.index === store.current()">
-          <button class="thumb" (click)="store.switchStory(s.index)" [attr.aria-label]="(store.isPost() ? 'Post ' : 'Historia ') + (s.index + 1)">
+          <button class="thumb" [attr.aria-current]="s.index === store.current() ? 'true' : null" (click)="store.switchStory(s.index)" [attr.aria-label]="(store.isPost() ? 'Post ' : 'Historia ') + (s.index + 1)">
             @if (s.thumb) {
               <img [src]="s.thumb" alt="" />
             }

@@ -41,6 +41,11 @@ canvas {
   position: absolute;
   cursor: grab;
   outline: 2px solid transparent;
+  &:focus-visible {
+    outline: 3px solid #fff;
+    outline-offset: -3px;
+    box-shadow: inset 0 0 0 5px rgba(0, 0, 0, 0.5);
+  }
   outline-offset: -2px;
   transition: outline-color 0.15s;
 
@@ -110,6 +115,19 @@ canvas {
     width: 28px;
     height: var(--len);
     cursor: col-resize;
+  }
+  /* Las zonas de agarre no llegan a los cruces: donde se juntan dos líneas, cada asa es de la suya. */
+  width: calc(var(--len) - 28px);
+  &.vertical {
+    width: 28px;
+    height: calc(var(--len) - 28px);
+  }
+  &:focus-visible {
+    outline: none;
+    .grip {
+      opacity: 1;
+      box-shadow: 0 0 0 3px #fff, 0 0 0 5px rgba(0, 0, 0, 0.6);
+    }
   }
 
   .grip {

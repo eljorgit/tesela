@@ -177,6 +177,9 @@ const T = {
     footerTag: 'Collages de fotos y vídeos que se hacen en tu propio dispositivo.',
     photosCredit: 'Fotos de los ejemplos:',
     reportBug: 'Avisar de un fallo',
+    exPrev: 'Ejemplos anteriores',
+    exNext: 'Ejemplos siguientes',
+    exRegion: 'Ejemplos hechos con tesela (desliza o usa las flechas)',
     other: { lang: 'en', label: 'English', href: 'en/' },
     ogLocale: 'es_ES',
     ogAlt: 'Logo de tesela',
@@ -232,6 +235,9 @@ const T = {
     footerTag: 'Photo and video collages made on your own device.',
     photosCredit: 'Example photos:',
     reportBug: 'Report a bug',
+    exPrev: 'Previous examples',
+    exNext: 'Next examples',
+    exRegion: 'Examples made with tesela (swipe or use the arrow keys)',
     other: { lang: 'es', label: 'Español', href: '../' },
     ogLocale: 'en_US',
     ogAlt: 'tesela logo',
@@ -265,11 +271,11 @@ function landingHtml(t, prefix) {
   <section class="l-sec">
     <h2>${esc(t.examples)}</h2>
     <div class="l-ex-wrap">
-      <button class="l-ex-nav prev" type="button" aria-label="‹" onclick="this.parentNode.querySelector('.l-examples').scrollBy({left:-300,behavior:'smooth'})"><i class="bi bi-chevron-left"></i></button>
-      <div class="l-examples">
+      <button class="l-ex-nav prev" type="button" aria-label="${esc(t.exPrev)}" onclick="this.parentNode.querySelector('.l-examples').scrollBy({left:-300,behavior:'smooth'})"><i class="bi bi-chevron-left"></i></button>
+      <div class="l-examples" tabindex="0" role="region" aria-label="${esc(t.exRegion)}">
         ${ex.map((f, i) => `<img src="${prefix}docs/${f}" alt="${esc(t.exampleAlts[i])}" loading="lazy" class="${f.includes('carrusel') ? 'wide' : ''}">`).join('\n        ')}
       </div>
-      <button class="l-ex-nav next" type="button" aria-label="›" onclick="this.parentNode.querySelector('.l-examples').scrollBy({left:300,behavior:'smooth'})"><i class="bi bi-chevron-right"></i></button>
+      <button class="l-ex-nav next" type="button" aria-label="${esc(t.exNext)}" onclick="this.parentNode.querySelector('.l-examples').scrollBy({left:300,behavior:'smooth'})"><i class="bi bi-chevron-right"></i></button>
     </div>
   </section>
   <section class="l-sec l-privacy">
@@ -359,7 +365,8 @@ const CSS = `
   .l-sec{padding:44px 0;border-top:1px solid var(--line)}
   .l-sec h2{font-size:24px;letter-spacing:-.02em;margin:0 0 22px;text-align:center}
   .l-ex-wrap{position:relative}
-  .l-examples{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 4px 22px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+  .l-examples{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 4px 22px;scrollbar-width:thin;-webkit-overflow-scrolling:touch;border-radius:12px}
+  .l-examples:focus-visible{outline:2px solid #fff;outline-offset:2px}
   .l-examples img{flex:0 0 auto;height:420px;width:auto;aspect-ratio:9/16;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.45);scroll-snap-align:center;object-fit:cover;background:var(--surface)}
   .l-examples img.wide{aspect-ratio:12/5}
   .l-ex-nav{position:absolute;top:calc(50% - 30px);z-index:1;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:rgba(20,20,24,.85);color:var(--text);display:grid;place-items:center;cursor:pointer;font-size:16px}
@@ -402,8 +409,8 @@ const CSS = `
   .l-foot-links a,.l-ver{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border:1px solid var(--line);border-radius:999px;text-decoration:none;color:var(--text);font-size:13px}
   .l-foot-links a:hover{background:var(--surface)}
   .l-ver{color:var(--muted);font-variant-numeric:tabular-nums;border-style:dashed}
-  .l-foot-credit{width:100%;padding-top:16px;border-top:1px solid var(--line);font-size:11.5px;opacity:.8}
-  .l-foot-credit a,.l-foot-by a{color:var(--muted)}
+  .l-foot-credit{width:100%;padding-top:16px;border-top:1px solid var(--line);font-size:11.5px;color:#a1a1aa}
+  .l-foot-credit a,.l-foot-by a{color:#c4c4cc}
   @media (min-width:760px){.l-foot{flex-direction:row;flex-wrap:wrap;justify-content:space-between;align-items:center;text-align:left}.l-foot-name{justify-content:flex-start}.l-foot-links{justify-content:flex-end}.l-foot-credit{text-align:center}}
   @media (max-width:600px){.l-examples img{height:360px}.l-ex-nav{display:none}.l-grid{grid-template-columns:1fr 1fr;gap:10px}.l-card{padding:14px}.l-card h3{font-size:14.5px}.l-card p{font-size:12.5px}}
 </style>`;

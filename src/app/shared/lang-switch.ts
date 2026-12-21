@@ -20,8 +20,8 @@ export function rememberLang(l: 'es' | 'en') {
 @Component({
   selector: 'app-lang-switch',
   template: `
-    <div class="sw" role="group" aria-label="Idioma" data-no-tr>
-      <a [href]="esHref()" hreflang="es" [class.on]="lang() === 'es'" (click)="pick($event, 'es')" aria-label="Español">
+    <div class="sw" role="group" [attr.aria-label]="lang() === 'en' ? 'Language' : 'Idioma'" data-no-tr>
+      <a [href]="esHref()" hreflang="es" [class.on]="lang() === 'es'" (click)="pick($event, 'es')" aria-label="ES · Español">
         <span class="flag">
           <svg viewBox="0 0 30 20" width="18" height="12" aria-hidden="true">
             <rect width="30" height="20" fill="#c60b1e" />
@@ -30,7 +30,7 @@ export function rememberLang(l: 'es' | 'en') {
         </span>
         ES
       </a>
-      <a [href]="enHref()" hreflang="en" [class.on]="lang() === 'en'" (click)="pick($event, 'en')" aria-label="English">
+      <a [href]="enHref()" hreflang="en" [class.on]="lang() === 'en'" (click)="pick($event, 'en')" aria-label="EN · English">
         <span class="flag">
           <svg viewBox="0 0 60 30" width="18" height="12" aria-hidden="true">
             <clipPath id="ls-uk"><path d="M30,15 h30 v15 z v15 h-30 z h-30 v-15 z v-15 h30 z" /></clipPath>

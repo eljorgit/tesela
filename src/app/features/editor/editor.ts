@@ -1,5 +1,5 @@
 import { openPicker } from '../../core/pick';
-import { Component, HostListener, inject, signal } from '@angular/core';
+import { Component, HostListener, inject, signal, ElementRef } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Button } from 'primeng/button';
 import { AppSlider } from '../../shared/slider';
@@ -34,7 +34,18 @@ function readCollapsed() {
 export class Editor {
   readonly pick = openPicker;
   /** Ancho del panel lateral en escritorio, como fracción de la pantalla (se recuerda). */
+  private readonly host = inject(ElementRef<HTMLElement>);
   readonly sideFrac = signal(readFrac());
+  readonly Math = Math;
+  /** Teclado en el separador: ← y → cambian el ancho del panel; Inicio lo deja como al principio. */
+  resizeKey(e: KeyboardEvent) {
+    const step = e.shiftKey ? 0.1 : 0.03;
+    if (e.key === 'ArrowLeft') this.setSideFrac(this.sideFrac() + step);
+    else if (e.key === 'ArrowRight') this.setSideFrac(this.sideFrac() - step);
+    else if (e.key === 'Home') this.setSideFrac(0.3);
+    else return;
+    e.preventDefault();
+  }
 
   setSideFrac(f: number) {
     const v = Math.max(0.22, Math.min(0.72, f));
@@ -92,7 +103,10 @@ export class Editor {
   setTab(t: PanelTab) {
     // Con el panel plegado, tocar una pestaña lo despliega; tocar la que ya está, lo pliega.
     if (this.collapsed()) this.toggleCollapsed(false);
+    const changed = this.store.tab() !== t;
     this.store.tab.set(t);
+    // Otra pestaña empieza arriba (no con el scroll que tenía la anterior).
+    if (changed) setTimeout(() => this.host.nativeElement.querySelector('.panel')?.scrollTo({ top: 0 }));
   }
 
   onAdd(input: HTMLInputElement) {
