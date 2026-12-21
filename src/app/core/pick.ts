@@ -14,6 +14,9 @@ const FILES = [
   'image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/heic', 'image/heif', 'image/avif', 'image/bmp',
   'video/mp4', 'video/quicktime', 'video/webm', 'video/3gpp', 'video/x-matroska',
   ...EXT.map((e) => '.' + e),
+  // Un tipo que no es foto ni vídeo: si no, Chrome en Android abre igualmente el selector de fotos.
+  // Lo que no sea foto o vídeo se quita después (filterInputs).
+  'application/octet-stream',
 ].join(',');
 
 export function isMedia(f: File) {
