@@ -118,7 +118,7 @@ function page(t) {
 <meta name="theme-color" content="#09090b">
 <style>${CSS}</style>
   <!-- Visitas anónimas, sin cookies (GoatCounter): ver /privacidad/ -->
-  <script data-goatcounter="https://malvioapps-tesela.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+  <script data-goatcounter="https://tesela.stats.malvioapps.com/count" async src="/gc/count.js"></script>
 </head>
 <body>
 <main>
