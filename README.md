@@ -27,6 +27,10 @@
 ---
 
 <p align="center">
+  <img src="screenshots/mobile.png" width="100%" alt="tesela en el móvil: portada, editor con un collage y panel de capas">
+</p>
+
+<p align="center">
   <img src="screenshots/home-es.png" width="49%" alt="Portada de tesela">
   <img src="screenshots/editor-layers.png" width="49%" alt="Editor de tesela con un collage de fotos de una pista de patinaje y el panel de capas">
 </p>
