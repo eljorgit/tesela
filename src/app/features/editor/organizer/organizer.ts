@@ -590,13 +590,14 @@ export class Organizer {
 
   moveTo(story: number) {
     const sel = this.selected();
-    const kb = document.activeElement instanceof HTMLElement && document.activeElement.matches(':focus-visible');
+    // Si el foco estaba en el organizador (teclado o lector de pantalla), sigue a la primera foto movida.
+    const kb = !!document.activeElement?.closest('app-organizer, .p-dialog');
     this.rows.update((rows) => rows.map((r) => (sel.has(r.item.id) ? { ...r, story } : r)));
     this.selected.set(new Set());
     this.compact();
     // Con teclado, el foco sigue a la primera foto movida (si no, se perdería al rehacerse la lista).
     const first = [...sel][0];
-    if (kb && first) setTimeout(() => (document.querySelector(`[data-ph="${CSS.escape(first)}"]`) as HTMLElement | null)?.focus());
+    if (kb && first) setTimeout(() => (document.querySelector(`[data-ph="${CSS.escape(first)}"]`) as HTMLElement | null)?.focus({ preventScroll: false }), 30);
   }
 
   /** Reparto automático en el orden actual: de N en N. */

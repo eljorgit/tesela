@@ -147,7 +147,7 @@ function splitEmojis(s: string): string[] {
       }
       <div class="slider-row">
         <span>Tamaño</span>
-        <app-slider [min]="60" [max]="2400" [step]="10" [ngModel]="s.w" (ngModelChange)="store.updateSticker(s.id, { w: $event })" />
+        <app-slider [min]="60" [max]="2400" [step]="10" [valueText]="pctText" [ngModel]="s.w" (ngModelChange)="store.updateSticker(s.id, { w: $event })" />
         <b>{{ Math.round((s.w / 1080) * 100) }}%</b>
         <button class="reset" [disabled]="s.w === defaultW(s)" (click)="store.updateSticker(s.id, { w: defaultW(s) })" aria-label="Restablecer">
           <i class="bi bi-arrow-counterclockwise"></i>
@@ -392,6 +392,7 @@ export class TextPanel {
   readonly remotePhotos = () => this.store.receiveInto((files) => this.store.addStickerFiles(files.filter((f) => /^(image|video)\//.test(f.type))));
   readonly store = inject(EditorStore);
   readonly fonts = TEXT_FONTS;
+  readonly pctText = (w: number) => `${Math.round((w / 1080) * 100)} %`;
   readonly emojiGroups = EMOJI_GROUPS;
   /** -1: todos los emojis juntos. */
   readonly emojiTab = signal(-1);

@@ -44,7 +44,8 @@ const TH = 64;
 
     <div class="label">Encuadre inteligente</div>
     <div class="tools">
-      <button class="tool row" (click)="store.reframeAll()" [disabled]="!!store.smartBusy()">
+      <!-- Se puede pulsar aunque aún se esté preparando: cada foto se encuadra en cuanto está lista. -->
+      <button class="tool row" (click)="store.reframeAll()" [attr.aria-busy]="!!store.smartBusy()">
         <i [class]="store.smartBusy() ? 'bi bi-arrow-repeat spin' : 'bi bi-magic'"></i>
         <span>{{ store.smartBusy() === 'first' ? 'Preparando (solo la primera vez)…' : store.smartBusy() ? 'Buscando… ' + store.smartBusy() : 'Encuadrar todo' }}</span>
       </button>
@@ -83,10 +84,17 @@ const TH = 64;
       </div>
       <button class="link danger-link" (click)="store.removeScene(store.editingScene())"><i class="bi bi-trash3"></i> Quitar esta escena</button>
     } @else {
-      <p class="hint">
-        Cambia de diseño durante la historia: por ejemplo, una foto a pantalla completa que a los 3 s se convierte en el collage.
-        Con escenas se exporta como vídeo.
-      </p>
+      @if (store.isPost()) {
+        <p class="hint">
+          Cambia de diseño durante el post: por ejemplo, una foto a pantalla completa que a los 3 s se convierte en el collage.
+          Con escenas se exporta como vídeo.
+        </p>
+      } @else {
+        <p class="hint">
+          Cambia de diseño durante la historia: por ejemplo, una foto a pantalla completa que a los 3 s se convierte en el collage.
+          Con escenas se exporta como vídeo.
+        </p>
+      }
     }
 
     @if (!seg()?.focus) {

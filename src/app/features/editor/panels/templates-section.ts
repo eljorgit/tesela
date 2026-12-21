@@ -232,7 +232,7 @@ export class TemplatesSection {
   });
 
   startNaming() {
-    this.name.set(`Mi diseño ${this.store.templates().length + 1}`);
+    this.name.set(tr('Mi diseño {}').replace('{}', String(this.store.templates().length + 1)));
     this.naming.set(true);
   }
 

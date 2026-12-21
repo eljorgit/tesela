@@ -123,6 +123,13 @@ export class Toasts {
     });
   }
 
+  /** Los avisos con «Deshacer» se van cuando ya no hay nada que deshacer. */
+  private readonly sweep = setInterval(() => {
+    const v = this.visible();
+    const keep = v.filter((t) => !t.action?.alive || t.action.alive());
+    if (keep.length !== v.length) this.visible.set(keep);
+  }, 800);
+
   dismiss(id: number) {
     this.visible.update((v) => v.filter((t) => t.id !== id));
   }

@@ -297,6 +297,8 @@ export function sourceEl(m: MediaItem): HTMLImageElement | HTMLVideoElement {
 
 export interface Sticker {
   id: string;
+  /** Va encima de los textos y emojis (si no, debajo). */
+  overText?: boolean;
   /** Foto que se pinta (puede ser la de una celda o una añadida solo para esto). */
   mediaId: string;
   /** Centro, en fracción del lienzo completo (puede cruzar diapositivas). */

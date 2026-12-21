@@ -410,7 +410,8 @@ export class Layers {
       }
       return { key: 's:' + s.id, kind: 'sticker', id: s.id, s, name: this.nameOf(s), thumb: this.thumbOf(s), hidden: !!s.hidden, slots };
     });
-    return [...texts, ...stickers];
+    // Las que van encima de los textos se listan arriba de ellos.
+    return [...stickers.filter((r) => (r.kind === 'sticker' && r.s.overText)), ...texts, ...stickers.filter((r) => !(r.kind === 'sticker' && r.s.overText))];
   });
 
   glyph(t: TextItem) {

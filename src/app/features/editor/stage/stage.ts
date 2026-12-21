@@ -1,4 +1,5 @@
 import { LayerShape, shapeSvgPath } from '../../../core/crop-shape';
+import { holderDef, stickerDef } from '../../../core/decor';
 import {
   AfterViewInit,
   Component,
@@ -44,6 +45,13 @@ const SNAPS = [1 / 4, 1 / 3, 1 / 2, 2 / 3, 3 / 4];
 })
 export class Stage implements AfterViewInit, OnDestroy {
   readonly tr = tr;
+
+  /** El nombre de una capa suelta, como en Capas («Pelota de béisbol», «Marco Polaroid», «Foto»). */
+  stickerName(s: { kind?: string; decoId?: string; cut?: boolean }) {
+    if (s.kind === 'deco') return tr(stickerDef(s.decoId!)?.label ?? 'Pegatina');
+    if (s.kind === 'holder') return tr(holderDef(s.decoId!)?.label ?? 'Marco');
+    return tr(s.cut ? 'Foto sin fondo' : 'Foto encima');
+  }
   readonly store = inject(EditorStore);
   private host = inject(ElementRef<HTMLElement>);
   private canvasRef = viewChild.required<ElementRef<HTMLCanvasElement>>('cv');

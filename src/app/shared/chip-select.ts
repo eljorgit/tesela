@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 
 export interface ChipOption {
   label: string;
@@ -11,13 +11,14 @@ export interface ChipOption {
   selector: 'app-chips',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="chips" role="radiogroup">
-      @for (o of options(); track $index) {
+    <div class="chips" role="radiogroup" (keydown)="onKey($event)">
+      @for (o of options(); track $index; let i = $index) {
         <button
           type="button"
           class="chip"
           role="radio"
           [attr.aria-checked]="o.value === value()"
+          [attr.tabindex]="o.value === value() || (i === 0 && !hasValue()) ? 0 : -1"
           [class.active]="o.value === value()"
           [disabled]="disabled()"
           (click)="o.value !== value() && valueChange.emit(o.value)"
@@ -66,6 +67,21 @@ export interface ChipOption {
   `,
 })
 export class ChipSelect {
+  readonly hasValue = computed(() => this.options().some((o) => o.value === this.value()));
+
+  /** Como un grupo de opciones: las flechas cambian de opción (y la eligen). */
+  onKey(e: KeyboardEvent) {
+    const d = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : e.key === 'Home' ? -99 : e.key === 'End' ? 99 : 0;
+    if (!d || this.disabled()) return;
+    e.preventDefault();
+    const opts = this.options();
+    const cur = Math.max(0, opts.findIndex((o) => o.value === this.value()));
+    const next = d === -99 ? 0 : d === 99 ? opts.length - 1 : (cur + d + opts.length) % opts.length;
+    this.valueChange.emit(opts[next].value);
+    const btns = (e.currentTarget as HTMLElement).querySelectorAll('button');
+    requestAnimationFrame(() => (btns[next] as HTMLElement | undefined)?.focus());
+  }
+
   readonly options = input.required<readonly ChipOption[]>();
   readonly value = input<unknown>();
   readonly disabled = input(false);

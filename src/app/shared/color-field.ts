@@ -26,7 +26,7 @@ function normalize(v: string): string | null {
     </button>
 
     <p-popover #pop appendTo="body">
-      <div class="picker">
+      <div class="picker" role="group" aria-label="Elegir color">
         <!-- Con teclado se usa el código o la paleta; el área de color es solo para el ratón o el dedo. -->
         <p-colorpicker aria-hidden="true" [inline]="true" format="hex" [ngModel]="value()" (ngModelChange)="fromPicker($event)" />
         <div class="hex-row">
@@ -42,6 +42,10 @@ function normalize(v: string): string | null {
             aria-label="Código hexadecimal"
           />
         </div>
+        <label class="native">
+          <input type="color" [value]="value()" (input)="set($any($event.target).value)" />
+          <span>Más colores…</span>
+        </label>
         <div class="palette">
           @for (c of palette; track c) {
             <button type="button" class="sw" [style.background]="c" [attr.aria-label]="c" data-no-tr [class.active]="value() === c" [attr.aria-pressed]="value() === c" (click)="set(c)"></button>
@@ -51,6 +55,24 @@ function normalize(v: string): string | null {
     </p-popover>
   `,
   styles: `
+    .native {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: #a1a1aa;
+      margin: 8px 0 4px;
+      cursor: pointer;
+    }
+    .native input {
+      width: 32px;
+      height: 24px;
+      padding: 0;
+      border: 1px solid #3f3f46;
+      border-radius: 6px;
+      background: none;
+      cursor: pointer;
+    }
     :host {
       display: inline-block;
     }

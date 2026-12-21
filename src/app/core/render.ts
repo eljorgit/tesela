@@ -86,6 +86,7 @@ export interface Scene {
   /** Fotos libres encima del collage (su dibujo va en drawables con la clave «stk:<id>»). */
   stickers?: {
     id: string;
+    overText?: boolean;
     x: number;
     y: number;
     w: number;
@@ -810,9 +811,9 @@ export function renderScene(
   } else {
     drawMorph(ctx, W, H, m.a, m.b, m.p, drawables, time, k);
   }
-  for (const s of scene.stickers ?? []) {
+  const drawSticker = (s: NonNullable<Scene['stickers']>[number]) => {
     const d = drawables.get('stk:' + s.id) ?? (s.el ? elementDrawable(s.el) : null);
-    if (!d) continue;
+    if (!d) return;
     const w = s.w * k;
     const h = (w * d.h) / d.w;
     ctx.save();
@@ -852,8 +853,11 @@ export function renderScene(
     }
     d.draw(ctx, -w / 2, -h / 2, w, h);
     ctx.restore();
-  }
+  };
+  // Primero las fotos y pegatinas de debajo, luego textos y emojis, y al final las que van encima de todo.
+  for (const s of scene.stickers ?? []) if (!s.overText) drawSticker(s);
   for (const t of scene.texts ?? []) drawText(ctx, t, W, H, k);
+  for (const s of scene.stickers ?? []) if (s.overText) drawSticker(s);
 }
 
 const pathCache = new Map<string, Path2D>();

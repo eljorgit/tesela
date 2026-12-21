@@ -114,7 +114,9 @@
         (pointercancel)="onTextUp($event)"
         (wheel)="onTextWheel($event, b.s.id, 'sticker')"
         role="img"
-        aria-label="Foto encima"
+        [attr.aria-label]="stickerName(b.s)"
+        [style.z-index]="b.s.overText ? 7 : null"
+        data-no-tr
       >
         @if (store.selectedStickerId() === b.s.id) {
           @if (!b.s.kind) {
