@@ -57,6 +57,9 @@ import { FillMode, cleanHolds, playSegments, playbackRate } from '../../../core/
         <b>{{ deg() }}°</b>
         <button class="reset" [disabled]="deg() === 0" (click)="setDeg(0)" aria-label="Restablecer"><i class="bi bi-arrow-counterclockwise"></i></button>
       </div>
+      <div class="chips">
+        <button class="chip" (click)="store.straighten(m.id)" title="Pone rectos el horizonte, los edificios…"><i class="bi bi-rulers"></i> Enderezar</button>
+      </div>
 
       @if (m.kind === 'video') {
         <div class="label"><i class="bi bi-clock-history"></i> Tiempo del vídeo en {{ store.isPost() ? 'el post' : 'la historia' }}</div>
