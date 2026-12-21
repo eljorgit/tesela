@@ -4,7 +4,7 @@
  * PeerJS solo presenta a los dos dispositivos; los archivos van directos y cifrados.
  */
 import type { DataConnection, Peer as PeerT } from 'peerjs';
-import { lang } from './i18n';
+import { lang, tr } from './i18n';
 
 /** Parámetro de la URL que abre la pantalla de envío: https://…/?enviar=<id> (sin '#'). */
 export const SEND_PARAM = 'enviar';
@@ -41,8 +41,59 @@ export function fetchTarget(): string | null {
 export function homeUrl(): string {
   return location.origin + location.pathname;
 }
-const CHUNK = 64 * 1024;
-const HIGH_WATER = 4 * 1024 * 1024;
+/** Trozo por mensaje: 256 KB si el canal lo admite (antes 64 KB: cuatro veces más mensajes). */
+const MAX_CHUNK = 256 * 1024;
+const MIN_CHUNK = 16 * 1024;
+const HIGH_WATER = 8 * 1024 * 1024;
+const LOW_WATER = 2 * 1024 * 1024;
+
+/** Cómo va el envío en curso: velocidad y si va directo por la wifi o a través de un servidor. */
+export const link = { speed: 0, route: null as 'direct' | 'relay' | null };
+
+/** Mira cada poco por dónde van los datos (directo o por un servidor intermedio, más lento). */
+function watchRoute(conn: DataConnection) {
+  link.route = null;
+  link.speed = 0;
+  const check = async () => {
+    const pc = conn.peerConnection;
+    if (!pc || pc.connectionState === 'closed') return false;
+    try {
+      const stats = await pc.getStats();
+      let pair: { localCandidateId?: string; remoteCandidateId?: string } | null = null;
+      stats.forEach((st) => {
+        if (st.type === 'transport' && st.selectedCandidatePairId) pair = stats.get(st.selectedCandidatePairId) ?? pair;
+      });
+      if (!pair)
+        stats.forEach((st) => {
+          if (st.type === 'candidate-pair' && st.state === 'succeeded' && st.nominated) pair = st;
+        });
+      const p = pair as { localCandidateId?: string; remoteCandidateId?: string } | null;
+      if (p) {
+        const l = stats.get(p.localCandidateId ?? '');
+        const rm = stats.get(p.remoteCandidateId ?? '');
+        link.route = l?.candidateType === 'relay' || rm?.candidateType === 'relay' ? 'relay' : 'direct';
+      }
+    } catch {
+      /* sin estadísticas */
+    }
+    return true;
+  };
+  const tick = async () => {
+    if (!conn.open && conn.peerConnection?.connectionState === 'closed') return;
+    if (await check()) setTimeout(tick, 2000);
+  };
+  setTimeout(tick, 500);
+}
+
+/** «quedan ~1 min · 5,2 MB/s · directa» */
+export function fmtTransfer(eta: number | null): string {
+  const parts = [tr(fmtEta(eta))];
+  const es = lang() === 'es';
+  if (link.speed > 0) parts.push(`${(link.speed / 1048576).toFixed(1).replace('.', es ? ',' : '.')} MB/s`);
+  if (link.route === 'relay') parts.push(tr('por un servidor (más lento)'));
+  else if (link.route === 'direct') parts.push(tr('conexión directa'));
+  return parts.join(' · ');
+}
 const OPEN_TIMEOUT = 10000;
 
 /** Calcula el tiempo restante con una velocidad media suavizada. */
@@ -66,6 +117,7 @@ export class Eta {
     if (dt < 0.5) return this.speed ? (total - done) / this.speed : null;
     const inst = (done - this.b0) / dt;
     this.speed = this.speed ? this.speed * 0.7 + inst * 0.3 : inst;
+    link.speed = this.speed;
     this.t0 = now;
     this.b0 = done;
     return this.speed > 0 ? Math.max(0, (total - done) / this.speed) : null;
@@ -125,7 +177,11 @@ function receiveOn(conn: DataConnection, ev: ReceiverEvents, carry: File[] = [])
   const eta = new Eta();
   let current: { meta: Extract<Ctrl, { t: 'file' }>; parts: BlobPart[]; got: number } | null = null;
   let batch: File[] = [];
-  conn.on('open', () => ev.onConnected());
+  let lastTick = 0;
+  conn.on('open', () => {
+    watchRoute(conn);
+    ev.onConnected();
+  });
   conn.on('data', (data) => {
     if (typeof data === 'string') {
       const msg = JSON.parse(data) as Ctrl;
@@ -152,7 +208,10 @@ function receiveOn(conn: DataConnection, ev: ReceiverEvents, carry: File[] = [])
     if (current && part) {
       current.parts.push(part as BlobPart);
       current.got += part instanceof Blob ? part.size : part.byteLength;
-      // Progreso global (todos los archivos), así la barra nunca vuelve atrás.
+      // Progreso global (todos los archivos), así la barra nunca vuelve atrás. Unas 10 veces por segundo.
+      const now = performance.now();
+      if (now - lastTick < 100 && current.got < current.meta.size) return;
+      lastTick = now;
       const m = current.meta;
       const pct = m.totalBytes ? Math.min(100, Math.round(((m.before + current.got) / m.totalBytes) * 100)) : 100;
       ev.onProgress(m.index, m.total, pct, m.name, eta.update(m.before + current.got, m.totalBytes));
@@ -183,22 +242,55 @@ async function sendOver(conn: DataConnection, files: File[], onProgress: SendPro
     if (!conn.open || !ch || ch.readyState !== 'open') throw new Error(CUT);
     return ch;
   };
+  // Espera a que el canal se vacíe por debajo de LOW_WATER (aviso del navegador, sin sondear).
   const drain = async () => {
-    while (channel().bufferedAmount > HIGH_WATER) await new Promise((r) => setTimeout(r, 30));
+    const ch = channel();
+    if (ch.bufferedAmount <= HIGH_WATER) return;
+    ch.bufferedAmountLowThreshold = LOW_WATER;
+    await new Promise<void>((resolve, reject) => {
+      const done = () => {
+        ch.removeEventListener('bufferedamountlow', done);
+        clearInterval(guard);
+        resolve();
+      };
+      // Por si el aviso no llega (o se corta la conexión).
+      const guard = setInterval(() => {
+        try {
+          if (channel().bufferedAmount <= LOW_WATER) done();
+        } catch (e) {
+          clearInterval(guard);
+          ch.removeEventListener('bufferedamountlow', done);
+          reject(e);
+        }
+      }, 250);
+      ch.addEventListener('bufferedamountlow', done);
+    });
   };
+  const sctpMax = conn.peerConnection?.sctp?.maxMessageSize;
+  const CHUNK = Math.max(MIN_CHUNK, Math.min(MAX_CHUNK, sctpMax && isFinite(sctpMax) && sctpMax > 0 ? sctpMax : MAX_CHUNK));
+  if (!link.route) watchRoute(conn);
   const eta = new Eta();
+  let lastTick = 0;
   const totalBytes = files.reduce((a, f) => a + f.size, 0) || 1;
   let before = files.slice(0, from).reduce((a, f) => a + f.size, 0);
   for (let i = from; i < files.length; i++) {
     const f = files[i];
     channel();
     conn.send(JSON.stringify({ t: 'file', name: f.name, mime: f.type, size: f.size, index: i, total: files.length, before, totalBytes } satisfies Ctrl));
+    // Se lee el trozo siguiente mientras se envía el actual.
+    let next: Promise<ArrayBuffer> | null = f.size ? f.slice(0, CHUNK).arrayBuffer() : null;
     for (let off = 0; off < f.size; off += CHUNK) {
+      const buf = await next!;
+      next = off + CHUNK < f.size ? f.slice(off + CHUNK, off + 2 * CHUNK).arrayBuffer() : null;
       await drain();
-      conn.send(await f.slice(off, off + CHUNK).arrayBuffer());
+      conn.send(buf);
       // Progreso global: la barra avanza de 0 a 100 una sola vez para todo el envío.
       const sent = before + Math.min(f.size, off + CHUNK);
-      onProgress(i, files.length, Math.round((sent / totalBytes) * 100), f.name, eta.update(sent, totalBytes));
+      const now = performance.now();
+      if (now - lastTick > 100 || off + CHUNK >= f.size) {
+        lastTick = now;
+        onProgress(i, files.length, Math.round((sent / totalBytes) * 100), f.name, eta.update(sent, totalBytes));
+      }
     }
     before += f.size;
     conn.send(JSON.stringify({ t: 'end' } satisfies Ctrl));

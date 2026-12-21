@@ -864,4 +864,6 @@ export const EN: Record<string, string> = {
   'Arrastra encima de las capas, a un marco o al lienzo': 'Drag above the layers, onto a frame or onto the canvas',
   'Vídeo elegido': 'Selected video',
   'Forma': 'Shape',
+  'por un servidor (más lento)': 'through a server (slower)',
+  'conexión directa': 'direct connection',
 };

@@ -3,7 +3,7 @@ import { Button } from 'primeng/button';
 import { ProgressBar } from 'primeng/progressbar';
 import { fmtBytes } from '../../core/format';
 import { SHARE_ICON } from '../../core/platform';
-import { Fetcher, fetchTarget, fmtEta, homeUrl } from '../../core/transfer';
+import { Fetcher, fetchTarget, fmtTransfer, homeUrl } from '../../core/transfer';
 
 type State = 'connecting' | 'receiving' | 'done' | 'error';
 
@@ -217,7 +217,7 @@ export class Fetch implements OnInit, OnDestroy {
           this.idx.set(i);
           this.total.set(total);
           this.pct.set(pct);
-          this.eta.set(fmtEta(eta));
+          this.eta.set(fmtTransfer(eta));
         },
         onFiles: (files) => {
           this.files.set(files.map((file) => ({ file, url: URL.createObjectURL(file) })));
