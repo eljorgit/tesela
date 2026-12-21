@@ -203,6 +203,56 @@ export class EditorStore {
   readonly format = signal<Format>(readFormat());
   readonly base = computed(() => baseSize(this.format()));
   readonly isPost = computed(() => this.format().kind === 'post');
+  /** Fotos del collage ocultas desde las capas: dónde estaban y el diseño de antes. */
+  readonly parked = signal<{ id: string; at: number; layout: LayoutNode; presetId: string; creative: CreativeLayout | null }[]>([]);
+
+  /** Oculta una foto del collage: el collage pasa a tener una menos (la foto no se borra). */
+  hideCell(id: string) {
+    const i = this.media().findIndex((m) => m.id === id);
+    if (i < 0 || this.media().length <= 1) return;
+    this.pause();
+    this.parked.update((l) => [...l, { id, at: i, layout: cloneLayout(this.layout()), presetId: this.presetId(), creative: this.creative() }]);
+    this.media.update((l) => l.filter((m) => m.id !== id));
+    if (this.selectedId() === id) this.selectedId.set(null);
+    this.relayout();
+  }
+
+  /** Saca una foto del collage y la pone encima como capa suelta (en la posición `to`). */
+  cellToLayer(id: string, to?: number): string | null {
+    if (this.media().length <= 1 || !this.media().some((m) => m.id === id)) return null;
+    this.pause();
+    this.media.update((l) => l.filter((m) => m.id !== id));
+    if (this.selectedId() === id) this.selectedId.set(null);
+    const s = this.newSticker(id, false);
+    this.stickers.update((l) => {
+      const n = [...l];
+      n.splice(to === undefined ? n.length : Math.max(0, Math.min(n.length, to)), 0, s);
+      return n;
+    });
+    this.relayout();
+    return s.id;
+  }
+
+  /** La vuelve a poner donde estaba y, si cuadra, con el diseño que tenía. */
+  showCell(id: string) {
+    const p = this.parked().find((x) => x.id === id);
+    const m = this.registry.get(id);
+    if (!p || !m) return;
+    this.parked.update((l) => l.filter((x) => x.id !== id));
+    this.media.update((l) => {
+      const n = [...l];
+      n.splice(Math.min(p.at, n.length), 0, m);
+      return n;
+    });
+    const count = (l: LayoutNode): number => (l.kind === 'leaf' ? 1 : l.children.reduce((a, c) => a + count(c), 0));
+    if (count(p.layout) === this.media().length) {
+      this.layout.set(cloneLayout(p.layout));
+      this.presetId.set(p.presetId);
+      this.creative.set(p.creative);
+      this.touch();
+    } else this.relayout();
+  }
+
   /** Recibir desde otro dispositivo: la ventana del QR y qué hacer con lo que llegue. */
   readonly receiveOpen = signal(false);
   receiveHandler: ((files: File[]) => void) | null = null;
@@ -1089,6 +1139,7 @@ export class EditorStore {
       texts: this.texts(),
       scenes: this.liveScenes(),
       stickers: this.stickers(),
+      parked: this.parked(),
     });
   }
 
@@ -1173,11 +1224,13 @@ export class EditorStore {
 
   /** Fotos de las capas de todas las historias. */
   private allStickerMediaIds(): string[] {
-    const out = new Set(this.stickers().flatMap((s) => [s.mediaId, ...(s.extra ?? []).map((e) => e.mediaId)]).filter(Boolean));
+    const out = new Set([...this.stickers().flatMap((s) => [s.mediaId, ...(s.extra ?? []).map((e) => e.mediaId)]), ...this.parked().map((p) => p.id)].filter(Boolean));
     this.stories().forEach((js, i) => {
       if (i === this.current()) return;
       try {
-        for (const s of (JSON.parse(js).stickers ?? []) as Sticker[]) for (const id of [s.mediaId, ...(s.extra ?? []).map((e) => e.mediaId)]) if (id) out.add(id);
+        const st = JSON.parse(js);
+        for (const s of (st.stickers ?? []) as Sticker[]) for (const id of [s.mediaId, ...(s.extra ?? []).map((e) => e.mediaId)]) if (id) out.add(id);
+        for (const p of (st.parked ?? []) as { id: string }[]) out.add(p.id);
       } catch {
         /* nada */
       }
@@ -1377,6 +1430,7 @@ export class EditorStore {
     this.style.set(s.style);
     this.story.set(s.story);
     this.texts.set((s.texts ?? []).map((t: TextItem) => ({ ...t })));
+    this.parked.set((s.parked ?? []).filter((p: { id: string }) => this.registry.has(p.id)));
     this.stickers.set(
       (s.stickers ?? [])
         .filter((x: Sticker) => (x.kind === 'deco' || x.kind === 'holder' ? true : this.registry.has(x.mediaId)))
@@ -1707,6 +1761,7 @@ export class EditorStore {
   /** Deja el editor vacío (sin tocar lo guardado). */
   private resetEditor() {
     this.pause();
+    this.parked.set([]);
     this.registry.forEach(disposeMedia);
     this.registry.clear();
     this.media.set([]);

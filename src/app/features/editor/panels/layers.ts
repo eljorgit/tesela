@@ -37,6 +37,7 @@ type Drag =
           [class.drop-after]="target()?.key === r.key && target()?.pos === 'after'"
           [class.drop-in]="target()?.key === r.key && target()?.pos === 'in'"
           (click)="select(r)"
+          (contextmenu)="openMenu($event, { row: r })"
         >
           <span class="grip" (pointerdown)="start($event, { what: 'row', row: r })" title="Arrastrar"><i class="bi bi-grip-vertical"></i></span>
           @if (r.kind === 'text') {
@@ -62,19 +63,52 @@ type Drag =
       <div class="layer group" (click)="openCells.set(!openCells())">
         <span class="grip"><i [class]="openCells() ? 'bi bi-chevron-down' : 'bi bi-chevron-right'"></i></span>
         <span class="th"><i class="bi bi-grid-1x2"></i></span>
-        <span class="name">Collage · {{ store.media().length }}</span>
+        <span class="name">Collage · {{ store.media().length }}{{ store.parked().length ? ' (+' + store.parked().length + ' ocultas)' : '' }}</span>
       </div>
       @if (openCells()) {
-        <div class="cells">
-          @for (m of store.media(); track m.id) {
-            <span class="cell" (pointerdown)="start($event, { what: 'cell', mediaId: m.id, thumb: m.thumb })" title="Arrastra a un marco para ponerla dentro">
-              <img [src]="m.thumb" alt="" />
-            </span>
-          }
-        </div>
+        @for (m of store.media(); track m.id; let i = $index) {
+          <div class="layer child cellrow" [class.active]="store.selectedId() === m.id" (click)="selectCell(m.id)" (contextmenu)="openMenu($event, { cell: m.id })">
+            <span class="grip" (pointerdown)="start($event, { what: 'cell', mediaId: m.id, thumb: m.thumb })" title="Arrastra a un marco, o fuera del collage para quitarla"><i class="bi bi-grip-vertical"></i></span>
+            <span class="th photo"><img [src]="m.thumb" alt="" /></span>
+            <span class="name">{{ (m.kind === 'video' ? 'Vídeo ' : 'Foto ') + (i + 1) }}</span>
+            @if (store.media().length > 1) {
+              <button class="eye" (click)="$event.stopPropagation(); store.hideCell(m.id)" aria-label="Ocultar" title="Ocultar (el collage pasa a tener una menos)"><i class="bi bi-eye"></i></button>
+            }
+          </div>
+        }
+        @for (p of parkedThumbs(); track p.id) {
+          <div class="layer child cellrow off">
+            <span class="grip"></span>
+            <span class="th photo"><img [src]="p.thumb" alt="" /></span>
+            <span class="name">Oculta</span>
+            <button class="eye" (click)="$event.stopPropagation(); store.showCell(p.id)" aria-label="Mostrar" title="Mostrar"><i class="bi bi-eye-slash"></i></button>
+          </div>
+        }
       }
       <p class="hint">Arrastra para cambiar el orden, a un marco para meter una foto, o al lienzo para colocarla. El ojo oculta sin borrar.</p>
     </div>
+    @if (menu(); as mn) {
+      <div class="ctx-back" (click)="menu.set(null)" (contextmenu)="$event.preventDefault(); menu.set(null)"></div>
+      <div class="ctx" [style.left.px]="mn.x" [style.top.px]="mn.y">
+        @if (mn.row; as r) {
+          <button (click)="act('front')"><i class="bi bi-front"></i> Al frente</button>
+          <button (click)="act('up')"><i class="bi bi-arrow-up"></i> Adelante</button>
+          <button (click)="act('down')"><i class="bi bi-arrow-down"></i> Atrás</button>
+          <button (click)="act('back')"><i class="bi bi-back"></i> Al fondo</button>
+          <hr />
+          <button (click)="act('hide')"><i [class]="r.hidden ? 'bi bi-eye' : 'bi bi-eye-slash'"></i> {{ r.hidden ? 'Mostrar' : 'Ocultar' }}</button>
+          <button (click)="act('dup')"><i class="bi bi-copy"></i> Duplicar</button>
+          <button class="danger" (click)="act('del')"><i class="bi bi-trash3"></i> Eliminar</button>
+        } @else {
+          <button (click)="act('cellTop')"><i class="bi bi-layers"></i> Poner encima del collage</button>
+          @if (store.media().length > 1) {
+            <button (click)="act('cellHide')"><i class="bi bi-eye-slash"></i> Ocultar</button>
+          }
+          <hr />
+          <button class="danger" (click)="act('cellDel')"><i class="bi bi-trash3"></i> Quitar del collage</button>
+        }
+      </div>
+    }
     @if (drag(); as d) {
       <div class="ghost" [style.left.px]="pos().x" [style.top.px]="pos().y">
         @if (d.what === 'row' && d.row.kind === 'text') {
@@ -168,6 +202,10 @@ type Drag =
       object-fit: contain;
       padding: 3px;
     }
+    .th.photo img {
+      object-fit: cover;
+      padding: 0;
+    }
     .th i {
       font-size: 18px;
     }
@@ -214,6 +252,28 @@ type Drag =
       cursor: grab;
       border: 1px solid var(--line);
     }
+    .cell {
+      position: relative;
+    }
+    .cell.off img {
+      opacity: 0.35;
+    }
+    .ceye {
+      position: absolute;
+      right: 2px;
+      bottom: 2px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 0;
+      background: rgba(0, 0, 0, 0.65);
+      color: #fff;
+      font-size: 12px;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      padding: 0;
+    }
     .cell img {
       width: 100%;
       height: 100%;
@@ -225,6 +285,48 @@ type Drag =
       color: var(--muted);
       margin: 8px 0 0;
       line-height: 1.45;
+    }
+    .ctx-back {
+      position: fixed;
+      inset: 0;
+      z-index: 2500;
+    }
+    .ctx {
+      position: fixed;
+      z-index: 2501;
+      min-width: 210px;
+      background: #18181b;
+      border: 1px solid #27272a;
+      border-radius: 12px;
+      padding: 6px;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+    }
+    .ctx button {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      border: 0;
+      background: transparent;
+      color: var(--text);
+      font: inherit;
+      font-size: 13.5px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      text-align: left;
+    }
+    .ctx button:hover {
+      background: #27272a;
+    }
+    .ctx button.danger {
+      color: #ff8a8a;
+    }
+    .ctx hr {
+      border: 0;
+      border-top: 1px solid #27272a;
+      margin: 4px 0;
     }
     .ghost {
       position: fixed;
@@ -251,10 +353,15 @@ type Drag =
 })
 export class Layers {
   readonly store = inject(EditorStore);
-  readonly openCells = signal(false);
+  readonly openCells = signal(true);
   readonly drag = signal<Drag | null>(null);
   readonly pos = signal({ x: 0, y: 0 });
   readonly target = signal<{ key: string; pos: 'before' | 'after' | 'in' } | null>(null);
+
+  readonly parkedThumbs = computed(() => {
+    this.store.version();
+    return this.store.parked().map((p) => ({ id: p.id, thumb: this.store.mediaById(p.id)?.thumb ?? '' }));
+  });
 
   readonly rows = computed<Row[]>(() => {
     this.store.version();
@@ -308,6 +415,42 @@ export class Layers {
   }
 
   private dragEnd = 0;
+
+  // ---- Menú del clic derecho ----
+  readonly menu = signal<{ x: number; y: number; row?: Row; cell?: string } | null>(null);
+
+  openMenu(e: MouseEvent, t: { row?: Row; cell?: string }) {
+    e.preventDefault();
+    e.stopPropagation();
+    this.menu.set({ x: Math.min(e.clientX, innerWidth - 230), y: Math.min(e.clientY, innerHeight - 320), ...t });
+  }
+
+  act(a: string) {
+    const m = this.menu();
+    this.menu.set(null);
+    if (!m) return;
+    const st = this.store;
+    if (m.cell) {
+      if (a === 'cellTop') st.cellToLayer(m.cell);
+      else if (a === 'cellHide') st.hideCell(m.cell);
+      else if (a === 'cellDel') st.removeMedia(m.cell);
+      return;
+    }
+    const r = m.row!;
+    const text = r.kind === 'text';
+    if (a === 'front') text ? st.textToEdge(r.id, true) : st.stickerToEdge(r.id, true);
+    else if (a === 'back') text ? st.textToEdge(r.id, false) : st.stickerToEdge(r.id, false);
+    else if (a === 'up') text ? st.reorderText(r.id, 1) : st.reorderSticker(r.id, 1);
+    else if (a === 'down') text ? st.reorderText(r.id, -1) : st.reorderSticker(r.id, -1);
+    else if (a === 'hide') st.setHidden(r.kind, r.id, !r.hidden);
+    else if (a === 'dup') text ? st.duplicateText(r.id) : st.duplicateSticker(r.id);
+    else if (a === 'del') text ? st.removeText(r.id) : st.removeSticker(r.id);
+  }
+
+  selectCell(id: string) {
+    if (performance.now() - this.dragEnd < 300) return;
+    this.store.select(id);
+  }
 
   select(r: Row) {
     // El clic que llega al soltar un arrastre no cuenta.
@@ -363,7 +506,9 @@ export class Layers {
     const holder = row.kind === 'sticker' && row.s.kind === 'holder';
     const photo = d.what === 'slot' || d.what === 'cell' || (d.what === 'row' && d.row.kind === 'sticker' && !d.row.s.kind);
     if (holder && photo) return { key, pos: 'in' };
-    if (d.what !== 'row' || d.row.kind !== row.kind || d.row.key === key) return null;
+    // Una foto del collage entre las capas: sale del collage y queda encima, ahí.
+    const fromCell = d.what === 'cell' && row.kind === 'sticker';
+    if (!fromCell && (d.what !== 'row' || d.row.kind !== row.kind || d.row.key === key)) return null;
     const r = el.getBoundingClientRect();
     return { key, pos: y < r.top + r.height / 2 ? 'before' : 'after' };
   }
@@ -376,6 +521,11 @@ export class Layers {
       const fx = (x - cr.left) / cr.width;
       const fy = (y - cr.top) / cr.height;
       if (d.what === 'row') return this.store.placeLayer(d.row.kind, d.row.id, fx, fy);
+      if (d.what === 'cell') {
+        const id = this.store.cellToLayer(d.mediaId);
+        if (id) this.store.placeLayer('sticker', id, fx, fy);
+        return;
+      }
       if (d.what === 'slot') {
         const id = this.store.detachSlot(d.slot.holderId, d.slot.slot);
         if (id) this.store.placeLayer('sticker', id, fx, fy);
@@ -385,6 +535,11 @@ export class Layers {
     }
     const t = this.target();
     if (!t) {
+      // Una foto del collage arrastrada fuera de su grupo: se oculta (el collage pasa a una menos).
+      if (d.what === 'cell' && !document.elementsFromPoint(x, y).some((n) => (n as HTMLElement).classList?.contains('cellrow') || (n as HTMLElement).classList?.contains('group'))) {
+        this.store.hideCell(d.mediaId);
+        return;
+      }
       // Una foto sacada de un marco a la lista: queda suelta y oculta.
       if (d.what === 'slot' && !this.overRow(x, y, 'h:' + d.slot.holderId)) this.store.detachSlot(d.slot.holderId, d.slot.slot);
       return;
@@ -400,6 +555,11 @@ export class Layers {
         if (id) this.store.photoIntoHolder(id, row.id, slot);
         else this.store.setHolderMedia(row.id, d.slot.mediaId, slot);
       }
+      return;
+    }
+    if (d.what === 'cell' && row.kind === 'sticker') {
+      const at = this.store.stickers().findIndex((it) => it.id === row.id);
+      this.store.cellToLayer(d.mediaId, t.pos === 'before' ? at + 1 : at);
       return;
     }
     if (d.what !== 'row' || d.row.kind !== row.kind) return;
