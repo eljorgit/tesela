@@ -1,4 +1,5 @@
-import { ApplicationConfig, isDevMode, provideBrowserGlobalErrorListeners } from '@angular/core';
+import { ApplicationConfig, ErrorHandler, isDevMode, provideBrowserGlobalErrorListeners } from '@angular/core';
+import { ReportingErrorHandler } from './core/report';
 import { provideServiceWorker } from '@angular/service-worker';
 import { definePreset } from '@primeuix/themes';
 import Aura from '@primeuix/themes/aura';
@@ -61,6 +62,7 @@ const Noir = definePreset(Aura, {
 export const appConfig = (runtimeLicense = ''): ApplicationConfig => ({
   providers: [
     provideBrowserGlobalErrorListeners(),
+    { provide: ErrorHandler, useClass: ReportingErrorHandler },
     // Instalable como app y funciona sin conexión.
     provideServiceWorker('ngsw-worker.js', {
       enabled: !isDevMode(),
