@@ -2,7 +2,7 @@ import { Component, OnDestroy, OnInit, signal } from '@angular/core';
 import { Button } from 'primeng/button';
 import { ProgressBar } from 'primeng/progressbar';
 import { fmtBytes } from '../../core/format';
-import { SHARE_ICON } from '../../core/platform';
+import { SHARE_ICON, shareFiles } from '../../core/platform';
 import { Fetcher, fetchTarget, fmtTransfer, homeUrl } from '../../core/transfer';
 
 type State = 'connecting' | 'receiving' | 'done' | 'error';
@@ -43,12 +43,18 @@ interface Got {
                   <video [src]="f.url" muted playsinline preload="metadata"></video>
                 }
                 <span class="name" data-no-tr>{{ f.file.name }}<small>{{ size(f.file.size) }}</small></span>
+                @if (canShare() && files().length > 1) {
+                  <button class="dl" (click)="share([f.file])" aria-label="Compartir"><i [class]="shareIcon"></i></button>
+                }
                 <a class="dl" [href]="f.url" [download]="f.file.name" aria-label="Descargar"><i class="bi bi-download"></i></a>
               </div>
             }
           </div>
           @if (canShare()) {
             <p-button [label]="files().length === 1 ? 'Compartir' : 'Compartir todo'" [icon]="shareIcon" size="large" (onClick)="share()" />
+            @if (shareError()) {
+              <p class="share-err">{{ shareError() }}</p>
+            }
             <p class="muted small">Desde Compartir puedes abrirlo en Instagram o guardarlo en la galería.</p>
           }
           <p-button
@@ -164,6 +170,15 @@ interface Got {
       color: var(--text);
       font-size: 18px;
       padding: 6px 10px;
+      background: none;
+      border: 0;
+      cursor: pointer;
+    }
+    .share-err {
+      color: #fca5a5;
+      font-size: 13px;
+      margin: 8px 0 0;
+      text-align: center;
     }
     .go-home {
       margin-top: 14px;
@@ -241,12 +256,11 @@ export class Fetch implements OnInit, OnDestroy {
     }
   }
 
-  async share() {
-    try {
-      await navigator.share({ files: this.files().map((f) => f.file) });
-    } catch {
-      /* cancelado */
-    }
+  readonly shareError = signal('');
+  async share(files = this.files().map((f) => f.file)) {
+    this.shareError.set('');
+    const err = await shareFiles(files);
+    if (err) this.shareError.set(err);
   }
 
   async downloadAll() {
