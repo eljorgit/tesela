@@ -29,6 +29,10 @@ export interface SceneItem {
     vh: number;
     slots: { path: string; x: number; y: number; w: number; h: number; mediaId?: string; inner?: { x: number; y: number; z: number } | null }[];
     empty: boolean;
+    /** Tamaño (1 = el normal), giro propio y si llena la celda. */
+    size: number;
+    rot: number;
+    fill: boolean;
   };
 }
 
@@ -688,11 +692,19 @@ function drawFrameCell(
   placeholder: boolean,
 ) {
   const t = item.transform;
-  const fit = Math.min(w / f.vw, h / f.vh) * 0.92 * (t.scale || 1);
+  const base = f.fill ? Math.max(w / f.vw, h / f.vh) : Math.min(w / f.vw, h / f.vh) * 0.92;
+  const fit = base * f.size * (t.scale || 1);
   const fw = f.vw * fit;
   const fh = f.vh * fit;
-  const fx = x + (w - fw) / 2 + (t.x || 0) * w;
-  const fy = y + (h - fh) / 2 + (t.y || 0) * h;
+  const cx = x + w / 2 + (t.x || 0) * w;
+  const cy = y + h / 2 + (t.y || 0) * h;
+  const rot = f.rot + (t.rotation || 0);
+  // Todo el marco (fotos y dibujo) gira y escala alrededor de su centro.
+  ctx.translate(cx, cy);
+  if (rot) ctx.rotate(rot);
+  ctx.translate(-cx, -cy);
+  const fx = cx - fw / 2;
+  const fy = cy - fh / 2;
   for (const ho of f.slots) {
     const hm = ho.mediaId ? drawables.get(ho.mediaId) : null;
     if (!hm && !(f.empty && placeholder)) continue;

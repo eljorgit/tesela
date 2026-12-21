@@ -238,6 +238,9 @@ export class EditorStore {
       vh: hd.h,
       slots: holes.map((h, i) => ({ path: holePath(h), x: h.x, y: h.y, w: h.w, h: h.h, mediaId: i ? s.extra?.[i - 1]?.mediaId : s.mediaId, inner: i ? s.extra?.[i - 1]?.inner : s.inner })),
       empty: !s.clear,
+      size: Math.max(0.05, s.w / 620),
+      rot: s.rotation || 0,
+      fill: !!s.fillCell,
     };
   }
 
@@ -2116,6 +2119,14 @@ export class EditorStore {
   toggleFill(id: string) {
     const m = this.find(id);
     if (!m) return;
+    // Marco del collage: doble toque lo amplía hasta llenar la celda (o vuelve a verse entero).
+    if (m.frameOf) {
+      const s = this.stickers().find((x) => x.id === m.frameOf);
+      if (!s) return;
+      this.resetTransform(id);
+      this.updateSticker(s.id, { fillCell: !s.fillCell, w: 620, rotation: 0 });
+      return;
+    }
     const t = this.currentTransform(m);
     const isDefault = Math.abs(t.scale - 1) < 0.01 && Math.abs(t.x) < 0.005 && Math.abs(t.y) < 0.005 && Math.abs(t.rotation) < 0.001;
     if (isDefault) this.fitInside(id);
