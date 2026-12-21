@@ -876,4 +876,6 @@ export const EN: Record<string, string> = {
   'El sistema no ha dejado compartirlos todos juntos (puede que pesen demasiado). Prueba de uno en uno o descárgalos.': 'The system didn’t allow sharing them all together (they may be too large). Try one by one or download them.',
   'El sistema no ha dejado compartir este archivo (puede que pese demasiado). Descárgalo.': 'The system didn’t allow sharing this file (it may be too large). Download it instead.',
   'No se ha podido compartir. Prueba a descargarlo.': 'Couldn’t share. Try downloading it.',
+  'Algo ha fallado. Si se repite, avísanos y lo arreglamos.': 'Something went wrong. If it happens again, let us know and we’ll fix it.',
+  'Avisar': 'Report',
 };

@@ -50,6 +50,7 @@ import { holderCanvas, holderDef, holderThumb, stickerCanvas } from './decor';
 import { holePath } from './holders';
 import { alphaBox, croppedCanvas, shapeSvgPath } from './crop-shape';
 import { straightenDeg } from './straighten';
+import { watchErrors } from './report';
 import { CellShape, CreativeKind, CreativeLayout, creativeSupports } from './shapes';
 
 export interface NoticeAction {
@@ -1632,6 +1633,8 @@ export class EditorStore {
   }
 
   /** Aviso breve. Con `action`, el aviso muestra un botón y no se cierra solo. */
+  private readonly errorWatch = watchErrors((text, action) => this.notify(text, action));
+
   notify(text: string, action?: NoticeAction) {
     this.messages.update((m) => [...m, { text, action }]);
   }

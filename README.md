@@ -35,7 +35,7 @@ Entra en **[tesela.malvioapps.com](https://tesela.malvioapps.com)** desde el mó
 
 ## Qué puedes hacer
 
-- **Collages de 1 a 10 fotos y vídeos**, mezclados, en formato **historia (9:16)** o **post** (cuadrado 1:1, o vertical 4:5 y 3:4).
+- **Collages de fotos y vídeos**, mezclados (hasta 10 por historia y 20 por post), en formato **historia (9:16)** o **post** (cuadrado 1:1, o vertical 4:5 y 3:4).
 - **Carruseles panorámicos:** un post de hasta 10 diapositivas en el que una foto puede cruzar de una a la siguiente. Se exporta un archivo por diapositiva.
 - **Varias historias o posts a la vez:** eliges muchas fotos, las repartes en un organizador tocándolas y lo exportas todo junto.
 - **Plantillas:** guarda un diseño y compártelo con un enlace o un QR.
@@ -154,6 +154,14 @@ scripts/
 ```
 
 **Idiomas:** español en `/` e inglés en `/en/` (`/es/` redirige a `/`). Los textos en inglés están en `src/app/core/i18n-en.ts`.
+
+## Licencia y colaborar
+
+El código es libre, con licencia [MIT](LICENSE). Las librerías, modelos e imágenes de terceros conservan su licencia: están en [THIRD_PARTY.md](THIRD_PARTY.md).
+
+- ¿Algo falla? [Abre una incidencia](https://github.com/eljorgit/tesela/issues/new?labels=bug) (dentro de la app, el aviso de error tiene un botón **Avisar** que la rellena por ti).
+- ¿Quieres colaborar? Lee [CONTRIBUTING.md](CONTRIBUTING.md) y el [código de conducta](CODE_OF_CONDUCT.md).
+- Fallos de seguridad, en privado: [SECURITY.md](SECURITY.md).
 
 Las fotos de los ejemplos son del [WordPress Photo Directory](https://wordpress.org/photos/), con licencia CC0. Se descargan al compilar (`scripts/examples.mjs`).
 

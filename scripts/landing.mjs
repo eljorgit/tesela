@@ -176,6 +176,7 @@ const T = {
     footerBy: 'Hecha por Jorge',
     footerTag: 'Collages de fotos y vídeos que se hacen en tu propio dispositivo.',
     photosCredit: 'Fotos de los ejemplos:',
+    reportBug: 'Avisar de un fallo',
     other: { lang: 'en', label: 'English', href: 'en/' },
     ogLocale: 'es_ES',
     ogAlt: 'Logo de tesela',
@@ -230,6 +231,7 @@ const T = {
     footerBy: 'Made by Jorge',
     footerTag: 'Photo and video collages made on your own device.',
     photosCredit: 'Example photos:',
+    reportBug: 'Report a bug',
     other: { lang: 'es', label: 'Español', href: '../' },
     ogLocale: 'en_US',
     ogAlt: 'tesela logo',
@@ -293,6 +295,7 @@ function landingHtml(t, prefix) {
       <nav class="l-foot-links">
         <a href="${prefix}${t.privacyPath}"><i class="bi bi-shield-lock"></i> ${esc(t.privacyLink)}</a>
         <a href="https://github.com/eljorgit/tesela" rel="noopener"><i class="bi bi-github"></i> GitHub</a>
+        <a href="https://github.com/eljorgit/tesela/issues/new?labels=bug&body=${encodeURIComponent(`tesela ${pkg.version}`)}" rel="noopener"><i class="bi bi-bug"></i> ${esc(t.reportBug)}</a>
         <span class="l-ver">v${pkg.version}</span>
       </nav>
     </div>
