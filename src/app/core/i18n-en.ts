@@ -878,4 +878,5 @@ export const EN: Record<string, string> = {
   'No se ha podido compartir. Prueba a descargarlo.': 'Couldn’t share. Try downloading it.',
   'Algo ha fallado. Si se repite, avísanos y lo arreglamos.': 'Something went wrong. If it happens again, let us know and we’ll fix it.',
   'Avisar': 'Report',
+  'Recientes ({})': 'Recent ({})',
 };
