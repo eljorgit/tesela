@@ -230,6 +230,8 @@ function splitEmojis(s: string): string[] {
           autocomplete="off"
           [placeholder]="emojiPlaceholder"
           (input)="onEmojiInput($event)"
+          (compositionstart)="composing = true"
+          (compositionend)="composing = false; onEmojiInput($event)"
         />
         @if (shortcut.length) {
           <span class="kbd-hint" aria-hidden="true">
@@ -415,7 +417,11 @@ export class TextPanel {
     if (this.emojiOpen()) setTimeout(() => this.emojiField()?.nativeElement.focus(), 50);
   }
 
+  /** El panel de emojis de Windows (Win + .) y algunos teclados escriben como un IME: mientras
+   * dura la composición no se toca el campo, o al vaciarlo el sistema vuelve a escribir el emoji. */
+  composing = false;
   onEmojiInput(e: Event) {
+    if (this.composing || (e as InputEvent).isComposing) return;
     const el = e.target as HTMLInputElement;
     const found = splitEmojis(el.value);
     if (!found.length) return;
