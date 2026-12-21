@@ -5,7 +5,7 @@ import { Button } from 'primeng/button';
 import { Dialog } from 'primeng/dialog';
 import { ProgressBar } from 'primeng/progressbar';
 import { EditorStore } from '../core/editor-store';
-import { Receiver, fmtEta } from '../core/transfer';
+import { Receiver, fmtTransfer } from '../core/transfer';
 
 type State = 'starting' | 'ready' | 'connected' | 'receiving' | 'error';
 
@@ -154,7 +154,7 @@ export class ReceiveDialog {
       this.rx = await Receiver.start({
         onConnected: () => this.state.set('connected'),
         onProgress: (i, total, pct, name, eta) => {
-          this.eta.set(fmtEta(eta));
+          this.eta.set(fmtTransfer(eta));
           this.state.set('receiving');
           this.fileIdx.set(i);
           this.fileTotal.set(total);

@@ -2,7 +2,7 @@ import { Component, effect, input, model, signal } from '@angular/core';
 import { Button } from 'primeng/button';
 import { Dialog } from 'primeng/dialog';
 import { ProgressBar } from 'primeng/progressbar';
-import { Offer, fmtEta } from '../core/transfer';
+import { Offer, fmtTransfer } from '../core/transfer';
 
 type State = 'starting' | 'waiting' | 'sending' | 'sent' | 'error';
 
@@ -142,7 +142,7 @@ export class OfferDialog {
           this.idx.set(i);
           this.total.set(total);
           this.pct.set(pct);
-          this.eta.set(fmtEta(eta));
+          this.eta.set(fmtTransfer(eta));
         },
         onSent: () => this.state.set('sent'),
         onError: (msg) => {

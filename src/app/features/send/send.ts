@@ -2,7 +2,7 @@ import { openPicker } from '../../core/pick';
 import { Component, OnDestroy, OnInit, signal } from '@angular/core';
 import { Button } from 'primeng/button';
 import { ProgressBar } from 'primeng/progressbar';
-import { Sender, fmtEta, homeUrl, sendTarget } from '../../core/transfer';
+import { Sender, fmtTransfer, homeUrl, sendTarget } from '../../core/transfer';
 import { ProjectSummary, listProjects } from '../../core/persistence';
 import { packProject } from '../../core/project-share';
 import { lang } from '../../core/i18n';
@@ -300,7 +300,7 @@ export class Send implements OnInit, OnDestroy {
     try {
       this.eta.set('calculando…');
       await sender.send(files, (i, total, pct, name, eta) => {
-        this.eta.set(fmtEta(eta));
+        this.eta.set(fmtTransfer(eta));
         this.idx.set(i);
         this.total.set(total);
         this.pct.set(pct);
