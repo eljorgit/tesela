@@ -176,13 +176,19 @@
   gap: 6px;
   min-width: 0;
   .nm {
-    min-width: 0;
+    flex: 0 0 auto;
+    max-width: 60%;
+    min-width: min(19ch, 60%);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
   .sz {
-    flex: none;
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     color: var(--muted);
     &::before {
       content: '· ';

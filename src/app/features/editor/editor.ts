@@ -32,6 +32,7 @@ function readCollapsed() {
   styleUrl: './editor.scss',
 })
 export class Editor {
+  readonly secText = (v: number) => `${(v ?? 0).toFixed(1)} s`;
   readonly pick = openPicker;
   /** Ancho del panel lateral en escritorio, como fracción de la pantalla (se recuerda). */
   private readonly host = inject(ElementRef<HTMLElement>);

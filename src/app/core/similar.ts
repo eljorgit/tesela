@@ -10,6 +10,8 @@ export interface PhotoInfo {
   id: string;
   vec: Float32Array;
   sharp: number;
+  /** Miniatura en grises (32×32, centrada y normalizada): para no tomar por repetidas dos fotos que solo se parecen. */
+  px?: Float32Array;
 }
 
 let embedder: Promise<any | null> | null = null;
@@ -72,6 +74,28 @@ function sharpness(c: HTMLCanvasElement): number {
 }
 
 /** Huella simple sin modelo: miniatura 12×12 en color, normalizada. */
+function grayVec(c: HTMLCanvasElement): Float32Array {
+  const N = 32;
+  const t = document.createElement('canvas');
+  t.width = N;
+  t.height = N;
+  const ctx = t.getContext('2d', { willReadFrequently: true })!;
+  ctx.drawImage(c, 0, 0, N, N);
+  const d = ctx.getImageData(0, 0, N, N).data;
+  const v = new Float32Array(N * N);
+  let mean = 0;
+  for (let i = 0, j = 0; i < d.length; i += 4, j++) mean += v[j] = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+  mean /= v.length;
+  let norm = 0;
+  for (let i = 0; i < v.length; i++) {
+    v[i] -= mean;
+    norm += v[i] * v[i];
+  }
+  norm = Math.sqrt(norm) || 1;
+  for (let i = 0; i < v.length; i++) v[i] /= norm;
+  return v;
+}
+
 function simpleVec(c: HTMLCanvasElement): Float32Array {
   const t = document.createElement('canvas');
   t.width = 12;
@@ -130,7 +154,7 @@ export async function analyzePhotos(items: MediaItem[], onProgress?: (done: numb
           vec = simpleVec(c);
         }
       } else vec = simpleVec(c);
-      info = { id: m.id, vec, sharp: m.kind === 'image' ? sharpness(c) : 0 };
+      info = { id: m.id, vec, sharp: m.kind === 'image' ? sharpness(c) : 0, px: grayVec(c) };
       cache.set(m.id, info);
       // Ceder al navegador para que no se congele con muchas fotos.
       await new Promise((r) => setTimeout(r, 0));
@@ -147,9 +171,15 @@ export function findDuplicates(infos: PhotoInfo[], kinds: Map<string, string>, m
   const photos = infos.filter((p) => kinds.get(p.id) === 'image');
   const parent = photos.map((_, i) => i);
   const find = (i: number): number => (parent[i] === i ? i : (parent[i] = find(parent[i])));
+  // Repetidas de verdad: se parecen por el modelo Y casi píxel a píxel (dos capturas de la misma
+  // pantalla con distinto texto, o dos fotos del mismo sitio, no lo son). Sin cadenas: cada foto
+  // tiene que parecerse a la primera de su grupo.
+  const same = (a: PhotoInfo, b: PhotoInfo) => cosine(a.vec, b.vec) >= T && (!a.px || !b.px || cosine(a.px, b.px) >= 0.985);
   for (let i = 0; i < photos.length; i++) {
     for (let j = i + 1; j < photos.length; j++) {
-      if (cosine(photos[i].vec, photos[j].vec) >= T) parent[find(i)] = find(j);
+      if (find(j) !== j) continue;
+      const root = find(i);
+      if (same(photos[root], photos[j]) && same(photos[i], photos[j])) parent[j] = root;
     }
   }
   const groups = new Map<number, PhotoInfo[]>();

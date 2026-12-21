@@ -44,8 +44,8 @@ function splitEmojis(s: string): string[] {
       <div class="label-row">
         <div class="label">{{ s.kind === 'deco' ? 'Pegatina elegida' : s.kind === 'holder' ? 'Marco elegido' : isVideo(s) ? 'Vídeo elegido' : 'Foto elegida' }}</div>
         <div class="mini-actions">
-          <button (click)="store.reorderSticker(s.id, 1)" aria-label="Delante" title="Delante"><i class="bi bi-front"></i></button>
-          <button (click)="store.reorderSticker(s.id, -1)" aria-label="Detrás" title="Detrás"><i class="bi bi-back"></i></button>
+          <button (click)="store.reorderSticker(s.id, 1)" [disabled]="!store.canStickerGo(s.id, 1)" aria-label="Delante" title="Delante"><i class="bi bi-front"></i></button>
+          <button (click)="store.reorderSticker(s.id, -1)" [disabled]="!store.canStickerGo(s.id, -1)" aria-label="Detrás" title="Detrás"><i class="bi bi-back"></i></button>
           <button class="danger" (click)="store.removeSticker(s.id)" aria-label="Quitar" title="Quitar"><i class="bi bi-trash3"></i></button>
         </div>
       </div>

@@ -126,9 +126,11 @@ export class Toasts {
   /** Los avisos con «Deshacer» se van cuando ya no hay nada que deshacer. */
   private readonly sweep = setInterval(() => {
     const v = this.visible();
+    // Si se abre un diálogo con avisos a la vista, los avisos suben para no tapar sus botones.
+    if (v.length) this.top.set(!!document.querySelector('.p-dialog-mask, [role="dialog"][aria-modal="true"]'));
     const keep = v.filter((t) => !t.action?.alive || t.action.alive());
     if (keep.length !== v.length) this.visible.set(keep);
-  }, 800);
+  }, 300);
 
   dismiss(id: number) {
     this.visible.update((v) => v.filter((t) => t.id !== id));
