@@ -48,7 +48,7 @@ import { tr } from './i18n';
 import { NoPersonError, removeBackground } from './cutout';
 import { holderCanvas, holderDef, holderThumb, stickerCanvas } from './decor';
 import { holePath } from './holders';
-import { alphaBox, croppedCanvas } from './crop-shape';
+import { alphaBox, croppedCanvas, shapeSvgPath } from './crop-shape';
 import { CellShape, CreativeKind, CreativeLayout, creativeSupports } from './shapes';
 
 export interface NoticeAction {
@@ -190,7 +190,20 @@ export class EditorStore {
   readonly holderMedia = computed(() => {
     this.version();
     const inCells = new Set(this.media().map((m) => m.id));
-    const ids = [...new Set(this.stickers().filter((s) => s.kind === 'holder').flatMap((s) => [s.mediaId, ...(s.extra ?? []).map((e) => e.mediaId)]).filter(Boolean))];
+    const ids = [
+      ...new Set(
+        this.stickers()
+          .flatMap((s) =>
+            s.kind === 'holder'
+              ? [s.mediaId, ...(s.extra ?? []).map((e) => e.mediaId)]
+              : // Vídeos sueltos encima: también se reproducen y se exportan.
+                !s.kind && !s.hidden && this.registry.get(s.mediaId)?.kind === 'video'
+                ? [s.mediaId]
+                : [],
+          )
+          .filter(Boolean),
+      ),
+    ];
     return ids.filter((id) => !inCells.has(id)).map((id) => this.registry.get(id)).filter((m): m is MediaItem => !!m);
   });
   /** Todo lo que se pinta: las celdas y lo de dentro de los marcos. */
@@ -224,6 +237,21 @@ export class EditorStore {
     this.media.update((l) => l.filter((m) => m.id !== id));
     if (this.selectedId() === id) this.selectedId.set(null);
     this.relayout();
+  }
+
+  private blanks = new Map<string, HTMLImageElement>();
+  /** Lienzo vacío (transparente) con la proporción dada: el «dibujo» de un vídeo suelto. */
+  private blankArt(w: number, h: number) {
+    const k = w + 'x' + h;
+    let c = this.blanks.get(k);
+    if (!c) {
+      const cv = document.createElement('canvas');
+      cv.width = Math.max(1, Math.round(w / 10));
+      cv.height = Math.max(1, Math.round(h / 10));
+      c = cv as unknown as HTMLImageElement;
+      this.blanks.set(k, c);
+    }
+    return c;
   }
 
   /** Lo que necesita el dibujo para pintar un marco dentro de una celda. */
@@ -615,6 +643,13 @@ export class EditorStore {
         }
         const m = this.registry.get(s.mediaId);
         if (!m) return [];
+        if (m.kind === 'video') {
+          // Vídeo suelto: se pinta como un marco invisible del tamaño del vídeo (con su forma).
+          const vw = 1000;
+          const vh = Math.round((1000 * m.height) / Math.max(1, m.width));
+          const holder = { path: shapeSvgPath(s.shape, vw, vh), vw, vh, x: 0, y: 0, w: vw, h: vh };
+          return [{ ...s, el: this.blankArt(vw, vh), file: undefined, holder, more: [], inner: null, shadow: false }];
+        }
         const cut = s.cut && m.cutout && m.cutoutEl;
         // Sin fondo: el recuadro se ajusta a lo recortado (no a la foto entera).
         const auto = cut && !s.crop ? alphaBox(m.cutoutEl as HTMLImageElement) : null;
@@ -918,7 +953,7 @@ export class EditorStore {
   /** Añadir fotos sueltas encima del collage. */
   async addStickerFiles(files: FileList | File[]) {
     for (const f of Array.from(files)) {
-      if (!f.type.startsWith('image/')) continue;
+      if (!/^(image|video)\//.test(f.type)) continue;
       try {
         const m = await loadMedia(f);
         this.registry.set(m.id, m);

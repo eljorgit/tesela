@@ -36,12 +36,12 @@ function splitEmojis(s: string): string[] {
   imports: [ChipSelect, CutoutPicker, CropDialog, Layers, FormsModule, AppSlider, ColorField, DecimalPipe],
   template: `
     <app-cutout-picker #picker [(visible)]="cutOpen" [mediaId]="cutMedia()" target="sticker" />
-    <input #photoInput type="file" accept="image/*" multiple hidden (change)="addPhotos($event)" />
+    <input #photoInput type="file" accept="image/*,video/*" multiple hidden (change)="addPhotos($event)" />
     <input #holderInput type="file" accept="image/*,video/*" hidden (change)="setHolderFile($event)" />
     @if (mode() === 'layer') {
     @if (store.selectedSticker(); as s) {
       <div class="label-row">
-        <div class="label">{{ s.kind === 'deco' ? 'Pegatina elegida' : s.kind === 'holder' ? 'Marco elegido' : 'Foto elegida' }}</div>
+        <div class="label">{{ s.kind === 'deco' ? 'Pegatina elegida' : s.kind === 'holder' ? 'Marco elegido' : isVideo(s) ? 'Vídeo elegido' : 'Foto elegida' }}</div>
         <div class="mini-actions">
           <button (click)="store.reorderSticker(s.id, 1)" aria-label="Delante" title="Delante"><i class="bi bi-front"></i></button>
           <button (click)="store.reorderSticker(s.id, -1)" aria-label="Detrás" title="Detrás"><i class="bi bi-back"></i></button>
@@ -121,6 +121,9 @@ function splitEmojis(s: string): string[] {
           }
         }
       } @else {
+        @if (isVideo(s)) {
+          <div class="sub-label">Forma</div>
+        } @else {
         <div class="sub-label">Recorte y forma</div>
         <div class="chips">
           <button class="chip" (click)="cropOpen.set(true)"><i class="bi bi-crop"></i> Recortar</button>
@@ -128,14 +131,17 @@ function splitEmojis(s: string): string[] {
             <button class="chip" (click)="store.updateSticker(s.id, { crop: null })"><i class="bi bi-arrow-counterclockwise"></i> Sin recorte</button>
           }
         </div>
+        }
         <app-chips style="margin-top: 8px" [options]="shapes" [value]="s.shape ?? 'rect'" (valueChange)="store.updateSticker(s.id, { shape: $event })" />
         <app-crop-dialog [(visible)]="cropOpen" [stickerId]="s.id" />
+        @if (!isVideo(s)) {
         <div class="sub-label">Fondo</div>
         <app-chips [options]="cutOptions" [value]="s.cut" (valueChange)="setCut(s, $event)" [disabled]="!!store.cutting()" />
         @if (s.cut) {
           <div class="chips" style="margin-top: 8px">
             <button class="chip" (click)="openCut(s.mediaId)"><i class="bi bi-hand-index"></i> Elegir qué recortar</button>
           </div>
+        }
         }
       }
       <div class="slider-row">
@@ -155,7 +161,7 @@ function splitEmojis(s: string): string[] {
         </button>
       </div>
       <div class="chips">
-        @if (s.kind !== 'deco') {
+        @if (s.kind !== 'deco' && !isVideo(s)) {
           <button class="chip" [class.active]="s.shadow" (click)="store.updateSticker(s.id, { shadow: !s.shadow })"><i class="bi bi-shadows"></i> Sombra</button>
         }
         <button class="chip" (click)="centerSticker(s.id)"><i class="bi bi-align-center"></i> Centrar</button>
@@ -378,7 +384,7 @@ export class TextPanel {
         if (files[0]) this.store.setHolderFile(id, files[0], st ? this.curSlot(st) : 0);
       });
   }
-  readonly remotePhotos = () => this.store.receiveInto((files) => this.store.addStickerFiles(files.filter((f) => f.type.startsWith('image/'))));
+  readonly remotePhotos = () => this.store.receiveInto((files) => this.store.addStickerFiles(files.filter((f) => /^(image|video)\//.test(f.type))));
   readonly store = inject(EditorStore);
   readonly fonts = TEXT_FONTS;
   readonly emojiGroups = EMOJI_GROUPS;
@@ -510,6 +516,10 @@ export class TextPanel {
     this.store.updateSticker(s.id, { inner });
   }
   /** Tamaño con el que se pone cada cosa encima. */
+  isVideo(s: Sticker) {
+    return this.store.renderMedia().some((m) => m.id === s.mediaId && m.kind === 'video');
+  }
+
   defaultW(s: Sticker) {
     return s.kind === 'deco' ? 300 : s.kind === 'holder' ? 620 : Math.round(Math.min(720, 600 * Math.min(1.4, this.aspectOf(s))));
   }
