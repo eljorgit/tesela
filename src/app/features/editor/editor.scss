@@ -70,6 +70,7 @@
 
 /* El lienzo ocupa siempre el mismo hueco: no cambia al cambiar de pestaña. */
 .stage-wrap {
+  position: relative;
   flex: 1 1 0;
   min-height: 0;
   min-width: 0;
@@ -277,4 +278,48 @@
   background: var(--muted);
   height: 64px;
   margin-top: -32px;
+}
+
+.zoombar {
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  border-radius: 999px;
+  background: rgba(24, 24, 27, 0.88);
+  border: 1px solid var(--line);
+  backdrop-filter: blur(8px);
+  z-index: 5;
+  button {
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    font-size: 15px;
+  }
+  button:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+  button.pct {
+    width: auto;
+    padding: 0 8px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    color: var(--muted);
+  }
+  input[type='range'] {
+    width: 110px;
+    accent-color: #fafafa;
+  }
 }

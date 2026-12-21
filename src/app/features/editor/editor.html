@@ -69,6 +69,13 @@
 <main class="workspace">
   <section class="stage-wrap" (pointerdown)="onWrapDown($event)">
     <app-stage />
+    <!-- Zoom de la vista: no cambia el resultado -->
+    <div class="zoombar" (pointerdown)="$event.stopPropagation()">
+      <button (click)="store.setViewZoom(store.viewZoom() / 1.25)" [disabled]="store.viewZoom() <= 1" aria-label="Alejar"><i class="bi bi-dash"></i></button>
+      <input type="range" min="100" max="400" step="5" [value]="store.viewZoom() * 100" (input)="store.setViewZoom(+$any($event.target).value / 100)" aria-label="Zoom" />
+      <button (click)="store.setViewZoom(store.viewZoom() * 1.25)" [disabled]="store.viewZoom() >= 4" aria-label="Acercar"><i class="bi bi-plus"></i></button>
+      <button class="pct" (click)="store.setViewZoom(1)" title="Ver entero">{{ (store.viewZoom() * 100).toFixed(0) }}%</button>
+    </div>
   </section>
 
   <aside class="side" [class.collapsed]="collapsed()" [style.--side-frac]="sideFrac()">

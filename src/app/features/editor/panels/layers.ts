@@ -38,12 +38,13 @@ type Drag =
           [class.drop-in]="target()?.key === r.key && target()?.pos === 'in'"
           (click)="select(r)"
           (contextmenu)="openMenu($event, { row: r })"
+          (pointerdown)="start($event, { what: 'row', row: r })"
         >
-          <span class="grip" (pointerdown)="start($event, { what: 'row', row: r })" title="Arrastrar"><i class="bi bi-grip-vertical"></i></span>
+          <span class="grip" title="Arrastrar"><i class="bi bi-grip-vertical"></i></span>
           @if (r.kind === 'text') {
             <span class="th txt" data-no-tr>{{ glyph(r.t) }}</span>
           } @else {
-            <span class="th"><img [src]="r.thumb" alt="" /></span>
+            <span class="th"><img draggable="false" [src]="r.thumb" alt="" /></span>
           }
           <span class="name" [attr.data-no-tr]="r.kind === 'text' ? '' : null">{{ r.name }}</span>
           <button class="eye" (click)="$event.stopPropagation(); toggle(r)" [attr.aria-label]="r.hidden ? 'Mostrar' : 'Ocultar'" [title]="r.hidden ? 'Mostrar' : 'Ocultar'">
@@ -52,9 +53,9 @@ type Drag =
         </div>
         @if (r.kind === 'sticker') {
           @for (sl of r.slots; track sl.key) {
-            <div class="layer child" [attr.data-layer]="sl.key" (click)="select(r)">
-              <span class="grip" (pointerdown)="start($event, { what: 'slot', slot: sl })" title="Arrastrar para sacarla del marco"><i class="bi bi-grip-vertical"></i></span>
-              <span class="th"><img [src]="sl.thumb" alt="" /></span>
+            <div class="layer child" [attr.data-layer]="sl.key" (click)="select(r)" (pointerdown)="start($event, { what: 'slot', slot: sl })">
+              <span class="grip" title="Arrastrar para sacarla del marco"><i class="bi bi-grip-vertical"></i></span>
+              <span class="th"><img draggable="false" [src]="sl.thumb" alt="" /></span>
               <span class="name">{{ r.slots.length > 1 ? 'Hueco ' + (sl.slot + 1) : 'Dentro del marco' }}</span>
             </div>
           }
@@ -67,9 +68,9 @@ type Drag =
       </div>
       @if (openCells()) {
         @for (m of store.media(); track m.id; let i = $index) {
-          <div class="layer child cellrow" [class.active]="store.selectedId() === m.id" (click)="selectCell(m.id)" (contextmenu)="openMenu($event, { cell: m.id })">
-            <span class="grip" (pointerdown)="start($event, { what: 'cell', mediaId: m.id, thumb: m.thumb })" title="Arrastra a un marco, o fuera del collage para quitarla"><i class="bi bi-grip-vertical"></i></span>
-            <span class="th photo"><img [src]="m.thumb" alt="" /></span>
+          <div class="layer child cellrow" [class.active]="store.selectedId() === m.id" (click)="selectCell(m.id)" (contextmenu)="openMenu($event, { cell: m.id })" (pointerdown)="start($event, { what: 'cell', mediaId: m.id, thumb: m.thumb })">
+            <span class="grip" title="Arrastra encima de las capas, a un marco o al lienzo"><i class="bi bi-grip-vertical"></i></span>
+            <span class="th photo"><img draggable="false" [src]="m.thumb" alt="" /></span>
             <span class="name">{{ (m.kind === 'video' ? 'Vídeo ' : 'Foto ') + (i + 1) }}</span>
             @if (store.media().length > 1) {
               <button class="eye" (click)="$event.stopPropagation(); store.hideCell(m.id)" aria-label="Ocultar" title="Ocultar (el collage pasa a tener una menos)"><i class="bi bi-eye"></i></button>
@@ -79,7 +80,7 @@ type Drag =
         @for (p of parkedThumbs(); track p.id) {
           <div class="layer child cellrow off">
             <span class="grip"></span>
-            <span class="th photo"><img [src]="p.thumb" alt="" /></span>
+            <span class="th photo"><img draggable="false" [src]="p.thumb" alt="" /></span>
             <span class="name">Oculta</span>
             <button class="eye" (click)="$event.stopPropagation(); store.showCell(p.id)" aria-label="Mostrar" title="Mostrar"><i class="bi bi-eye-slash"></i></button>
           </div>
@@ -114,7 +115,7 @@ type Drag =
         @if (d.what === 'row' && d.row.kind === 'text') {
           <span class="txt" data-no-tr>{{ glyph(d.row.t) }}</span>
         } @else {
-          <img [src]="d.what === 'row' && d.row.kind === 'sticker' ? d.row.thumb : d.what === 'slot' ? d.slot.thumb : d.what === 'cell' ? d.thumb : ''" alt="" />
+          <img draggable="false" [src]="d.what === 'row' && d.row.kind === 'sticker' ? d.row.thumb : d.what === 'slot' ? d.slot.thumb : d.what === 'cell' ? d.thumb : ''" alt="" />
         }
       </div>
     }
@@ -126,6 +127,7 @@ type Drag =
       gap: 4px;
     }
     .layer {
+      touch-action: pan-y;
       display: flex;
       align-items: center;
       gap: 8px;
@@ -181,7 +183,6 @@ type Drag =
     .grip {
       color: var(--muted);
       cursor: grab;
-      touch-action: none;
       padding: 6px 2px;
       font-size: 16px;
     }
@@ -465,31 +466,65 @@ export class Layers {
 
   // ---- Arrastrar ----
 
+  /**
+   * Se arrastra la fila entera. Con ratón, en cuanto se mueve; con el dedo, tras mantenerla
+   * pulsada un momento (así deslizar el panel sigue haciendo scroll).
+   */
   start(e: PointerEvent, d: Drag) {
-    e.preventDefault();
-    e.stopPropagation();
+    if (e.button !== 0 || (e.target as HTMLElement).closest('.eye')) return;
+    // Sin esto, el navegador arrastra la miniatura como imagen y cancela el gesto.
+    if (e.pointerType !== 'touch') e.preventDefault();
     const el = e.currentTarget as HTMLElement;
-    el.setPointerCapture(e.pointerId);
+    const touch = e.pointerType === 'touch';
     const x0 = e.clientX;
     const y0 = e.clientY;
+    let armed = !touch;
     let moved = false;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const block = (ev: TouchEvent) => ev.preventDefault();
+    if (touch) {
+      timer = setTimeout(() => {
+        armed = true;
+        el.setPointerCapture(e.pointerId);
+        document.addEventListener('touchmove', block, { passive: false });
+        navigator.vibrate?.(10);
+        this.drag.set(d);
+        this.pos.set({ x: x0, y: y0 });
+      }, 280);
+    } else {
+      el.setPointerCapture(e.pointerId);
+    }
     const move = (ev: PointerEvent) => {
+      if (!armed) {
+        // Con el dedo, moverse antes de tiempo es hacer scroll.
+        if (Math.hypot(ev.clientX - x0, ev.clientY - y0) > 8) end();
+        return;
+      }
       if (!moved && Math.hypot(ev.clientX - x0, ev.clientY - y0) < 6) return;
       moved = true;
       this.drag.set(d);
       this.pos.set({ x: ev.clientX, y: ev.clientY });
       this.target.set(this.hit(ev.clientX, ev.clientY, d));
     };
-    const up = (ev: PointerEvent) => {
-      el.removeEventListener('pointermove', move);
-      el.removeEventListener('pointerup', up);
-      el.removeEventListener('pointercancel', up);
-      if (moved) {
+    const up = () => {
+      const wasDrag = armed && moved;
+      end();
+      if (wasDrag) {
         this.dragEnd = performance.now();
-        this.drop(ev.clientX, ev.clientY, d);
+        // La última posición conocida (al cancelarse, el evento llega sin coordenadas).
+        const p = this.pos();
+        this.drop(p.x, p.y, d);
       }
       this.drag.set(null);
       this.target.set(null);
+    };
+    const end = () => {
+      if (timer) clearTimeout(timer);
+      document.removeEventListener('touchmove', block);
+      el.removeEventListener('pointermove', move);
+      el.removeEventListener('pointerup', up);
+      el.removeEventListener('pointercancel', up);
+      if (!moved) this.drag.set(null);
     };
     el.addEventListener('pointermove', move);
     el.addEventListener('pointerup', up);
@@ -507,7 +542,7 @@ export class Layers {
     const photo = d.what === 'slot' || d.what === 'cell' || (d.what === 'row' && d.row.kind === 'sticker' && !d.row.s.kind);
     if (holder && photo) return { key, pos: 'in' };
     // Una foto del collage entre las capas: sale del collage y queda encima, ahí.
-    const fromCell = d.what === 'cell' && row.kind === 'sticker';
+    const fromCell = d.what === 'cell' && (row.kind === 'sticker' || row.kind === 'text');
     if (!fromCell && (d.what !== 'row' || d.row.kind !== row.kind || d.row.key === key)) return null;
     const r = el.getBoundingClientRect();
     return { key, pos: y < r.top + r.height / 2 ? 'before' : 'after' };
@@ -535,9 +570,10 @@ export class Layers {
     }
     const t = this.target();
     if (!t) {
-      // Una foto del collage arrastrada fuera de su grupo: se oculta (el collage pasa a una menos).
-      if (d.what === 'cell' && !document.elementsFromPoint(x, y).some((n) => (n as HTMLElement).classList?.contains('cellrow') || (n as HTMLElement).classList?.contains('group'))) {
-        this.store.hideCell(d.mediaId);
+      // Una foto del collage arrastrada fuera de su grupo, a la zona de capas: sale del
+      // collage y queda encima (en el centro), por delante de lo demás.
+      if (d.what === 'cell' && this.overLayers(x, y) && !this.overCollage(x, y)) {
+        this.store.cellToLayer(d.mediaId);
         return;
       }
       // Una foto sacada de un marco a la lista: queda suelta y oculta.
@@ -557,7 +593,9 @@ export class Layers {
       }
       return;
     }
-    if (d.what === 'cell' && row.kind === 'sticker') {
+    if (d.what === 'cell') {
+      // Junto a un texto: los textos van siempre arriba, así que queda la primera de las demás.
+      if (row.kind === 'text') return void this.store.cellToLayer(d.mediaId);
       const at = this.store.stickers().findIndex((it) => it.id === row.id);
       this.store.cellToLayer(d.mediaId, t.pos === 'before' ? at + 1 : at);
       return;
@@ -569,6 +607,13 @@ export class Layers {
     const at = without.findIndex((it) => it.id === row.id);
     const to = t.pos === 'before' ? at + 1 : at;
     this.store.moveLayer(row.kind, d.row.id, to);
+  }
+
+  private overLayers(x: number, y: number) {
+    return document.elementsFromPoint(x, y).some((n) => (n as HTMLElement).tagName === 'APP-LAYERS');
+  }
+  private overCollage(x: number, y: number) {
+    return document.elementsFromPoint(x, y).some((n) => (n as HTMLElement).classList?.contains('cellrow') || (n as HTMLElement).classList?.contains('group'));
   }
 
   private overRow(x: number, y: number, prefix: string) {
