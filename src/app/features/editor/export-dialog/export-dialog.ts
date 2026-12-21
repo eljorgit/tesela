@@ -1,6 +1,7 @@
 import { ChipSelect } from '../../../shared/chip-select';
 import { Component, computed, inject, input, model, signal } from '@angular/core';
 import { IS_APPLE, SHARE_ICON, shareFiles } from '../../../core/platform';
+import { track } from '../../../core/stats';
 import { Eta, fmtEta, homeUrl } from '../../../core/transfer';
 import { tr } from '../../../core/i18n';
 import { FormsModule } from '@angular/forms';
@@ -163,7 +164,10 @@ export class ExportDialog {
           this.canShare.set(!!navigator.canShare?.({ files: out.map((r) => new File([r.blob], r.name, { type: r.blob.type })) }));
         }
       }
+      track(this.store.isVideo() ? 'export-done-video' : 'export-done-image');
+      if (this.store.slides() > 1) track('export-done-carousel');
     } catch (e) {
+      if (!(e instanceof ExportCancelled)) track('export-error');
       if (!(e instanceof ExportCancelled)) {
         console.error(e);
         this.error.set((e as Error).message || 'Error al exportar');

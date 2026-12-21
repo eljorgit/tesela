@@ -103,17 +103,17 @@
         @for (r of batch(); track r.url) {
           <div class="batch-row">
             <span class="info">{{ r.name }} · {{ r.info }}</span>
-            <a class="dl" [href]="r.url" [download]="r.name" aria-label="Descargar"><i class="bi bi-download"></i></a>
+            <a class="dl" data-track="download" [href]="r.url" [download]="r.name" aria-label="Descargar"><i class="bi bi-download"></i></a>
           </div>
           @for (w of r.warnings; track $index) {
             <div class="warn">{{ w }}</div>
           }
         }
         <div class="result-actions">
-          <p-button label="Descargar todo" icon="bi bi-download" (onClick)="downloadAll()" />
+          <p-button data-track="download-all" label="Descargar todo" icon="bi bi-download" (onClick)="downloadAll()" />
           <p-button label="A otro dispositivo" icon="bi bi-qr-code" severity="secondary" [outlined]="true" (onClick)="offerOpen.set(true)" />
           @if (canShare()) {
-            <p-button label="Compartir todo" [icon]="shareIcon" severity="secondary" [outlined]="true" (onClick)="shareAll()" />
+            <p-button data-track="share-all" label="Compartir todo" [icon]="shareIcon" severity="secondary" [outlined]="true" (onClick)="shareAll()" />
           }
         </div>
       </div>
@@ -141,6 +141,7 @@
           <p-button label="A otro dispositivo" icon="bi bi-qr-code" severity="secondary" [outlined]="true" (onClick)="offerOpen.set(true)" />
           @if (canShare()) {
             <p-button
+              data-track="share"
               label="Compartir"
               [icon]="shareIcon"
               severity="secondary"
@@ -175,6 +176,7 @@
     } @else {
       <p-button label="Cerrar" severity="secondary" [text]="true" (onClick)="close()" />
       <p-button
+        data-track="export-start"
         [label]="result() || batch().length ? 'Exportar de nuevo' : scope() === 'all' && store.stories().length > 1 ? 'Exportar todas' : 'Exportar'"
         [icon]="result() || batch().length ? 'bi bi-arrow-repeat' : store.isVideo() ? 'bi bi-film' : 'bi bi-image'"
         [severity]="result() || batch().length ? 'secondary' : 'primary'"

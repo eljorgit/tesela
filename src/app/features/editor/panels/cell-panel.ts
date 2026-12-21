@@ -58,7 +58,7 @@ import { FillMode, cleanHolds, playSegments, playbackRate } from '../../../core/
         <button class="reset" [disabled]="deg() === 0" (click)="setDeg(0)" aria-label="Restablecer"><i class="bi bi-arrow-counterclockwise"></i></button>
       </div>
       <div class="chips">
-        <button class="chip" (click)="store.straighten(m.id)" title="Pone rectos el horizonte, los edificios…"><i class="bi bi-rulers"></i> Enderezar</button>
+        <button class="chip" data-track="straighten" (click)="store.straighten(m.id)" title="Pone rectos el horizonte, los edificios…"><i class="bi bi-rulers"></i> Enderezar</button>
       </div>
 
       @if (m.kind === 'video') {

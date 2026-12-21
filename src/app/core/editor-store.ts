@@ -51,6 +51,7 @@ import { holePath } from './holders';
 import { alphaBox, croppedCanvas, shapeSvgPath } from './crop-shape';
 import { straightenDeg } from './straighten';
 import { watchErrors } from './report';
+import { startTracking, track } from './stats';
 import { CellShape, CreativeKind, CreativeLayout, creativeSupports } from './shapes';
 
 export interface NoticeAction {
@@ -860,6 +861,7 @@ export class EditorStore {
     if (m.kind !== 'image') return false;
     this.cutting.set(m.id);
     try {
+      track('remove-background');
       const file = await removeBackground(m.file, point ?? null, m.el as HTMLImageElement, lasso ?? null);
       const url = URL.createObjectURL(file);
       const img = new Image();
@@ -1633,7 +1635,11 @@ export class EditorStore {
   }
 
   /** Aviso breve. Con `action`, el aviso muestra un botón y no se cierra solo. */
-  private readonly errorWatch = watchErrors((text, action) => this.notify(text, action));
+  private readonly errorWatch = watchErrors((text, action) => {
+    track('error');
+    this.notify(text, action);
+  });
+  private readonly clicks = startTracking();
 
   notify(text: string, action?: NoticeAction) {
     this.messages.update((m) => [...m, { text, action }]);
@@ -1650,6 +1656,8 @@ export class EditorStore {
     if (list.length > room) this.notify(`Máximo ${MAX_TOTAL} archivos en total: se han añadido ${Math.max(0, room)}.`);
     const take = list.slice(0, Math.max(0, room));
     if (!take.length) return;
+    if (!total) track(this.format().kind === 'post' ? 'project-new-post' : 'project-new-story');
+    if (take.some((f) => f.type.startsWith('video/'))) track('add-video');
     this.loading.set(true);
     const added: MediaItem[] = [];
     for (const f of take) {

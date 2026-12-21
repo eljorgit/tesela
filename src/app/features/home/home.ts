@@ -28,7 +28,7 @@ import { APP_BUILD, APP_VERSION } from '../../license.generated';
           <a class="brand" href="#top" (click)="$event.preventDefault(); toTop()"><span class="logo"><span></span><span></span><span></span><span></span></span>tesela</a>
           <nav>
             @if (canInstall()) {
-              <button class="ghost" (click)="install()" title="Instalar tesela como app">
+              <button class="ghost" data-track="install" (click)="install()" title="Instalar tesela como app">
                 <i class="bi bi-download"></i><span class="lbl">Instalar</span>
               </button>
             }
@@ -90,10 +90,10 @@ import { APP_BUILD, APP_VERSION } from '../../license.generated';
           }
 
           <div class="cta" #cta>
-            <p-button label="Elegir fotos y vídeos" icon="bi bi-images" size="large" [loading]="store.loading()" (onClick)="pick(input)" />
-            <p-button label="Desde otro dispositivo" icon="bi bi-qr-code" severity="secondary" [outlined]="true" size="large" (onClick)="receiveOpen.set(true)" />
+            <p-button data-track="start-choose-files" label="Elegir fotos y vídeos" icon="bi bi-images" size="large" [loading]="store.loading()" (onClick)="pick(input)" />
+            <p-button data-track="start-from-device" label="Desde otro dispositivo" icon="bi bi-qr-code" severity="secondary" [outlined]="true" size="large" (onClick)="receiveOpen.set(true)" />
             @if (store.projects().length) {
-              <p-button
+              <p-button data-track="open-recent"
                 [label]="'Recientes (' + store.projects().length + ')'"
                 icon="bi bi-clock-history"
                 severity="secondary"
