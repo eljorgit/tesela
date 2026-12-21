@@ -13,6 +13,7 @@ import { VideoFocus, labelEs } from '../../../core/smart-crop';
 import { lang } from '../../../core/i18n';
 import { SubjectPicker } from './subject-picker';
 import { FillMode, cleanHolds, playSegments, playbackRate } from '../../../core/timing';
+import { warmTouchCutout } from '../../../core/cutout';
 
 @Component({
   selector: 'app-cell-panel',
@@ -324,6 +325,11 @@ export class CellPanel {
     if (m?.cutoutEl) await this.store.stickerFromCell(id);
     else this.openCut(id, 'top');
   }
+
+  /** Al elegir una foto se prepara el recorte por toque: si luego se pulsa «Quitar el fondo», ya está. */
+  private readonly warmCutout = effect(() => {
+    if (this.store.selected()?.kind === 'image') untracked(() => setTimeout(() => warmTouchCutout(), 1200));
+  });
 
   readonly index = computed(() => {
     const s = this.store.selected();

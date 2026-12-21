@@ -2,7 +2,7 @@
 // directorio de fotos de WordPress: sin licencia ni atribución obligatoria). Se descargan al
 // compilar (en GitHub Actions hay internet) y se montan como collages JPG con sharp.
 // Si alguna no se puede descargar, se usa la ilustración vectorial de siempre, pasada a JPG.
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { readdirSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import sharp from 'sharp';
 import ts from 'typescript';
 
@@ -125,7 +125,19 @@ async function scene(W, H, bg, items, overlaySvg = '') {
 }
 
 /** Escribe docs/ejemplo-*.jpg. Devuelve true si se hicieron con fotos reales. */
+/** Ejemplos en JPG (README, redes) y, para la web, en WebP: a su tamaño y en pequeño (portada). */
 export async function buildExamples(outDir, fallbackSvgs) {
+  const real = await buildJpgs(outDir, fallbackSvgs);
+  for (const f of readdirSync(outDir).filter((x) => /^ejemplo-.*\.jpg$/.test(x))) {
+    const src = `${outDir}/${f}`;
+    const base = src.replace(/\.jpg$/, '');
+    await sharp(src).webp({ quality: 78 }).toFile(`${base}.webp`);
+    await sharp(src).resize({ width: 300 }).webp({ quality: 76 }).toFile(`${base}-sm.webp`);
+  }
+  return real;
+}
+
+async function buildJpgs(outDir, fallbackSvgs) {
   mkdirSync(outDir, { recursive: true });
   let photos = null;
   try {

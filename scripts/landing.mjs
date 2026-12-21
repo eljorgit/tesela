@@ -273,7 +273,7 @@ function landingHtml(t, prefix) {
     <div class="l-ex-wrap">
       <button class="l-ex-nav prev" type="button" aria-label="${esc(t.exPrev)}" onclick="this.parentNode.querySelector('.l-examples').scrollBy({left:-300,behavior:'smooth'})"><i class="bi bi-chevron-left"></i></button>
       <div class="l-examples" tabindex="0" role="region" aria-label="${esc(t.exRegion)}">
-        ${ex.map((f, i) => `<img src="${prefix}docs/${f}" alt="${esc(t.exampleAlts[i])}" loading="lazy" class="${f.includes('carrusel') ? 'wide' : ''}">`).join('\n        ')}
+        ${ex.map((f, i) => `<picture class="${f.includes('carrusel') ? 'wide' : ''}"><source type="image/webp" srcset="${prefix}docs/${f.replace('.jpg', '.webp')}"><img src="${prefix}docs/${f}" alt="${esc(t.exampleAlts[i])}" loading="lazy" decoding="async" class="${f.includes('carrusel') ? 'wide' : ''}"></picture>`).join('\n        ')}
       </div>
       <button class="l-ex-nav next" type="button" aria-label="${esc(t.exNext)}" onclick="this.parentNode.querySelector('.l-examples').scrollBy({left:300,behavior:'smooth'})"><i class="bi bi-chevron-right"></i></button>
     </div>
@@ -369,6 +369,7 @@ const CSS = `
   .l-examples:focus-visible{outline:2px solid #fff;outline-offset:2px}
   .l-examples img{flex:0 0 auto;height:420px;width:auto;aspect-ratio:9/16;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.45);scroll-snap-align:center;object-fit:cover;background:var(--surface)}
   .l-examples img.wide{aspect-ratio:12/5}
+  .l-examples picture{display:contents}
   .l-ex-nav{position:absolute;top:calc(50% - 30px);z-index:1;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:rgba(20,20,24,.85);color:var(--text);display:grid;place-items:center;cursor:pointer;font-size:16px}
   .l-ex-nav.prev{left:-8px}
   .l-ex-nav.next{right:-8px}

@@ -116,9 +116,9 @@ import { APP_BUILD, APP_VERSION } from '../../license.generated';
 
         <!-- Ejemplos de lo que sale (fotos CC0 montadas al compilar) -->
         <div class="showcase" aria-hidden="true">
-          <img src="docs/ejemplo-formas.jpg" alt="" class="s1" />
-          <img src="docs/ejemplo-historia.jpg" alt="" class="s2" />
-          <img src="docs/ejemplo-cuadricula.jpg" alt="" class="s3" />
+          <picture><source type="image/webp" srcset="docs/ejemplo-formas-sm.webp 300w, docs/ejemplo-formas.webp 540w" sizes="(max-width: 600px) 40vw, 200px" /><img src="docs/ejemplo-formas.jpg" alt="" class="s1" width="540" height="960" decoding="async" /></picture>
+          <picture><source type="image/webp" srcset="docs/ejemplo-historia-sm.webp 300w, docs/ejemplo-historia.webp 540w" sizes="(max-width: 600px) 40vw, 200px" /><img src="docs/ejemplo-historia.jpg" alt="" class="s2" width="540" height="960" decoding="async" /></picture>
+          <picture><source type="image/webp" srcset="docs/ejemplo-cuadricula-sm.webp 300w, docs/ejemplo-cuadricula.webp 540w" sizes="(max-width: 600px) 40vw, 200px" /><img src="docs/ejemplo-cuadricula.jpg" alt="" class="s3" width="540" height="960" decoding="async" /></picture>
         </div>
       </section>
 
@@ -448,6 +448,9 @@ import { APP_BUILD, APP_VERSION } from '../../license.generated';
       border-radius: 18px;
       box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
       border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    picture {
+      display: contents;
     }
     .s1 {
       transform: translate(-125%, -50%) rotate(-7deg) scale(0.9);

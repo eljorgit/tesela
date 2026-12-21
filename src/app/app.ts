@@ -13,11 +13,20 @@ import { Fetch } from './features/fetch/fetch';
   imports: [Home, Editor, Toasts, Send, Fetch],
   template: `
     @if (sending) {
-      <app-send />
+      @defer {
+        <app-send />
+      }
     } @else if (fetching) {
-      <app-fetch />
+      @defer {
+        <app-fetch />
+      }
     } @else if (store.media().length) {
-      <app-editor />
+      <!-- El editor se carga aparte (la portada arranca antes) y se descarga en cuanto hay un rato libre. -->
+      @defer (prefetch on idle) {
+        <app-editor />
+      } @loading (minimum 0ms) {
+        <div class="boot-editor"></div>
+      }
     } @else {
       <app-home />
     }

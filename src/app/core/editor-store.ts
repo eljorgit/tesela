@@ -45,7 +45,7 @@ import {
 } from './persistence';
 import { previewDrawable } from './frame-cache';
 import { lang, tr } from './i18n';
-import { NoPersonError, removeBackground } from './cutout';
+import { NoPersonError, removeBackground, prefetchCutoutModels } from './cutout';
 import { holderCanvas, holderDef, holderThumb, stickerCanvas } from './decor';
 import { holePath } from './holders';
 import { alphaBox, croppedCanvas, shapeSvgPath } from './crop-shape';
@@ -1062,6 +1062,9 @@ export class EditorStore {
       }
       this.smartBusy.set(null);
       this.smartWarm = true;
+      // Con el encuadre ya listo, en un rato libre se bajan también los modelos de quitar el fondo.
+      const idle = (window as unknown as { requestIdleCallback?: (f: () => void) => void }).requestIdleCallback ?? ((f: () => void) => setTimeout(f, 2000));
+      idle(() => prefetchCutoutModels());
       this.saveSoon();
       if (opts.force) {
         const parts: string[] = [];
