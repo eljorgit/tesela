@@ -51,7 +51,3 @@ public/icons/
 
 # Fotos de ejemplo descargadas al compilar
 /.cache
-
-# Lo genera scripts/icons.mjs al compilar
-/public/favicon.ico
-/public/icons/

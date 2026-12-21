@@ -24,7 +24,8 @@ const T = {
 <li><b>Guardado en tu navegador.</b> Para que no pierdas el trabajo al recargar, tus proyectos (archivos y ajustes) se guardan en el almacenamiento local de tu navegador (IndexedDB y localStorage). Solo están en ese dispositivo y se borran al eliminarlos desde «Recientes» o al borrar los datos del sitio.</li>
 <li><b>Pasar fotos entre dispositivos.</b> Al usar el QR, los dos dispositivos se conectan directamente entre sí (WebRTC, cifrado de extremo a extremo). Para encontrarse usan el servidor público de PeerJS, que solo ve los datos de conexión, no tus archivos. Si una red no permite la conexión directa, los datos cifrados pueden pasar por un servidor de retransmisión, que no puede leerlos.</li>
 <li><b>Plantillas compartidas.</b> El enlace o QR de una plantilla lleva dentro solo el diseño (huecos, colores, formas), nunca tus fotos.</li>
-<li><b>Sin cookies ni analítica.</b> tesela no usa cookies, ni publicidad, ni herramientas de seguimiento.</li>
+<li><b>Sin cookies ni seguimiento.</b> tesela no usa cookies ni publicidad, y no crea perfiles de nadie.</li>
+<li><b>Estadísticas anónimas.</b> Para saber si tesela se usa y qué funciones sirven, contamos visitas y acciones (por ejemplo «exportar» o «quitar el fondo») con <a href="https://www.goatcounter.com" rel="noopener">GoatCounter</a>, sin cookies ni identificadores: solo se suma uno al contador, junto con datos generales como el país, el navegador o el tamaño de pantalla. Nunca se envía nada de tus fotos, vídeos ni textos. Si lo bloqueas, tesela funciona igual.</li>
 <li><b>Alojamiento.</b> La web se sirve desde GitHub Pages, con el dominio gestionado en Cloudflare. Como cualquier servidor web, pueden registrar datos técnicos de la visita (como la dirección IP) según sus propias políticas de privacidad.</li>
 </ul>`,
       ],
@@ -64,7 +65,8 @@ const T = {
 <li><b>Saved in your browser.</b> So you don’t lose your work when reloading, your projects (files and settings) are stored in your browser’s local storage (IndexedDB and localStorage). They only exist on that device and are deleted when you remove them from “Recent” or clear the site’s data.</li>
 <li><b>Sending photos between devices.</b> When you use the QR code, both devices connect directly to each other (WebRTC, end-to-end encrypted). To find each other they use the public PeerJS server, which only sees connection data, not your files. If a network doesn’t allow a direct connection, the encrypted data may go through a relay server, which cannot read it.</li>
 <li><b>Shared templates.</b> A template link or QR only contains the layout (slots, colors, shapes), never your photos.</li>
-<li><b>No cookies or analytics.</b> tesela uses no cookies, ads or tracking tools.</li>
+<li><b>No cookies or tracking.</b> tesela uses no cookies or ads, and builds no profile of anyone.</li>
+<li><b>Anonymous statistics.</b> To know whether tesela is used and which features help, we count visits and actions (such as “export” or “remove background”) with <a href="https://www.goatcounter.com" rel="noopener">GoatCounter</a>, without cookies or identifiers: it only adds one to a counter, along with general data such as country, browser or screen size. Nothing from your photos, videos or text is ever sent. If you block it, tesela works just the same.</li>
 <li><b>Hosting.</b> The website is served from GitHub Pages, with the domain managed by Cloudflare. Like any web server, they may log technical visit data (such as your IP address) under their own privacy policies.</li>
 </ul>`,
       ],
@@ -115,6 +117,8 @@ function page(t) {
 <link rel="icon" type="image/svg+xml" href="${up}favicon.svg">
 <meta name="theme-color" content="#09090b">
 <style>${CSS}</style>
+  <!-- Visitas anónimas, sin cookies (GoatCounter): ver /privacidad/ -->
+  <script data-goatcounter="https://malvioapps-tesela.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </head>
 <body>
 <main>

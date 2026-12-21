@@ -36,7 +36,7 @@ Production build: `npm run build` (output in `dist/tesela/browser`). It also dow
 
 1. Open an issue first for anything bigger than a small fix, so we can agree on the approach.
 2. Keep the project's principles:
-   - **Everything stays on the device.** No server, no account, no uploads, no tracking.
+   - **Everything stays on the device.** No server, no account, no uploads, no cookies. Only anonymous counts via GoatCounter (`src/app/core/stats.ts`), never user content.
    - **Dark theme only**, PrimeNG components and Bootstrap Icons.
    - **Two languages.** UI strings are written in Spanish in the templates; add the English version to `src/app/core/i18n-en.ts` (Spanish text is the key, `{}` is a wildcard).
 3. Run `npx tsc -p tsconfig.app.json --noEmit` and `npm run build` before sending.

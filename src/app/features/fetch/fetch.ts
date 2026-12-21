@@ -4,6 +4,7 @@ import { ProgressBar } from 'primeng/progressbar';
 import { fmtBytes } from '../../core/format';
 import { SHARE_ICON, shareFiles } from '../../core/platform';
 import { Fetcher, fetchTarget, fmtTransfer, homeUrl } from '../../core/transfer';
+import { track } from '../../core/stats';
 
 type State = 'connecting' | 'receiving' | 'done' | 'error';
 
@@ -235,6 +236,7 @@ export class Fetch implements OnInit, OnDestroy {
           this.eta.set(fmtTransfer(eta));
         },
         onFiles: (files) => {
+          track('transfer-received-export');
           this.files.set(files.map((file) => ({ file, url: URL.createObjectURL(file) })));
           try {
             this.canShare.set(!!navigator.canShare?.({ files }));

@@ -6,6 +6,7 @@ import { Dialog } from 'primeng/dialog';
 import { ProgressBar } from 'primeng/progressbar';
 import { EditorStore } from '../core/editor-store';
 import { Receiver, fmtTransfer } from '../core/transfer';
+import { track } from '../core/stats';
 
 type State = 'starting' | 'ready' | 'connected' | 'receiving' | 'error';
 
@@ -162,6 +163,7 @@ export class ReceiveDialog {
           this.pct.set(pct);
         },
         onFiles: async (files) => {
+          track('transfer-received-files');
           this.visible.set(false);
           if (isProjectBatch(files)) {
             // Un proyecto entero: se guarda en «Recientes» y se abre.

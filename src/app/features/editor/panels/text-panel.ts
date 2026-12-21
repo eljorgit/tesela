@@ -172,19 +172,19 @@ function splitEmojis(s: string): string[] {
     } @else {
 
     <div class="tools five sticky-tools" #toolsRow>
-      <button class="tool" (click)="closePanels(); store.addText()">
+      <button class="tool" data-track="add-text" (click)="closePanels(); store.addText()">
         <i [class]="store.texts().length ? 'bi bi-plus-lg' : 'bi bi-fonts'"></i><span>{{ store.texts().length ? 'Otro texto' : 'Texto' }}</span>
       </button>
-      <button class="tool" [class.active]="emojiOpen()" (click)="decoOpen.set(null); toggleEmoji()">
+      <button class="tool" data-track="add-emoji" [class.active]="emojiOpen()" (click)="decoOpen.set(null); toggleEmoji()">
         <i class="bi bi-emoji-smile"></i><span>Emoji</span>
       </button>
-      <button class="tool" (click)="closePanels(); pick(photoInput, remotePhotos)">
+      <button class="tool" data-track="add-photo" (click)="closePanels(); pick(photoInput, remotePhotos)">
         <i [class]="hasPhotos() ? 'bi bi-plus-lg' : 'bi bi-image'"></i><span>{{ hasPhotos() ? 'Otra foto' : 'Foto' }}</span>
       </button>
-      <button class="tool" [class.active]="decoOpen() === 'deco'" (click)="toggleDeco('deco')">
+      <button class="tool" data-track="add-sticker" [class.active]="decoOpen() === 'deco'" (click)="toggleDeco('deco')">
         <i class="bi bi-star"></i><span>Pegatina</span>
       </button>
-      <button class="tool" [class.active]="decoOpen() === 'holder'" (click)="toggleDeco('holder')">
+      <button class="tool" data-track="add-frame" [class.active]="decoOpen() === 'holder'" (click)="toggleDeco('holder')">
         <i class="bi bi-phone"></i><span>Marco</span>
       </button>
     </div>

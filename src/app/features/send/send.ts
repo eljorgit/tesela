@@ -6,6 +6,7 @@ import { Sender, fmtTransfer, homeUrl, sendTarget } from '../../core/transfer';
 import { ProjectSummary, listProjects } from '../../core/persistence';
 import { packProject } from '../../core/project-share';
 import { lang } from '../../core/i18n';
+import { track } from '../../core/stats';
 
 type State = 'connecting' | 'ready' | 'sending' | 'done' | 'error';
 
@@ -309,7 +310,9 @@ export class Send implements OnInit, OnDestroy {
       this.pending.set([]);
       this.resumeAt.set(0);
       this.state.set('done');
+      track('transfer-sent');
     } catch (e) {
+      track('transfer-cut');
       // Lo que ya llegó entero no se vuelve a mandar.
       this.resumeAt.set(Math.max(this.resumeAt(), sender.acked));
       this.error.set(document.visibilityState === 'hidden' ? 'Se ha pausado al salir de la app.' : (e as Error).message || 'Se ha cortado la conexión.');

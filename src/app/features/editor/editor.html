@@ -36,6 +36,7 @@
     ariaLabel="Añadir fotos o vídeos"
   />
   <p-button
+    data-track="editor-qr-send"
     icon="bi bi-qr-code"
     [text]="true"
     [rounded]="true"
@@ -49,10 +50,12 @@
     [text]="true"
     [rounded]="true"
     severity="secondary"
+    data-track="preview"
     (onClick)="store.previewing.set(true)"
     ariaLabel="Previsualizar a pantalla completa"
   />
   <p-button
+    data-track="open-export"
     label="Exportar"
     [icon]="store.isVideo() ? 'bi bi-film' : 'bi bi-image'"
     size="small"
