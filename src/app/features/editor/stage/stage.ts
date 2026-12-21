@@ -410,7 +410,8 @@ export class Stage implements AfterViewInit, OnDestroy {
     const t = this.store.selectedTextId();
     if (t) return { kind: 'text', id: t };
     const s = this.store.selectedStickerId();
-    if (s) return { kind: 'sticker', id: s };
+    // Un marco metido en el collage se mueve como una celda, no como capa suelta.
+    if (s && !this.store.stickers().find((x) => x.id === s)?.cell) return { kind: 'sticker', id: s };
     return null;
   }
 
