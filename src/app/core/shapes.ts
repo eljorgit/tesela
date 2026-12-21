@@ -42,9 +42,18 @@ export const CREATIVE_RANGE: Record<CreativeKind, [number, number]> = {
   cross: [4, 4],
 };
 
-export function creativeSupports(kind: CreativeKind, n: number) {
+export function creativeSupports(kind: CreativeKind, n: number, slides = 1) {
   const [a, b] = CREATIVE_RANGE[kind];
+  if (slides > 1 && n > slides) {
+    // En un carrusel se repite en cada diapositiva con las fotos que le tocan.
+    return Math.floor(n / slides) >= a && Math.ceil(n / slides) <= b;
+  }
   return n >= a && n <= b;
+}
+
+/** Fotos que van en cada diapositiva (repartidas lo más igual posible). */
+function perSlide(n: number, slides: number) {
+  return Array.from({ length: slides }, (_, i) => Math.floor(n / slides) + (i < n % slides ? 1 : 0));
 }
 
 // ---------------------------------------------------------------------------
@@ -125,7 +134,25 @@ function toCells(polys: Pt[][]): CellGeom[] {
 // Diseños creativos
 // ---------------------------------------------------------------------------
 
-export function creativeCells(c: CreativeLayout, n: number, r: Rect, gap: number): CellGeom[] {
+export function creativeCells(c: CreativeLayout, n: number, r: Rect, gap: number, slides = 1): CellGeom[] {
+  if (slides > 1 && n > slides) {
+    // Carrusel: el diseño se hace en cada diapositiva (así las fotos no quedan diminutas).
+    const out: CellGeom[] = [];
+    const sw = r.w / slides;
+    let slot = 0;
+    perSlide(n, slides).forEach((k, i) => {
+      const rect: Rect = { x: r.x + i * sw + (i ? gap / 2 : 0), y: r.y, w: sw - (i ? gap / 2 : 0) - (i < slides - 1 ? gap / 2 : 0), h: r.h };
+      const [a] = CREATIVE_RANGE[c.kind];
+      const cells: CellGeom[] = k < a ? (k === 1 ? [{ slot: 0, ...rect }] : creativeOne({ ...c, kind: 'diagonal' }, k, rect, gap)) : creativeOne({ ...c, seed: c.seed + i }, k, rect, gap);
+      cells.forEach((g) => out.push({ ...g, slot: slot + g.slot }));
+      slot += k;
+    });
+    return out;
+  }
+  return creativeOne(c, n, r, gap);
+}
+
+function creativeOne(c: CreativeLayout, n: number, r: Rect, gap: number): CellGeom[] {
   const d = gap / 2;
   switch (c.kind) {
     case 'diagonal':

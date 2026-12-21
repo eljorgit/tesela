@@ -925,8 +925,6 @@
   grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
   gap: 6px;
   margin-top: 8px;
-  max-height: 300px;
-  overflow-y: auto;
   button {
     background: #27272a;
     border: 1px solid transparent;

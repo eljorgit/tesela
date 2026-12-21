@@ -256,14 +256,17 @@ export class LayoutPanel {
 
   readonly creatives = computed(() => {
     const n = this.store.media().length;
-    return CREATIVE.filter((c) => creativeSupports(c.kind, n)).map((c) => {
-      const cur = this.store.creative();
-      const seed = cur?.kind === c.kind ? cur.seed : 1;
-      return {
-        ...c,
-        polys: creativeCells({ kind: c.kind, seed }, n, { x: 3, y: 3, w: this.box().w - 6, h: this.box().h - 6 }, 4).map((g) => polyToSvg(g.poly!)),
-      };
-    });
+    const S = this.store.slides();
+    return CREATIVE.filter((c) => creativeSupports(c.kind, n, S))
+      .map((c) => {
+        const cur = this.store.creative();
+        const seed = cur?.kind === c.kind ? cur.seed : 1;
+        const cells = creativeCells({ kind: c.kind, seed }, n, { x: 3, y: 3, w: this.box().w - 6, h: this.box().h - 6 }, 4, S);
+        // Lo que manda es la foto más pequeña: cuanto más grande, mejor se ve el diseño.
+        const minSide = Math.min(...cells.map((g) => Math.min(g.w, g.h)));
+        return { ...c, minSide, polys: cells.map((g) => polyToSvg(g.poly ?? [[g.x, g.y], [g.x + g.w, g.y], [g.x + g.w, g.y + g.h], [g.x, g.y + g.h]])) };
+      })
+      .sort((a, b) => b.minSide - a.minSide);
   });
 
   readonly twoBlocks = computed(() => {

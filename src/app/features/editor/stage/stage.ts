@@ -74,7 +74,7 @@ export class Stage implements AfterViewInit, OnDestroy {
     const k = this.k();
     const W = this.w();
     const H = this.h();
-    return this.store.texts().map((t) => {
+    return this.store.texts().filter((t) => !t.hidden).map((t) => {
       const L = layoutText(t, t.size * k);
       return { t, w: L.w, h: L.h, x: t.x * W, y: t.y * H, deg: (t.rotation * 180) / Math.PI };
     });

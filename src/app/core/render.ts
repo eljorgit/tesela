@@ -186,7 +186,7 @@ export function sceneCells(scene: Scene): CellRect[] {
 export function sceneGeometry(scene: Scene): CellGeom[] {
   const s = scene.style;
   const area = contentArea(s, scene.format);
-  if (scene.creative) return creativeCells(scene.creative, scene.items.length, area, s.gap);
+  if (scene.creative) return creativeCells(scene.creative, scene.items.length, area, s.gap, slideCount(scene.format));
   return sceneCells(scene).map((c) => {
     const poly = maskPoly(s.shape ?? 'rect', c);
     return poly ? { slot: c.slot, poly, ...polyBBox(poly) } : c;

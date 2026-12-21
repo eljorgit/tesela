@@ -388,7 +388,7 @@ export class EditorStore {
     const fixed = sc.map((s, j) => {
       if (j === this.editingScene()) return s;
       let r = s;
-      if (leaves(s.layout) !== n || (s.creative && !creativeSupports(s.creative.kind, n))) {
+      if (leaves(s.layout) !== n || (s.creative && !creativeSupports(s.creative.kind, n, this.slides()))) {
         const p = this.presetsOf(n)[0];
         r = { ...r, layout: cloneLayout(p.node), presetId: p.id, creative: null };
         changed = true;
@@ -418,9 +418,10 @@ export class EditorStore {
       })),
       style: this.style(),
       format: this.format(),
-      texts: this.texts(),
+      texts: this.texts().filter((t) => !t.hidden),
       segments: this.scenes().length > 1 ? this.liveScenes() : undefined,
       stickers: this.stickers().flatMap((s): NonNullable<Scene["stickers"]> => {
+        if (s.hidden) return [];
         if (s.kind === 'deco' || s.kind === 'holder') {
           const art = this.layerArt.get(s.id);
           if (!art || art.key !== this.artKey(s)) this.buildArt(s);
@@ -530,6 +531,7 @@ export class EditorStore {
   setHolderMedia(id: string, mediaId: string, slot = 0) {
     const m = this.registry.get(mediaId);
     if (m) this.soundOnIfAlone(m);
+    this.keepSlot(id, slot, mediaId);
     if (slot > 0) return this.setSlot(id, slot, { mediaId, inner: null });
     this.updateSticker(id, { mediaId, clear: false, inner: null });
   }
@@ -545,7 +547,69 @@ export class EditorStore {
   }
 
   /** Marco sin foto, con el hueco transparente (se ve lo de debajo). */
+  /** Lo que había en un hueco no se pierde: pasa a las capas como foto oculta. */
+  private keepSlot(id: string, slot: number, next?: string): string | null {
+    const s = this.stickers().find((x) => x.id === id);
+    if (!s) return null;
+    const cur = slot ? s.extra?.[slot - 1]?.mediaId : s.mediaId;
+    if (!cur || cur === next) return null;
+    if (this.media().some((m) => m.id === cur)) return null; // es de una celda: sigue en el collage
+    if (this.stickers().some((x) => x.kind !== 'holder' && x.kind !== 'deco' && x.mediaId === cur)) return null;
+    const h = { ...this.newSticker(cur, false), x: s.x, y: s.y, hidden: true };
+    this.stickers.update((l) => [...l, h]);
+    return h.id;
+  }
+
+  /** Saca la foto de un hueco: queda como foto suelta y oculta (devuelve su capa). */
+  detachSlot(id: string, slot: number): string | null {
+    const kept = this.keepSlot(id, slot);
+    if (slot > 0) this.setSlot(id, slot, { mediaId: '', inner: null });
+    else this.updateSticker(id, { mediaId: '', inner: null });
+    return kept;
+  }
+
+  /** Mete una foto suelta (de las capas) en el hueco de un marco. */
+  photoIntoHolder(photoId: string, holderId: string, slot = 0) {
+    const p = this.stickers().find((x) => x.id === photoId);
+    if (!p || p.id === holderId) return;
+    this.setHolderMedia(holderId, p.mediaId, slot);
+    this.stickers.update((l) => l.filter((x) => x.id !== photoId));
+    this.touch();
+  }
+
+  /** Ocultar o mostrar una capa. */
+  setHidden(kind: 'text' | 'sticker', id: string, hidden: boolean) {
+    if (kind === 'text') this.updateText(id, { hidden });
+    else this.updateSticker(id, { hidden });
+    if (hidden) {
+      if (this.selectedStickerId() === id) this.selectedStickerId.set(null);
+      if (this.selectedTextId() === id) this.selectedTextId.set(null);
+    }
+  }
+
+  /** Mueve una capa a la posición `to` dentro de su lista (0 = la de más atrás). */
+  moveLayer(kind: 'text' | 'sticker', id: string, to: number) {
+    const sig = kind === 'text' ? this.texts : this.stickers;
+    const l = [...(sig() as { id: string }[])];
+    const i = l.findIndex((x) => x.id === id);
+    if (i < 0) return;
+    const [it] = l.splice(i, 1);
+    l.splice(Math.max(0, Math.min(l.length, to)), 0, it);
+    (sig as unknown as { set(v: unknown): void }).set(l);
+    this.touch();
+  }
+
+  /** Coloca una capa en un punto del lienzo (y la muestra). */
+  placeLayer(kind: 'text' | 'sticker', id: string, x: number, y: number) {
+    if (kind === 'text') this.updateText(id, { x, y, hidden: false });
+    else this.updateSticker(id, { x, y, hidden: false });
+    if (kind === 'text') this.selectText(id);
+    else this.selectSticker(id);
+  }
+
   setHolderClear(id: string) {
+    const s0 = this.stickers().find((x) => x.id === id);
+    if (s0) [0, ...(s0.extra ?? []).map((_, i) => i + 1)].forEach((slot) => this.keepSlot(id, slot));
     this.updateSticker(id, { mediaId: '', clear: true, extra: [] });
   }
 
@@ -562,6 +626,7 @@ export class EditorStore {
       this.registry.set(m.id, m);
       this.persistFile(m);
       this.soundOnIfAlone(m);
+      this.keepSlot(id, slot, m.id);
       if (slot > 0) this.setSlot(id, slot, { mediaId: m.id, inner: null });
       else this.updateSticker(id, { mediaId: m.id, clear: false, inner: null });
     } catch (e) {
@@ -1690,7 +1755,7 @@ export class EditorStore {
   /** Tras cambiar el número de archivos: mantiene el diseño creativo si sirve; si no, el primer preset. */
   private relayout() {
     const c = this.creative();
-    if (c && creativeSupports(c.kind, this.media().length)) return this.touch();
+    if (c && creativeSupports(c.kind, this.media().length, this.slides())) return this.touch();
     this.applyPreset(this.presets()[0]);
   }
 
