@@ -84,9 +84,10 @@ import { APP_BUILD, APP_VERSION } from '../../license.generated';
                   <i class="bi bi-plus"></i>
                 </button>
               </div>
-              @if (store.slides() > 1) {
-                <p class="hint">Carrusel panorámico: las fotos pueden cruzar de una diapositiva a la siguiente.</p>
-              }
+              <!-- La línea ocupa su sitio siempre, para que la portada no salte al pasar de 1 a 2 diapositivas. -->
+              <p class="hint" [style.visibility]="store.slides() > 1 ? 'visible' : 'hidden'" [attr.aria-hidden]="store.slides() > 1 ? null : 'true'">
+                Carrusel panorámico: las fotos pueden cruzar de una diapositiva a la siguiente.
+              </p>
             </div>
           }
 

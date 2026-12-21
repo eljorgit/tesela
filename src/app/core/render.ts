@@ -1,3 +1,4 @@
+import { tr } from './i18n';
 import { Adjust, BASE_H, BASE_W, CellTransform, Ease, Format, Keyframe, StyleSettings, TextItem, baseSize, frameDefaultColor, frameInsets, isNeutral, slideCount, textFontCss } from './models';
 import { CellRect, LayoutNode, computeLayout } from './layout';
 import { focusOffset } from './smart-crop';
@@ -842,7 +843,7 @@ export function renderScene(
         ctx.font = `600 ${Math.min(ho.w, ho.h) * 0.09}px Inter, sans-serif`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText('+ foto', ho.x + ho.w / 2, ho.y + ho.h / 2);
+        ctx.fillText(tr('+ foto'), ho.x + ho.w / 2, ho.y + ho.h / 2);
       }
       ctx.restore();
     }

@@ -37,10 +37,15 @@ import { MAX_STORY_SECONDS, MediaItem } from '../../../core/models';
 
       <div class="label between">
         <span>Sonido</span>
-        <span class="quick">
-          <button class="link" (click)="store.allAudio()">Todos a la vez</button>
-        </span>
+        @if (tracks().length > 1) {
+          <span class="quick">
+            <button class="link" (click)="store.allAudio()">Todos a la vez</button>
+          </span>
+        }
       </div>
+      @if (!tracks().length) {
+        <p class="hint">Solo hay fotos: el vídeo sale sin sonido.</p>
+      }
 
       @for (v of tracks(); track v.m.id) {
         <div class="track" [class.off]="!v.on">

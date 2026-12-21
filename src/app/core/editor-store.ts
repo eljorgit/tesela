@@ -1019,6 +1019,19 @@ export class EditorStore {
     this.touch();
   }
 
+  /** Si una capa suelta puede ir más adelante (1) o más atrás (-1), contando los textos. */
+  canStickerGo(id: string, dir: 1 | -1): boolean {
+    this.version();
+    const l = this.stickers().filter((s) => !s.cell);
+    const me = l.find((s) => s.id === id);
+    if (!me) return false;
+    const hasText = this.texts().some((t) => !t.hidden);
+    const side = l.filter((s) => !!s.overText === !!me.overText);
+    const k = side.indexOf(me);
+    if (dir === 1) return k < side.length - 1 || (hasText && !me.overText);
+    return k > 0 || (hasText && !!me.overText);
+  }
+
   reorderSticker(id: string, dir: 1 | -1) {
     const l = [...this.stickers()];
     const i = l.findIndex((s) => s.id === id);
@@ -1072,6 +1085,8 @@ export class EditorStore {
           m.focus = f;
           if (f) found = { ...found, [f.kind]: found[f.kind] + 1 };
           if (opts.recenter) m.transform = { ...m.transform, x: 0, y: 0 };
+          // Lo que calcula el análisis no es un paso del usuario: no debe gastar un «deshacer».
+          if (!opts.force && !this.pendingCommit() && this.committed !== null && this.media().includes(m)) this.committed = this.snapshot();
         } catch {
           m.focus = null;
         }
@@ -1604,16 +1619,19 @@ export class EditorStore {
   }
 
   undo() {
-    this.flushCommit();
-    const u = this.undoStack();
-    if (!u.length || this.projectUndo()) {
-      const pu = this.projectUndo();
-      if (pu) {
-        this.projectUndo.set(null);
-        pu();
-      }
+    // Lo último fue repartir o añadir fotos que no cabían: se deshace eso entero.
+    const pu = this.projectUndo();
+    if (pu) {
+      if (this.commitTimer) clearTimeout(this.commitTimer);
+      this.commitTimer = null;
+      this.pendingCommit.set(false);
+      this.projectUndo.set(null);
+      pu();
       return;
     }
+    this.flushCommit();
+    const u = this.undoStack();
+    if (!u.length) return;
     const prev = u[u.length - 1];
     this.undoStack.set(u.slice(0, -1));
     this.redoStack.update((r) => [...r, this.committed ?? this.snapshot()]);
@@ -2002,7 +2020,13 @@ export class EditorStore {
     this.seek(0);
     this.saveSoon();
     // También con el botón de deshacer (y Ctrl+Z), no solo desde el aviso.
-    this.offerProjectUndo(back, jsons.length > 1 ? `Repartido en ${jsons.length} historias.` : 'Historias reorganizadas.');
+    const removed = old.reduce((n, j) => n + JSON.parse(j).media.length, 0) - jsons.reduce((n, j) => n + JSON.parse(j).media.length, 0);
+    this.offerProjectUndo(
+      back,
+      removed > 0
+        ? removed === 1 ? 'Quitada 1 foto.' : `Quitadas ${removed} fotos.`
+        : jsons.length > 1 && jsons.length !== old.length ? `Repartido en ${jsons.length} historias.` : 'Historias reorganizadas.',
+    );
   }
 
   async replaceMedia(id: string, file: File) {

@@ -11,6 +11,11 @@ const FIXES: [string, string][] = [
 
 function fix(root: ParentNode) {
   for (const [sel, label] of FIXES) root.querySelectorAll(sel).forEach((el) => el.setAttribute('aria-label', label));
+  // Ventanitas (popover) sin nombre: toman el del grupo que llevan dentro (p. ej. «Elegir color»).
+  root.querySelectorAll('.p-popover:not([aria-label])').forEach((el) => {
+    const named = el.querySelector('[role="group"][aria-label]');
+    if (named) el.setAttribute('aria-label', named.getAttribute('aria-label')!);
+  });
 }
 
 export function startA11yFixes() {

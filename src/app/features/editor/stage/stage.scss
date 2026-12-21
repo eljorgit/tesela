@@ -425,8 +425,9 @@ canvas {
 
 .rot {
   position: absolute;
-  right: -14px;
-  top: -14px;
+  /* Fuera de la caja, para no tapar las últimas letras del texto. */
+  right: -30px;
+  top: -16px;
   width: 26px;
   height: 26px;
   border-radius: 50%;
@@ -445,8 +446,8 @@ canvas {
 }
 .grow {
   position: absolute;
-  right: -14px;
-  bottom: -14px;
+  right: -30px;
+  bottom: -16px;
   width: 26px;
   height: 26px;
   border-radius: 50%;

@@ -103,6 +103,7 @@ export class AppSlider implements ControlValueAccessor {
   readonly endWord = () => tr('fin');
   /** Sin decimales de más (9.155999 → 9.16). */
   round(v: number) {
+    // Sin restos de coma flotante («0.05000000074505806» → 0.05).
     return Math.round((v ?? 0) * 100) / 100;
   }
   private readonly findRowLabel = afterNextRender(() => {
