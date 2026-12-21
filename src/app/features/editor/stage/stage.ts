@@ -8,6 +8,7 @@ import {
   inject,
   signal,
   viewChild,
+  untracked,
 } from '@angular/core';
 import { EditorStore } from '../../../core/editor-store';
 import { DividerInfo, LayoutNode, MIN_SIZE, SplitNode, parentOf, transposableCount, transposeGrid } from '../../../core/layout';
@@ -219,7 +220,65 @@ export class Stage implements AfterViewInit, OnDestroy {
     });
   }
 
+  /** Al cambiar el zoom se mantiene el centro de lo que se estaba viendo. */
+  private zoomWatch = effect(() => {
+    const z = this.store.viewZoom();
+    untracked(() => {
+      const host = this.host.nativeElement;
+      if (!host.isConnected) return;
+      const cx = (host.scrollLeft + host.clientWidth / 2) / Math.max(1, host.scrollWidth);
+      const cy = (host.scrollTop + host.clientHeight / 2) / Math.max(1, host.scrollHeight);
+      this.fit();
+      requestAnimationFrame(() => {
+        host.scrollLeft = cx * host.scrollWidth - host.clientWidth / 2;
+        host.scrollTop = cy * host.scrollHeight - host.clientHeight / 2;
+      });
+      void z;
+    });
+  });
+
+  // Fuera del lienzo: la rueda y los dos dedos hacen zoom de la vista; un dedo la desplaza.
+  private bgPts = new Map<number, { x: number; y: number }>();
+  private bgPinch: { d: number; z: number } | null = null;
+  private onBgWheel = (e: WheelEvent) => {
+    if ((e.target as HTMLElement).closest('.frame') && !e.ctrlKey) return;
+    e.preventDefault();
+    this.store.setViewZoom(this.store.viewZoom() * Math.exp(-e.deltaY * 0.0015));
+  };
+  private onBgDown = (e: PointerEvent) => {
+    if ((e.target as HTMLElement).closest('.frame')) return;
+    this.bgPts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+    if (this.bgPts.size === 2) {
+      const [a, b] = [...this.bgPts.values()];
+      this.bgPinch = { d: Math.hypot(b.x - a.x, b.y - a.y) || 1, z: this.store.viewZoom() };
+    }
+  };
+  private onBgMove = (e: PointerEvent) => {
+    const prev = this.bgPts.get(e.pointerId);
+    if (!prev) return;
+    this.bgPts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (this.bgPinch && this.bgPts.size >= 2) {
+      const [a, b] = [...this.bgPts.values()];
+      this.store.setViewZoom((this.bgPinch.z * Math.hypot(b.x - a.x, b.y - a.y)) / this.bgPinch.d);
+    } else if (this.bgPts.size === 1 && this.store.viewZoom() > 1) {
+      const host = this.host.nativeElement;
+      host.scrollLeft -= e.clientX - prev.x;
+      host.scrollTop -= e.clientY - prev.y;
+    }
+  };
+  private onBgUp = (e: PointerEvent) => {
+    this.bgPts.delete(e.pointerId);
+    if (this.bgPts.size < 2) this.bgPinch = null;
+  };
+
   ngAfterViewInit() {
+    const host = this.host.nativeElement;
+    host.addEventListener('wheel', this.onBgWheel, { passive: false });
+    host.addEventListener('pointerdown', this.onBgDown);
+    host.addEventListener('pointermove', this.onBgMove);
+    host.addEventListener('pointerup', this.onBgUp);
+    host.addEventListener('pointercancel', this.onBgUp);
     this.ro = new ResizeObserver(() => this.fit());
     this.ro.observe(this.host.nativeElement);
     this.fit();
@@ -238,14 +297,18 @@ export class Stage implements AfterViewInit, OnDestroy {
   }
 
   private fit() {
-    const r = this.host.nativeElement.getBoundingClientRect();
+    const host = this.host.nativeElement;
     const B = this.store.base();
-    let h = r.height;
+    // Tamaño visible (sin barras de scroll) y, encima, el zoom de la vista.
+    let h = host.clientHeight;
     let w = (h * B.w) / B.h;
-    if (w > r.width) {
-      w = r.width;
+    if (w > host.clientWidth) {
+      w = host.clientWidth;
       h = (w * B.h) / B.w;
     }
+    const z = this.store.viewZoom();
+    w *= z;
+    h *= z;
     this.w.set(Math.floor(w));
     this.h.set(Math.floor(h));
     const cv = this.canvasRef().nativeElement;

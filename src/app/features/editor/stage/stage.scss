@@ -1,14 +1,21 @@
 :host {
   display: flex;
-  align-items: center;
-  justify-content: center;
   width: 100%;
   height: 100%;
   min-height: 0;
   position: relative;
+  /* Con zoom, el lienzo crece y se recorre con scroll (o arrastrando fuera de él). */
+  overflow: auto;
+  scrollbar-width: none;
+  touch-action: none;
+}
+:host::-webkit-scrollbar {
+  display: none;
 }
 
 .frame {
+  margin: auto;
+  flex: none;
   position: relative;
   border-radius: 10px;
   overflow: hidden;

@@ -203,6 +203,12 @@ export class EditorStore {
   readonly format = signal<Format>(readFormat());
   readonly base = computed(() => baseSize(this.format()));
   readonly isPost = computed(() => this.format().kind === 'post');
+  /** Zoom de la vista del lienzo (no cambia el resultado): 1 = que quepa entero. */
+  readonly viewZoom = signal(1);
+  setViewZoom(z: number) {
+    this.viewZoom.set(Math.round(Math.max(1, Math.min(4, z)) * 100) / 100);
+  }
+
   /** Fotos del collage ocultas desde las capas: dónde estaban y el diseño de antes. */
   readonly parked = signal<{ id: string; at: number; layout: LayoutNode; presetId: string; creative: CreativeLayout | null }[]>([]);
 
