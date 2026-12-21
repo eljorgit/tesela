@@ -1,6 +1,6 @@
 import { ChipSelect } from '../../../shared/chip-select';
 import { Component, computed, inject, input, model, signal } from '@angular/core';
-import { IS_APPLE, SHARE_ICON } from '../../../core/platform';
+import { IS_APPLE, SHARE_ICON, shareFiles } from '../../../core/platform';
 import { Eta, fmtEta, homeUrl } from '../../../core/transfer';
 import { tr } from '../../../core/i18n';
 import { FormsModule } from '@angular/forms';
@@ -280,12 +280,11 @@ export class ExportDialog {
     return list.map((x) => new File([x.blob], x.name, { type: x.blob.type }));
   });
 
+  readonly shareError = signal('');
   async shareAll() {
-    try {
-      await navigator.share({ files: this.batch().map((r) => new File([r.blob], r.name, { type: r.blob.type })) });
-    } catch {
-      /* cancelado */
-    }
+    this.shareError.set('');
+    const err = await shareFiles(this.batch().map((r) => new File([r.blob], r.name, { type: r.blob.type })));
+    if (err) this.shareError.set(err);
   }
 
   cancel() {
@@ -321,11 +320,9 @@ export class ExportDialog {
   async share() {
     const r = this.result();
     if (!r) return;
-    try {
-      await navigator.share({ files: [new File([r.blob], r.name, { type: r.blob.type })] });
-    } catch {
-      /* cancelado */
-    }
+    this.shareError.set('');
+    const err = await shareFiles([new File([r.blob], r.name, { type: r.blob.type })]);
+    if (err) this.shareError.set(err);
   }
 
   close() {

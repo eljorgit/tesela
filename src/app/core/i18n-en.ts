@@ -871,4 +871,9 @@ export const EN: Record<string, string> = {
   'Ya está derecha.': 'It is already straight.',
   'No encuentro líneas claras (horizonte, edificios…) para enderezar esta foto.': 'I can’t find clear lines (horizon, buildings…) to straighten this photo.',
   'Pone rectos el horizonte, los edificios…': 'Levels the horizon, buildings…',
+  'Este navegador no deja compartir todos a la vez. Compártelos de uno en uno o descárgalos.': 'This browser can’t share them all at once. Share them one by one or download them.',
+  'Este navegador no deja compartir este archivo. Descárgalo.': 'This browser can’t share this file. Download it instead.',
+  'El sistema no ha dejado compartirlos todos juntos (puede que pesen demasiado). Prueba de uno en uno o descárgalos.': 'The system didn’t allow sharing them all together (they may be too large). Try one by one or download them.',
+  'El sistema no ha dejado compartir este archivo (puede que pese demasiado). Descárgalo.': 'The system didn’t allow sharing this file (it may be too large). Download it instead.',
+  'No se ha podido compartir. Prueba a descargarlo.': 'Couldn’t share. Try downloading it.',
 };

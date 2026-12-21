@@ -15,3 +15,38 @@ export function canShareFiles(): boolean {
     return false;
   }
 }
+
+const TYPES: Record<string, string> = { mp4: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif' };
+
+/** Un archivo con tipo y nombre que el menú de compartir acepta (sin tipo o con nombres raros falla sin avisar). */
+function shareable(f: File): File {
+  const ext = f.name.split('.').pop()?.toLowerCase() ?? '';
+  const type = f.type || TYPES[ext] || 'application/octet-stream';
+  const name = f.name.replace(/[^\p{L}\p{N} ._-]/gu, '_');
+  return type === f.type && name === f.name ? f : new File([f], name, { type, lastModified: f.lastModified });
+}
+
+/**
+ * Abre el menú de compartir con estos archivos. Devuelve null si ha ido bien (o se canceló) y, si no,
+ * un texto para enseñar (antes los fallos se tragaban y parecía que el botón no hacía nada).
+ */
+export async function shareFiles(files: File[]): Promise<string | null> {
+  const list = files.map(shareable);
+  try {
+    if (navigator.canShare && !navigator.canShare({ files: list })) {
+      return list.length > 1
+        ? 'Este navegador no deja compartir todos a la vez. Compártelos de uno en uno o descárgalos.'
+        : 'Este navegador no deja compartir este archivo. Descárgalo.';
+    }
+    await navigator.share({ files: list });
+    return null;
+  } catch (e) {
+    const err = e as Error;
+    if (err.name === 'AbortError') return null;
+    if (err.name === 'NotAllowedError')
+      return list.length > 1
+        ? 'El sistema no ha dejado compartirlos todos juntos (puede que pesen demasiado). Prueba de uno en uno o descárgalos.'
+        : 'El sistema no ha dejado compartir este archivo (puede que pese demasiado). Descárgalo.';
+    return 'No se ha podido compartir. Prueba a descargarlo.';
+  }
+}
