@@ -1,6 +1,6 @@
 {
   "name": "tesela",
-  "version": "1.13.0",
+  "version": "1.13.1",
   "scripts": {
     "prestart": "node scripts/env.mjs && node scripts/icons.mjs",
     "start": "ng serve --host 0.0.0.0",
@@ -50,6 +50,7 @@
     "@fontsource/shadows-into-light": "^5.3.1",
     "@fontsource/space-mono": "^5.3.1",
     "@fontsource/syne": "^5.3.1",
+    "@mediabunny/aac-encoder": "^1.66.8",
     "@mediapipe/tasks-vision": "^0.10.21",
     "@primeuix/themes": "^3.1.1",
     "bootstrap-icons": "^1.13.2",
