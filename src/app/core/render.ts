@@ -85,6 +85,9 @@ export interface Scene {
     mediaId?: string;
     holder?: { path: string; vw: number; vh: number; x: number; y: number; w: number; h: number };
     inner?: { x: number; y: number; z: number } | null;
+    /** Qué es (foto suelta si no tiene) y su forma; el editor las usa para el recuadro de selección. */
+    kind?: 'photo' | 'deco' | 'holder';
+    shape?: 'rect' | 'rounded' | 'circle' | 'heart' | 'star';
     /** Huecos 2.º en adelante, con su foto. */
     more?: { path: string; x: number; y: number; w: number; h: number; mediaId?: string; inner?: { x: number; y: number; z: number } | null }[];
     /** Marco aún sin foto: en el editor se ve «+ foto» (no se exporta). */

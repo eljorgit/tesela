@@ -1,3 +1,4 @@
+import { LayerShape, shapeSvgPath } from '../../../core/crop-shape';
 import {
   AfterViewInit,
   Component,
@@ -245,6 +246,35 @@ export class Stage implements AfterViewInit, OnDestroy {
     e.preventDefault();
     this.store.setViewZoom(this.store.viewZoom() * Math.exp(-e.deltaY * 0.0015));
   };
+  /** Desplazar la vista: rueda pulsada, o Ctrl / espacio + arrastrar (también encima del lienzo). */
+  private space = false;
+  private onKeyPan = (e: KeyboardEvent) => {
+    if (e.code !== 'Space' || (e.target as HTMLElement).closest('input, textarea, [contenteditable]')) return;
+    this.space = e.type === 'keydown';
+    if (this.space) e.preventDefault();
+  };
+  private onPanDown = (e: PointerEvent) => {
+    const pan = e.button === 1 || (e.button === 0 && (e.ctrlKey || this.space) && this.store.viewZoom() > 1);
+    if (!pan) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const host = this.host.nativeElement;
+    let last = { x: e.clientX, y: e.clientY };
+    host.style.cursor = 'grabbing';
+    const move = (ev: PointerEvent) => {
+      host.scrollLeft -= ev.clientX - last.x;
+      host.scrollTop -= ev.clientY - last.y;
+      last = { x: ev.clientX, y: ev.clientY };
+    };
+    const up = () => {
+      host.style.cursor = '';
+      window.removeEventListener('pointermove', move, true);
+      window.removeEventListener('pointerup', up, true);
+    };
+    window.addEventListener('pointermove', move, true);
+    window.addEventListener('pointerup', up, true);
+  };
+
   private onBgDown = (e: PointerEvent) => {
     if ((e.target as HTMLElement).closest('.frame')) return;
     this.bgPts.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -275,6 +305,11 @@ export class Stage implements AfterViewInit, OnDestroy {
   ngAfterViewInit() {
     const host = this.host.nativeElement;
     host.addEventListener('wheel', this.onBgWheel, { passive: false });
+    host.addEventListener('pointerdown', this.onPanDown, true);
+    host.addEventListener('auxclick', (e: MouseEvent) => e.button === 1 && e.preventDefault());
+    host.addEventListener('mousedown', (e: MouseEvent) => e.button === 1 && e.preventDefault());
+    window.addEventListener('keydown', this.onKeyPan);
+    window.addEventListener('keyup', this.onKeyPan);
     host.addEventListener('pointerdown', this.onBgDown);
     host.addEventListener('pointermove', this.onBgMove);
     host.addEventListener('pointerup', this.onBgUp);
@@ -292,8 +327,14 @@ export class Stage implements AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy() {
+    window.removeEventListener('keydown', this.onKeyPan);
+    window.removeEventListener('keyup', this.onKeyPan);
     cancelAnimationFrame(this.raf);
     this.ro?.disconnect();
+  }
+
+  shapeD(shape: LayerShape | undefined, w: number, h: number) {
+    return shapeSvgPath(shape, w, h);
   }
 
   private fit() {
@@ -315,8 +356,12 @@ export class Stage implements AfterViewInit, OnDestroy {
     // Vista previa: hasta 2x de densidad (más no se aprecia y cuesta mucho en el móvil).
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const pw = Math.min(B.w, Math.round(Math.floor(w) * dpr));
-    cv.width = pw;
-    cv.height = Math.round((pw * B.h) / B.w);
+    if (cv.width !== pw) {
+      cv.width = pw;
+      cv.height = Math.round((pw * B.h) / B.w);
+      // Se pinta en el acto: cambiar el tamaño borra el lienzo y, si no, parpadea.
+      this.draw();
+    }
     this.dirty = true;
   }
 

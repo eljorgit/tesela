@@ -97,6 +97,7 @@
       <div
         class="txt stk"
         [class.selected]="store.selectedStickerId() === b.s.id"
+        [class.shaped]="!b.s.kind"
         [style.left.px]="b.x - b.w / 2"
         [style.top.px]="b.y - b.h / 2"
         [style.width.px]="b.w"
@@ -110,6 +111,12 @@
         aria-label="Foto encima"
       >
         @if (store.selectedStickerId() === b.s.id) {
+          @if (!b.s.kind) {
+            <!-- El recuadro sigue la forma de la foto (recta, redondeada, círculo, corazón, estrella) -->
+            <svg class="sel-shape" [attr.viewBox]="'0 0 ' + b.w + ' ' + b.h" aria-hidden="true">
+              <path [attr.d]="shapeD(b.s.shape, b.w, b.h)" />
+            </svg>
+          }
           <span class="rot" title="Girar (o Mayús + rueda)" (pointerdown)="onRotDown($event, b.s.id, 'sticker')"><i class="bi bi-arrow-clockwise"></i></span>
           <span class="grow" title="Agrandar o achicar (o rueda del ratón)" (pointerdown)="onGrowDown($event, b.s.id, 'sticker')"><i class="bi bi-arrows-angle-expand"></i></span>
         }
