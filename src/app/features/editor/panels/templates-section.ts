@@ -45,8 +45,8 @@ const TH = 64;
       <div class="tpl-list">
         @for (c of cards(); track c.t.id) {
           <div class="tpl" [class.off]="!c.fits">
-            <button class="tpl-main" [disabled]="!c.fits" (click)="store.applyTemplate(c.t)" [attr.aria-label]="'Aplicar ' + c.t.name">
-              <svg [attr.viewBox]="'0 0 ' + c.tw + ' ' + c.th" [attr.width]="c.tw" [attr.height]="c.th">
+            <button class="tpl-main" [disabled]="!c.fits" (click)="store.applyTemplate(c.t)">
+              <svg aria-hidden="true" [attr.viewBox]="'0 0 ' + c.tw + ' ' + c.th" [attr.width]="c.tw" [attr.height]="c.th">
                 <rect [attr.width]="c.tw" [attr.height]="c.th" rx="3" [attr.fill]="c.bg" />
                 @for (p of c.polys; track $index) {
                   <polygon [attr.points]="p" />
@@ -68,7 +68,7 @@ const TH = 64;
     }
 
     <p-dialog
-      [header]="'Compartir «' + (sharing()?.name ?? '') + '»'"
+      [header]="tr('Compartir «{}»').replace('{}', sharing()?.name ?? '')"
       [visible]="!!sharing()"
       (visibleChange)="!$event && sharing.set(null)"
       [modal]="true"
@@ -197,6 +197,7 @@ const TH = 64;
   `,
 })
 export class TemplatesSection {
+  readonly tr = tr;
   readonly store = inject(EditorStore);
   readonly TW = TW;
   readonly TH = TH;
