@@ -276,7 +276,9 @@ export class Stage implements AfterViewInit, OnDestroy {
   };
 
   private onBgDown = (e: PointerEvent) => {
-    if ((e.target as HTMLElement).closest('.frame')) return;
+    // Solo con el dedo (el ratón usa la rueda pulsada o Ctrl); y nunca sobre los menús,
+    // que si no se quedan sin el clic.
+    if (e.pointerType === 'mouse' || (e.target as HTMLElement).closest('.frame, .ctx-menu, .ctx-backdrop, button')) return;
     this.bgPts.set(e.pointerId, { x: e.clientX, y: e.clientY });
     (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
     if (this.bgPts.size === 2) {

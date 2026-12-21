@@ -242,6 +242,35 @@ export class EditorStore {
     return s.id;
   }
 
+  /** Una foto suelta vuelve al collage (en la posición `at`; el collage pasa a una más). */
+  layerToCell(stickerId: string, at?: number) {
+    const s = this.stickers().find((x) => x.id === stickerId);
+    const m = s && !s.kind ? this.registry.get(s.mediaId) : undefined;
+    if (!s || !m || this.media().length >= this.maxMedia()) return;
+    this.pause();
+    this.stickers.update((l) => l.filter((x) => x.id !== stickerId));
+    if (this.selectedStickerId() === stickerId) this.selectedStickerId.set(null);
+    if (!this.media().some((x) => x.id === m.id)) {
+      this.media.update((l) => {
+        const n = [...l];
+        n.splice(at === undefined ? n.length : Math.max(0, Math.min(n.length, at)), 0, m);
+        return n;
+      });
+    }
+    this.relayout();
+  }
+
+  /** Cambia una foto de sitio dentro del collage (el diseño no cambia). */
+  moveCell(id: string, to: number) {
+    const l = [...this.media()];
+    const i = l.findIndex((m) => m.id === id);
+    if (i < 0) return;
+    const [m] = l.splice(i, 1);
+    l.splice(Math.max(0, Math.min(l.length, to)), 0, m);
+    this.media.set(l);
+    this.touch();
+  }
+
   /** La vuelve a poner donde estaba y, si cuadra, con el diseño que tenía. */
   showCell(id: string) {
     const p = this.parked().find((x) => x.id === id);

@@ -61,14 +61,24 @@ type Drag =
           }
         }
       }
-      <div class="layer group" (click)="openCells.set(!openCells())">
+      <div
+        class="layer group"
+        data-layer="collage"
+        [class.drop-in]="target()?.key === 'collage'"
+        (click)="openCells.set(!openCells())"
+      >
         <span class="grip"><i [class]="openCells() ? 'bi bi-chevron-down' : 'bi bi-chevron-right'"></i></span>
         <span class="th"><i class="bi bi-grid-1x2"></i></span>
         <span class="name">Collage · {{ store.media().length }}{{ store.parked().length ? ' (+' + store.parked().length + ' ocultas)' : '' }}</span>
       </div>
       @if (openCells()) {
         @for (m of store.media(); track m.id; let i = $index) {
-          <div class="layer child cellrow" [class.active]="store.selectedId() === m.id" (click)="selectCell(m.id)" (contextmenu)="openMenu($event, { cell: m.id })" (pointerdown)="start($event, { what: 'cell', mediaId: m.id, thumb: m.thumb })">
+          <div
+            class="layer child cellrow"
+            [attr.data-layer]="'c:' + m.id"
+            [class.drop-before]="target()?.key === 'c:' + m.id && target()?.pos === 'before'"
+            [class.drop-after]="target()?.key === 'c:' + m.id && target()?.pos === 'after'"
+            [class.active]="store.selectedId() === m.id" (click)="selectCell(m.id)" (contextmenu)="openMenu($event, { cell: m.id })" (pointerdown)="start($event, { what: 'cell', mediaId: m.id, thumb: m.thumb })">
             <span class="grip" title="Arrastra encima de las capas, a un marco o al lienzo"><i class="bi bi-grip-vertical"></i></span>
             <span class="th photo"><img draggable="false" [src]="m.thumb" alt="" /></span>
             <span class="name">{{ (m.kind === 'video' ? 'Vídeo ' : 'Foto ') + (i + 1) }}</span>
@@ -546,6 +556,15 @@ export class Layers {
     const el = document.elementsFromPoint(x, y).find((n) => (n as HTMLElement).dataset?.['layer']) as HTMLElement | undefined;
     if (!el) return null;
     const key = el.dataset['layer']!;
+    // El collage: una foto suelta vuelve a él; las del collage se reordenan entre ellas.
+    const loosePhoto = d.what === 'row' && d.row.kind === 'sticker' && !d.row.s.kind;
+    if (key === 'collage') return loosePhoto ? { key, pos: 'in' } : null;
+    if (key.startsWith('c:')) {
+      if (!loosePhoto && d.what !== 'cell') return null;
+      if (d.what === 'cell' && key === 'c:' + d.mediaId) return null;
+      const r = el.getBoundingClientRect();
+      return { key, pos: y < r.top + r.height / 2 ? 'before' : 'after' };
+    }
     const row = this.rows().find((r) => r.key === key);
     if (!row) return null;
     const holder = row.kind === 'sticker' && row.s.kind === 'holder';
@@ -588,6 +607,20 @@ export class Layers {
       }
       // Una foto sacada de un marco a la lista: queda suelta y oculta.
       if (d.what === 'slot' && !this.overRow(x, y, 'h:' + d.slot.holderId)) this.store.detachSlot(d.slot.holderId, d.slot.slot);
+      return;
+    }
+    if (t.key === 'collage' || t.key.startsWith('c:')) {
+      const media = this.store.media();
+      let at = media.length;
+      if (t.key.startsWith('c:')) {
+        const i = media.findIndex((m) => 'c:' + m.id === t.key);
+        at = t.pos === 'before' ? i : i + 1;
+      }
+      if (d.what === 'row' && d.row.kind === 'sticker') this.store.layerToCell(d.row.id, at);
+      else if (d.what === 'cell') {
+        const from = media.findIndex((m) => m.id === d.mediaId);
+        this.store.moveCell(d.mediaId, from < at ? at - 1 : at);
+      }
       return;
     }
     const row = this.rows().find((r) => r.key === t.key);
