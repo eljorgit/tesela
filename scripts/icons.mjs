@@ -166,6 +166,26 @@ function og() {
   return png(W, H, px);
 }
 
+/** Archivo .ico con imágenes PNG dentro (lo admiten todos los navegadores actuales). */
+function ico(images) {
+  const head = Buffer.alloc(6 + 16 * images.length);
+  head.writeUInt16LE(0, 0);
+  head.writeUInt16LE(1, 2);
+  head.writeUInt16LE(images.length, 4);
+  let offset = head.length;
+  images.forEach(([n, data], i) => {
+    const e = 6 + 16 * i;
+    head.writeUInt8(n >= 256 ? 0 : n, e);
+    head.writeUInt8(n >= 256 ? 0 : n, e + 1);
+    head.writeUInt16LE(1, e + 4);
+    head.writeUInt16LE(32, e + 6);
+    head.writeUInt32LE(data.length, e + 8);
+    head.writeUInt32LE(offset, e + 12);
+    offset += data.length;
+  });
+  return Buffer.concat([head, ...images.map(([, d]) => d)]);
+}
+
 mkdirSync('public/icons', { recursive: true });
 const out = {
   'public/icons/favicon-32.png': draw(32, { pad: 0.14, round: 0.24 }),
@@ -175,6 +195,8 @@ const out = {
   'public/icons/icon-512.png': draw(512, { pad: 0.22, round: 0.22 }),
   'public/icons/maskable-512.png': draw(512, { pad: 0.3, round: 0 }),
   'public/icons/og.png': og(),
+  // /favicon.ico: lo piden algunos navegadores y lectores aunque haya SVG (16, 32 y 48 px, en PNG dentro del ICO).
+  'public/favicon.ico': ico([16, 32, 48].map((n) => [n, draw(n, { pad: 0.14, round: 0.24 })])),
 };
 for (const [file, buf] of Object.entries(out)) writeFileSync(file, buf);
 console.log(`✔ Iconos generados (${Object.keys(out).length})`);
