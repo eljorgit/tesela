@@ -24,3 +24,7 @@ Downloaded at build time by `scripts/models.mjs` from Google's MediaPipe model s
 
 - **Example photos** on the landing page and in `README.md`: [WordPress Photo Directory](https://wordpress.org/photos/), CC0. Downloaded at build time by `scripts/examples.mjs`.
 - **Realistic frames** in `public/frames/` (cameras, photo booth, plane window, album, CRT TV): generated with Google Gemini for tesela, with no real brands, and cut out to leave the photo hole.
+
+## GoatCounter count.js
+
+`public/gc/count.js` is GoatCounter's counting script, copied unchanged from https://github.com/arp242/goatcounter (commit c031008) so it is served from tesela itself. ISC license, © Martin Tournoij.
