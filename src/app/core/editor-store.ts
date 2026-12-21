@@ -203,6 +203,9 @@ export class EditorStore {
   readonly format = signal<Format>(readFormat());
   readonly base = computed(() => baseSize(this.format()));
   readonly isPost = computed(() => this.format().kind === 'post');
+  /** Mientras una ventana tiene su propio deshacer (quitar el fondo), Ctrl+Z va a ella. */
+  localUndo: { undo(): void; redo(): void } | null = null;
+
   /** Zoom de la vista del lienzo (no cambia el resultado): 1 = que quepa entero. */
   readonly viewZoom = signal(1);
   setViewZoom(z: number) {

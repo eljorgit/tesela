@@ -1,8 +1,9 @@
-import { Component, ElementRef, computed, inject, input, model, output, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, computed, effect, inject, input, model, output, signal, viewChild } from '@angular/core';
 import { ChipSelect } from '../../../shared/chip-select';
 import { Button } from 'primeng/button';
 import { Dialog } from 'primeng/dialog';
 import { EditorStore } from '../../../core/editor-store';
+import { removeBackground } from '../../../core/cutout';
 
 /**
  * Quitar el fondo: automático (personas) o tocando lo que se quiere conservar (cualquier cosa).
@@ -24,13 +25,25 @@ import { EditorStore } from '../../../core/editor-store';
       [style]="{ width: 'min(520px, 94vw)' }"
     >
       @if (media(); as m) {
-        @if (canRefine()) {
-          <app-chips [options]="modes" [value]="mode()" (valueChange)="setMode($event)" />
+        <div class="top-row">
+          @if (canRefine()) {
+            <app-chips [options]="modes" [value]="mode()" (valueChange)="setMode($event)" />
+          }
+          <span class="spacer"></span>
+          <button class="hist" (click)="undo()" [disabled]="pos() <= 0 || busy()" aria-label="Deshacer" title="Deshacer (Ctrl+Z)"><i class="bi bi-arrow-counterclockwise"></i></button>
+          <button class="hist" (click)="redo()" [disabled]="pos() >= history().length - 1 || busy()" aria-label="Rehacer" title="Rehacer (Ctrl+Y)"><i class="bi bi-arrow-clockwise"></i></button>
+        </div>
+        @if (mode() !== 'cut') {
+          <app-chips class="tool-chips" [options]="tools" [value]="tool()" (valueChange)="tool.set($event)" />
         }
         <p class="muted">
           @switch (mode()) {
-            @case ('erase') { Pasa el dedo por lo que sobra (por ejemplo, algo que llevas en la mano) para borrarlo. }
-            @case ('restore') { Pasa el dedo por lo que se ha borrado de más para recuperarlo. }
+            @case ('erase') {
+              @if (tool() === 'ai') { Toca lo que sobra (por ejemplo, algo que llevas en la mano) y se borra entero, con su borde. } @else { Pasa el dedo por lo que sobra para borrarlo. }
+            }
+            @case ('restore') {
+              @if (tool() === 'ai') { Toca lo que se ha borrado de más y se recupera entero, con su borde. } @else { Pasa el dedo por lo que se ha borrado de más para recuperarlo. }
+            }
             @default { Rodea con el dedo lo que quieras conservar, o tócalo: una persona, un coche, una taza… Todo lo demás desaparece. }
           }
         </p>
@@ -46,7 +59,9 @@ import { EditorStore } from '../../../core/editor-store';
           <img [src]="trial()?.img?.src ?? $any(m.el).src" alt="" [class.cut]="!!trial()" [style.visibility]="mode() === 'cut' ? 'visible' : 'hidden'" />
           <canvas #editCv class="edit" [style.display]="mode() === 'cut' ? 'none' : 'block'"></canvas>
           @if (cursor(); as c) {
+            @if (tool() === 'brush' || mode() === 'cut') {
             <span class="brush" [style.left.%]="c.x * 100" [style.top.%]="c.y * 100" [style.width.%]="brush() * 200" [style.aspect-ratio]="1"></span>
+            }
           }
           @if (stroke().length > 1) {
             <svg class="lasso" viewBox="0 0 1 1" preserveAspectRatio="none">
@@ -60,7 +75,7 @@ import { EditorStore } from '../../../core/editor-store';
             <span class="wait"><i class="bi bi-arrow-repeat spin"></i> Recortando…</span>
           }
         </div>
-        @if (mode() !== 'cut') {
+        @if (mode() !== 'cut' && tool() === 'brush') {
           <div class="brush-row">
             <span>Pincel</span>
             <input type="range" min="0.01" max="0.12" step="0.005" [value]="brush()" (input)="brush.set(+$any($event.target).value)" />
@@ -183,6 +198,35 @@ import { EditorStore } from '../../../core/editor-store';
         transform: rotate(360deg);
       }
     }
+    .top-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .top-row .spacer {
+      flex: 1;
+    }
+    .hist {
+      border: 1px solid var(--line);
+      background: transparent;
+      color: var(--text);
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      font-size: 15px;
+    }
+    .hist:disabled {
+      opacity: 0.35;
+      cursor: default;
+    }
+    .tool-chips {
+      display: block;
+      margin-bottom: 10px;
+    }
     .actions {
       display: flex;
       gap: 8px;
@@ -231,6 +275,10 @@ export class CutoutPicker {
     const el = e.currentTarget as HTMLElement;
     el.setPointerCapture(e.pointerId);
     this.rect = el.getBoundingClientRect();
+    if (this.mode() !== 'cut' && this.tool() === 'ai') {
+      this.aiAt = this.norm(e);
+      return;
+    }
     if (this.mode() !== 'cut') {
       this.painting = true;
       this.lastPaint = this.norm(e);
@@ -264,7 +312,15 @@ export class CutoutPicker {
   }
 
   up(e: PointerEvent) {
+    if (this.mode() !== 'cut' && this.tool() === 'ai') {
+      const p = this.aiAt;
+      this.aiAt = null;
+      this.rect = null;
+      if (p) this.aiEdit(p);
+      return;
+    }
     if (this.mode() !== 'cut') {
+      if (this.painting) this.push();
       this.painting = false;
       this.lastPaint = null;
       this.rect = null;
@@ -300,6 +356,97 @@ export class CutoutPicker {
   readonly canRefine = computed(() => {
     this.version();
     return !!(this.trial() || this.media()?.cutoutEl);
+  });
+
+  // ---- Retocar con IA: tocar un objeto y se borra (o se recupera) entero ----
+  readonly tools = [
+    { label: 'Con IA', value: 'ai', icon: 'bi-magic' },
+    { label: 'Pincel', value: 'brush', icon: 'bi-brush' },
+  ];
+  readonly tool = signal<'ai' | 'brush'>('ai');
+  private aiAt: { x: number; y: number } | null = null;
+
+  private async aiEdit(p: { x: number; y: number }) {
+    const m = this.media();
+    const cv = this.editCv()?.nativeElement;
+    if (!m || !cv || !cv.width) return;
+    this.dot.set(p);
+    this.busy.set(true);
+    try {
+      // El objeto tocado, recortado de la foto original: su transparencia es la máscara.
+      const file = await removeBackground(m.file, p, m.el as HTMLImageElement);
+      const obj = new Image();
+      obj.src = URL.createObjectURL(file);
+      await obj.decode();
+      const ctx = cv.getContext('2d')!;
+      if (this.mode() === 'erase') {
+        ctx.save();
+        ctx.globalCompositeOperation = 'destination-out';
+        ctx.drawImage(obj, 0, 0, cv.width, cv.height);
+        ctx.restore();
+      } else {
+        ctx.drawImage(obj, 0, 0, cv.width, cv.height);
+      }
+      URL.revokeObjectURL(obj.src);
+      this.edited.set(true);
+      this.push();
+    } catch (e) {
+      this.store.notify((e as Error).message);
+    } finally {
+      this.busy.set(false);
+      this.dot.set(null);
+    }
+  }
+
+  // ---- Deshacer y rehacer, solo de esta foto ----
+  readonly history = signal<{ trial: CutTrial | null; canvas: HTMLCanvasElement | null }[]>([{ trial: null, canvas: null }]);
+  readonly pos = signal(0);
+
+  private push() {
+    const cv = this.editCv()?.nativeElement;
+    let copy: HTMLCanvasElement | null = null;
+    if (this.edited() && cv && cv.width) {
+      copy = document.createElement('canvas');
+      copy.width = cv.width;
+      copy.height = cv.height;
+      copy.getContext('2d')!.drawImage(cv, 0, 0);
+    }
+    const h = this.history().slice(0, this.pos() + 1);
+    h.push({ trial: this.trial(), canvas: copy });
+    this.history.set(h.slice(-30));
+    this.pos.set(this.history().length - 1);
+  }
+
+  private go(i: number) {
+    const st = this.history()[i];
+    if (!st) return;
+    this.pos.set(i);
+    this.trial.set(st.trial);
+    const cv = this.editCv()?.nativeElement;
+    if (st.canvas && cv) {
+      cv.width = st.canvas.width;
+      cv.height = st.canvas.height;
+      cv.getContext('2d')!.drawImage(st.canvas, 0, 0);
+      this.edited.set(true);
+      if (this.mode() === 'cut') this.mode.set('erase');
+    } else {
+      this.edited.set(false);
+      if (this.mode() !== 'cut') {
+        this.mode.set('cut');
+      }
+    }
+  }
+
+  undo() {
+    if (this.pos() > 0 && !this.busy()) this.go(this.pos() - 1);
+  }
+  redo() {
+    if (this.pos() < this.history().length - 1 && !this.busy()) this.go(this.pos() + 1);
+  }
+
+  /** Mientras está abierta, Ctrl+Z deshace aquí y no en el collage. */
+  private localKeys = effect(() => {
+    this.store.localUndo = this.visible() ? { undo: () => this.undo(), redo: () => this.redo() } : null;
   });
 
   setMode(m: 'cut' | 'erase' | 'restore') {
@@ -381,7 +528,11 @@ export class CutoutPicker {
     this.busy.set(true);
     const r = await this.store.previewCutout(id, point, lasso);
     this.busy.set(false);
-    if (r) this.trial.set(r);
+    if (r) {
+      this.trial.set(r);
+      this.edited.set(false);
+      this.push();
+    }
   }
 
   async confirm() {
@@ -403,5 +554,9 @@ export class CutoutPicker {
     this.trial.set(null);
     this.mode.set('cut');
     this.edited.set(false);
+    this.history.set([{ trial: null, canvas: null }]);
+    this.pos.set(0);
   }
 }
+
+type CutTrial = { file: File; img: HTMLImageElement; point: { x: number; y: number } | null };

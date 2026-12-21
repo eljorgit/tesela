@@ -98,9 +98,13 @@ type Drag =
           <button (click)="act('back')"><i class="bi bi-back"></i> Al fondo</button>
           <hr />
           <button (click)="act('hide')"><i [class]="r.hidden ? 'bi bi-eye' : 'bi bi-eye-slash'"></i> {{ r.hidden ? 'Mostrar' : 'Ocultar' }}</button>
+          @if (r.kind === 'sticker' && !r.s.kind) {
+            <button (click)="act('retouch')"><i class="bi bi-magic"></i> Retocar (quitar fondo, borrar)…</button>
+          }
           <button (click)="act('dup')"><i class="bi bi-copy"></i> Duplicar</button>
           <button class="danger" (click)="act('del')"><i class="bi bi-trash3"></i> Eliminar</button>
         } @else {
+          <button (click)="act('cellRetouch')"><i class="bi bi-magic"></i> Retocar (quitar fondo, borrar)…</button>
           <button (click)="act('cellTop')"><i class="bi bi-layers"></i> Poner encima del collage</button>
           @if (store.media().length > 1) {
             <button (click)="act('cellHide')"><i class="bi bi-eye-slash"></i> Ocultar</button>
@@ -432,7 +436,10 @@ export class Layers {
     if (!m) return;
     const st = this.store;
     if (m.cell) {
-      if (a === 'cellTop') st.cellToLayer(m.cell);
+      if (a === 'cellRetouch') {
+        st.select(m.cell);
+        st.request('cut', m.cell);
+      } else if (a === 'cellTop') st.cellToLayer(m.cell);
       else if (a === 'cellHide') st.hideCell(m.cell);
       else if (a === 'cellDel') st.removeMedia(m.cell);
       return;
@@ -444,7 +451,10 @@ export class Layers {
     else if (a === 'up') text ? st.reorderText(r.id, 1) : st.reorderSticker(r.id, 1);
     else if (a === 'down') text ? st.reorderText(r.id, -1) : st.reorderSticker(r.id, -1);
     else if (a === 'hide') st.setHidden(r.kind, r.id, !r.hidden);
-    else if (a === 'dup') text ? st.duplicateText(r.id) : st.duplicateSticker(r.id);
+    else if (a === 'retouch') {
+      st.selectSticker(r.id);
+      st.request('cut', r.id);
+    } else if (a === 'dup') text ? st.duplicateText(r.id) : st.duplicateSticker(r.id);
     else if (a === 'del') text ? st.removeText(r.id) : st.removeSticker(r.id);
   }
 

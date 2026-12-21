@@ -112,12 +112,15 @@ export class Editor {
     if (this.store.previewing()) return;
     if (!(e.ctrlKey || e.metaKey)) return;
     const k = e.key.toLowerCase();
+    const local = this.store.localUndo;
     if (k === 'z' && !e.shiftKey) {
       e.preventDefault();
-      this.store.undo();
+      if (local) local.undo();
+      else this.store.undo();
     } else if (k === 'y' || (k === 'z' && e.shiftKey)) {
       e.preventDefault();
-      this.store.redo();
+      if (local) local.redo();
+      else this.store.redo();
     }
   }
 
