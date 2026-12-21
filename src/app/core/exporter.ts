@@ -14,6 +14,7 @@ import {
   VideoSampleSink,
   canEncodeVideo,
   getFirstEncodableAudioCodec,
+  canEncodeAudio,
 } from 'mediabunny';
 import { Format, MediaItem, slideCount, slideHeight } from './models';
 import { Drawable, Scene, renderScene } from './render';
@@ -80,6 +81,16 @@ async function imageDrawables(media: MediaItem[]): Promise<Map<string, Drawable 
     map.set(m.id, { w, h, draw: (ctx, dx, dy, dw, dh) => ctx.drawImage(src, dx, dy, dw, dh) });
   }
   return map;
+}
+
+let aacReady: Promise<void> | null = null;
+/** Carga (solo si hace falta) el codificador AAC propio. */
+function useOwnAac() {
+  return (aacReady ??= import('@mediabunny/aac-encoder')
+    .then((m) => m.registerAacEncoder())
+    .catch(() => {
+      aacReady = null;
+    }));
 }
 
 /** Fotos libres encima, a resolución completa. */
@@ -305,6 +316,9 @@ export async function exportVideo(
   const mixed = await mixAudio(videos, duration);
   let audioCodec: 'aac' | 'opus' | null = null;
   if (mixed) {
+    // Sin AAC propio (Firefox, algunos Linux…): se usa un codificador AAC incluido en la web, para
+    // que el MP4 suene en todas partes (Opus en MP4 no lo reproducen QuickTime, Windows, Instagram…).
+    if (!(await canEncodeAudio('aac', { numberOfChannels: 2, sampleRate: 48000, bitrate: 256e3 }))) await useOwnAac();
     audioCodec = (await getFirstEncodableAudioCodec(['aac', 'opus'], {
       numberOfChannels: 2,
       sampleRate: 48000,
