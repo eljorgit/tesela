@@ -1,5 +1,6 @@
+import { tr } from '../../core/i18n';
 import { openPicker } from '../../core/pick';
-import { Component, DestroyRef, ElementRef, afterNextRender, computed, inject, signal, viewChild } from '@angular/core';
+import { Component, DestroyRef, ElementRef, afterNextRender, computed, inject, signal, viewChild, effect, untracked } from '@angular/core';
 import { IS_IOS, canPrompt, installed, iosHelpOpen, promptInstall } from '../../core/install';
 import { Button } from 'primeng/button';
 import { Dialog } from 'primeng/dialog';
@@ -48,17 +49,17 @@ import { APP_BUILD, APP_VERSION } from '../../license.generated';
           </p>
 
           <div class="kind" role="radiogroup" aria-label="Qué quieres crear">
-            <button role="radio" [attr.aria-checked]="!store.isPost()" [class.on]="!store.isPost()" (click)="store.setFormat({ kind: 'story' })">
+            <button role="radio" [attr.aria-checked]="!store.isPost()" [attr.tabindex]="store.isPost() ? -1 : 0" [class.on]="!store.isPost()" (click)="store.setFormat({ kind: 'story' })" (keydown)="kindKey($event)">
               <span class="shape story"></span>
               <span class="kt">
                 <b>Historia · 9:16</b>
                 <small>Stories, Reels, TikTok, estados de WhatsApp</small>
               </span>
             </button>
-            <button role="radio" [attr.aria-checked]="store.isPost()" [class.on]="store.isPost()" (click)="store.setFormat({ kind: 'post' })">
+            <button role="radio" [attr.aria-checked]="store.isPost()" [attr.tabindex]="store.isPost() ? 0 : -1" [class.on]="store.isPost()" (click)="store.setFormat({ kind: 'post' })" (keydown)="kindKey($event)">
               <span class="shape" [style.aspect-ratio]="ratioCss()"></span>
               <span class="kt">
-                <b>Post · {{ store.format().ratio }}{{ store.slides() > 1 ? ' · carrusel' : '' }}</b>
+                <b>Post · {{ store.format().ratio }}{{ store.slides() > 1 ? ' · ' + tr('carrusel') : '' }}</b>
                 <small>Publicaciones y carruseles</small>
               </span>
             </button>
@@ -68,7 +69,7 @@ import { APP_BUILD, APP_VERSION } from '../../license.generated';
             <div class="post-opts">
               <div class="chips">
                 @for (r of ratios; track r.value) {
-                  <button [class.on]="store.format().ratio === r.value" (click)="store.setFormat({ ratio: r.value })">
+                  <button [class.on]="store.format().ratio === r.value" [attr.aria-pressed]="store.format().ratio === r.value" (click)="store.setFormat({ ratio: r.value })">
                     {{ r.label }}
                   </button>
                 }
@@ -326,7 +327,7 @@ import { APP_BUILD, APP_VERSION } from '../../license.generated';
     }
     .kt small {
       font-size: 11px;
-      opacity: 0.75;
+      color: #a1a1aa;
       line-height: 1.3;
     }
     .shape {
@@ -523,7 +524,21 @@ export class Home {
   readonly store = inject(EditorStore);
   readonly over = signal(false);
   readonly receiveOpen = signal(false);
+  readonly tr = tr;
+  /** Historia / Post se comportan como botones de opción: las flechas cambian la elección. */
+  kindKey(e: KeyboardEvent) {
+    if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
+    e.preventDefault();
+    const post = !this.store.isPost();
+    this.store.setFormat({ kind: post ? 'post' : 'story' });
+    const btns = (e.currentTarget as HTMLElement).parentElement?.querySelectorAll<HTMLElement>('[role=radio]');
+    btns?.[post ? 1 : 0]?.focus();
+  }
   readonly recentsOpen = signal(false);
+  /** Si se borra el último proyecto, la ventana de Recientes se cierra (no se queda vacía). */
+  private readonly closeEmptyRecents = effect(() => {
+    if (this.recentsOpen() && !this.store.projects().length) untracked(() => this.recentsOpen.set(false));
+  });
   readonly max = MAX_MEDIA;
   readonly maxSlides = MAX_SLIDES;
   readonly version = APP_VERSION;

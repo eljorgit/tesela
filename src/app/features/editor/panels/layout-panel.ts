@@ -8,6 +8,7 @@ import { EditorStore } from '../../../core/editor-store';
 import { Preset, computeLayout } from '../../../core/layout';
 import { MAX_SLIDES, POST_RATIOS } from '../../../core/models';
 import { CREATIVE, SHAPES, creativeCells, creativeSupports, maskPoly, polyToSvg } from '../../../core/shapes';
+import { tr } from '../../../core/i18n';
 
 const TW = 36;
 const TH = 64;
@@ -45,7 +46,7 @@ const TH = 64;
     <div class="tools">
       <button class="tool row" (click)="store.reframeAll()" [disabled]="!!store.smartBusy()">
         <i [class]="store.smartBusy() ? 'bi bi-arrow-repeat spin' : 'bi bi-magic'"></i>
-        <span>{{ store.smartBusy() ? 'Buscando… ' + store.smartBusy() : 'Encuadrar todo' }}</span>
+        <span>{{ store.smartBusy() === 'first' ? 'Preparando (solo la primera vez)…' : store.smartBusy() ? 'Buscando… ' + store.smartBusy() : 'Encuadrar todo' }}</span>
       </button>
     </div>
     <p class="hint">Busca caras, personas y objetos en cada foto y vídeo y los centra en su hueco. Solo se aplica cuando lo pulsas (o en cada foto, desde Selección).</p>
@@ -71,11 +72,11 @@ const TH = 64;
       }
       <div class="sub-label">Qué se ve</div>
       <div class="focus-row">
-        <button class="chip" [class.active]="!s.focus" (click)="store.updateScene(store.editingScene(), { focus: null })">
+        <button class="chip" [class.active]="!s.focus" [attr.aria-pressed]="!s.focus" (click)="store.updateScene(store.editingScene(), { focus: null })">
           <i class="bi bi-grid-1x2"></i> Collage
         </button>
         @for (m of store.media(); track m.id) {
-          <button class="focus-thumb" [class.active]="s.focus === m.id" (click)="store.updateScene(store.editingScene(), { focus: m.id })" [attr.aria-label]="'Solo esta foto'">
+          <button class="focus-thumb" [class.active]="s.focus === m.id" (click)="store.updateScene(store.editingScene(), { focus: m.id })" [attr.aria-pressed]="s.focus === m.id" [attr.aria-label]="tr('Solo la foto') + ' ' + ($index + 1)">
             <img [src]="m.thumb" alt="" />
           </button>
         }
@@ -95,8 +96,9 @@ const TH = 64;
         <button
           class="preset"
           [class.active]="store.presetId() === p.preset.id"
+          [attr.aria-pressed]="store.presetId() === p.preset.id"
           (click)="store.applyPreset(p.preset)"
-          [attr.aria-label]="'Diseño ' + ($index + 1)"
+          [attr.aria-label]="presetLabel(p, $index)"
         >
           <svg [attr.viewBox]="'0 0 ' + box().w + ' ' + box().h">
             @for (r of p.rects; track $index) {
@@ -131,6 +133,7 @@ const TH = 64;
           <button
             class="preset creative"
             [class.active]="store.creative()?.kind === c.kind"
+            [attr.aria-pressed]="store.creative()?.kind === c.kind"
             (click)="store.applyCreative(c.kind)"
             [attr.aria-label]="c.label"
           >
@@ -253,6 +256,14 @@ export class LayoutPanel {
     ...sh,
     svg: polyToSvg(maskPoly(sh.id, { x: 2, y: 2, w: 20, h: 20 }) ?? [[3, 3], [21, 3], [21, 21], [3, 21]]),
   }));
+
+  readonly tr = tr;
+  /** «Diseño 3 · 4 huecos: 1 arriba, 3 abajo» sería ideal; al menos el número y cuántos huecos y filas tiene. */
+  presetLabel(p: { rects: { x: number; y: number; w: number; h: number }[] }, i: number) {
+    const rows = new Set(p.rects.map((r) => Math.round(r.y))).size;
+    const cols = new Set(p.rects.map((r) => Math.round(r.x))).size;
+    return `${tr('Diseño')} ${i + 1} · ${p.rects.length} ${tr('huecos')} · ${rows} ${tr(rows === 1 ? 'fila' : 'filas')} · ${cols} ${tr(cols === 1 ? 'columna' : 'columnas')}`;
+  }
 
   readonly creatives = computed(() => {
     const n = this.store.media().length;

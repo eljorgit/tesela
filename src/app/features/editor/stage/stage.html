@@ -56,6 +56,11 @@
         [style.width.px]="c.w"
         [style.height.px]="c.h"
         [style.clip-path]="c.clip"
+        tabindex="0"
+        role="button"
+        [attr.aria-label]="cellLabel(c, $index)"
+        [attr.aria-pressed]="store.tab() === 'cell' && store.selectedId() === c.id"
+        (keydown)="onCellKey($event, c, $index)"
       >
       </div>
     }
@@ -170,6 +175,14 @@
         (pointermove)="onDividerMove($event)"
         (pointerup)="onDividerUp()"
         (pointercancel)="onDividerUp()"
+        tabindex="0"
+        role="separator"
+        [attr.aria-orientation]="dv.d.dir === 'h' ? 'vertical' : 'horizontal'"
+        [attr.aria-label]="dv.d.dir === 'h' ? tr('Línea entre fotos (izquierda y derecha)') : tr('Línea entre fotos (arriba y abajo)')"
+        [attr.aria-valuenow]="dividerPct(dv.d)"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        (keydown)="onDividerKey($event, dv.d)"
       >
         <span class="grip"></span>
       </div>

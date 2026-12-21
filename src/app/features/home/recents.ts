@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal, ElementRef } from '@angular/core';
 import { EditorStore } from '../../core/editor-store';
 import { fmtBytes } from '../../core/format';
 import { lang } from '../../core/i18n';
@@ -49,7 +49,7 @@ import { ProjectSummary } from '../../core/persistence';
                     <button class="danger" (click)="remove(p.id)">Borrar</button>
                     <button (click)="confirm.set(null)">Cancelar</button>
                   } @else {
-                    <button (click)="editing.set(p.id)" aria-label="Cambiar el nombre"><i class="bi bi-pencil"></i></button>
+                    <button (click)="startEdit(p.id)" aria-label="Cambiar el nombre"><i class="bi bi-pencil"></i></button>
                     <button (click)="confirm.set(p.id)" aria-label="Borrar"><i class="bi bi-trash3"></i></button>
                   }
                 </span>
@@ -195,6 +195,17 @@ export class Recents {
     const unit =
       p.kind === 'post' ? (p.units === 1 ? 'post' : 'posts') : p.units === 1 ? 'historia' : 'historias';
     return `${p.units} ${unit} · ${p.files} ${p.files === 1 ? 'archivo' : 'archivos'}${p.bytes ? ' · ' + fmtBytes(p.bytes) : ''}`;
+  }
+
+  private readonly host = inject(ElementRef<HTMLElement>);
+  /** Al pulsar «Cambiar el nombre», el cursor va directo al campo (también con teclado). */
+  startEdit(id: string) {
+    this.editing.set(id);
+    setTimeout(() => {
+      const el = this.host.nativeElement.querySelector('.name-input') as HTMLInputElement | null;
+      el?.focus();
+      el?.select();
+    });
   }
 
   saveName(id: string, name: string) {

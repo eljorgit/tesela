@@ -529,6 +529,15 @@ export class CutoutPicker {
     const r = await this.store.previewCutout(id, point, lasso);
     this.busy.set(false);
     if (r) {
+      // Si el recorte sale casi vacío, se dice (en vez de dejar la foto como estaba sin explicación).
+      if (nearlyEmpty(r.img)) {
+        this.store.notify(
+          !point && !lasso
+            ? 'No se ve a ninguna persona. Toca lo que quieres recortar o rodéalo con el dedo.'
+            : 'No se ha podido recortar ahí. Prueba a tocar más en el centro o a rodearlo.',
+        );
+        return;
+      }
       this.trial.set(r);
       this.edited.set(false);
       this.push();
@@ -560,3 +569,23 @@ export class CutoutPicker {
 }
 
 type CutTrial = { file: File; img: HTMLImageElement; point: { x: number; y: number } | null };
+
+/** ¿El recorte apenas tiene nada (menos del 0,5 % de la imagen)? */
+function nearlyEmpty(img: HTMLImageElement): boolean {
+  try {
+    const W = 96;
+    const H = Math.max(1, Math.round((W * img.naturalHeight) / Math.max(1, img.naturalWidth)));
+    const c = document.createElement('canvas');
+    c.width = W;
+    c.height = H;
+    const x = c.getContext('2d', { willReadFrequently: true });
+    if (!x) return false;
+    x.drawImage(img, 0, 0, W, H);
+    const d = x.getImageData(0, 0, W, H).data;
+    let on = 0;
+    for (let i = 3; i < d.length; i += 4) if (d[i] > 40) on++;
+    return on < W * H * 0.005;
+  } catch {
+    return false;
+  }
+}

@@ -6,6 +6,7 @@ import { EditorStore } from '../../../core/editor-store';
 import { BackgroundMode, FRAMES, frameDefaultColor, Gradient } from '../../../core/models';
 import { ColorField } from '../../../shared/color-field';
 import { paletteOf } from '../../../core/palette';
+import { tr } from '../../../core/i18n';
 
 const DEFAULT_GRADIENT: Gradient = { from: '#ff4d6d', to: '#4361ee', angle: 180 };
 
@@ -61,7 +62,7 @@ const DEFAULT_GRADIENT: Gradient = { from: '#ff4d6d', to: '#4361ee', angle: 180 
             [style.background]="c"
             [class.active]="store.style().background === 'color' && store.style().color === c"
             (click)="store.setStyle({ background: 'color', color: c })"
-            [attr.aria-label]="'Fondo ' + c"
+            [attr.aria-label]="tr('Fondo') + ' ' + c"
             data-no-tr
           ></button>
         }
@@ -184,7 +185,7 @@ const DEFAULT_GRADIENT: Gradient = { from: '#ff4d6d', to: '#4361ee', angle: 180 
             [style.background]="c"
             [class.active]="store.style().gapColor === c"
             (click)="store.setStyle({ gapColor: c })"
-            [attr.aria-label]="'Separación ' + c"
+            [attr.aria-label]="tr('Separación') + ' ' + c"
             data-no-tr
           ></button>
         }
@@ -194,6 +195,7 @@ const DEFAULT_GRADIENT: Gradient = { from: '#ff4d6d', to: '#4361ee', angle: 180 
   styleUrl: './panels.scss',
 })
 export class StylePanel {
+  readonly tr = tr;
   readonly frames = FRAMES;
   readonly frameColor = frameDefaultColor;
   /** Espacio entre fotos, margen y esquinas de un toque. */

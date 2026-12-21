@@ -29,7 +29,7 @@ type Drag =
     <div class="layers" [class.dragging]="!!drag()">
       @for (r of rows(); track r.key) {
         <div
-          class="layer"
+          class="layer" tabindex="0" role="button" (keydown)="rowKey($event)"
           [attr.data-layer]="r.key"
           [class.active]="isActive(r)"
           [class.off]="r.hidden"
@@ -53,7 +53,7 @@ type Drag =
         </div>
         @if (r.kind === 'sticker') {
           @for (sl of r.slots; track sl.key) {
-            <div class="layer child" [attr.data-layer]="sl.key" (click)="select(r)" (pointerdown)="start($event, { what: 'slot', slot: sl })">
+            <div class="layer child" tabindex="0" role="button" (keydown)="rowKey($event)" [attr.data-layer]="sl.key" (click)="select(r)" (pointerdown)="start($event, { what: 'slot', slot: sl })">
               <span class="grip" title="Arrastrar para sacarla del marco"><i class="bi bi-grip-vertical"></i></span>
               <span class="th"><img draggable="false" [src]="sl.thumb" alt="" /></span>
               <span class="name">{{ r.slots.length > 1 ? 'Hueco ' + (sl.slot + 1) : 'Dentro del marco' }}</span>
@@ -62,7 +62,7 @@ type Drag =
         }
       }
       <div
-        class="layer group"
+        class="layer group" tabindex="0" role="button" (keydown)="rowKey($event)"
         data-layer="collage"
         [class.drop-in]="target()?.key === 'collage'"
         (click)="openCells.set(!openCells())"
@@ -74,7 +74,7 @@ type Drag =
       @if (openCells()) {
         @for (m of store.media(); track m.id; let i = $index) {
           <div
-            class="layer child cellrow"
+            class="layer child cellrow" tabindex="0" role="button" (keydown)="rowKey($event)"
             [attr.data-layer]="'c:' + m.id"
             [class.drop-in]="target()?.key === 'c:' + m.id && target()?.pos === 'in'"
             [class.drop-before]="target()?.key === 'c:' + m.id && target()?.pos === 'before'"
@@ -478,6 +478,20 @@ export class Layers {
   selectCell(id: string) {
     if (performance.now() - this.dragEnd < 300) return;
     this.store.select(id);
+  }
+
+  /** Teclado en una fila: Intro o Espacio la elige (como un clic); la tecla de menú abre sus opciones. */
+  rowKey(e: KeyboardEvent) {
+    const el = e.currentTarget as HTMLElement;
+    if (e.target !== el) return;
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      el.click();
+    } else if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) {
+      e.preventDefault();
+      const r = el.getBoundingClientRect();
+      el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.left + 24, clientY: r.bottom }));
+    }
   }
 
   select(r: Row) {

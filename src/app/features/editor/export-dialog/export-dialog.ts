@@ -1,5 +1,5 @@
 import { ChipSelect } from '../../../shared/chip-select';
-import { Component, computed, inject, input, model, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, model, signal, untracked } from '@angular/core';
 import { IS_APPLE, SHARE_ICON, shareFiles } from '../../../core/platform';
 import { track } from '../../../core/stats';
 import { Eta, fmtEta, homeUrl } from '../../../core/transfer';
@@ -62,6 +62,7 @@ export class ExportDialog {
   readonly intent = input<ExportIntent>(null);
   readonly shareIcon = SHARE_ICON;
   readonly isApple = IS_APPLE;
+  readonly tr = tr;
 
   readonly resolutions = computed(() => resolutionsFor(this.store.format()));
   readonly auto = computed(() => autoResolution(this.store.media(), this.store.format()));
@@ -108,8 +109,30 @@ export class ExportDialog {
     this.store.setStory({ cover: on ? Math.round(this.store.time() * 10) / 10 : null });
   }
 
+  /** Con qué proyecto y ajustes se hizo el resultado que se enseña («Listo»). */
+  private madeWith = '';
+  private settingsKey() {
+    return JSON.stringify([this.imageFormat(), this.resChoice(), this.fps(), this.scope()]);
+  }
+  /** Si cambian el formato, la resolución, los fps o qué se exporta, el «Listo» anterior ya no vale. */
+  private readonly staleOnSettings = effect(() => {
+    const k = this.settingsKey();
+    untracked(() => {
+      if (this.busy() || !this.madeWith) return;
+      if (!this.madeWith.startsWith(k)) this.clearResults();
+    });
+  });
+  private clearResults() {
+    this.clearResult();
+    this.batch().forEach((r) => URL.revokeObjectURL(r.url));
+    this.batch.set([]);
+    this.madeWith = '';
+  }
+
   onShow() {
     this.error.set(null);
+    // El proyecto ha cambiado desde la última exportación: se quita el «Listo» antiguo.
+    if (!this.busy() && this.madeWith && this.madeWith !== this.settingsKey() + this.store.projectKey()) this.clearResults();
     if (!this.fileName()) this.fileName.set(defaultName());
     // Con varias historias, por defecto se exportan todas (se puede elegir solo esta).
     if (!this.busy() && !this.result() && !this.batch().length) this.scope.set('all');
@@ -164,6 +187,7 @@ export class ExportDialog {
           this.canShare.set(!!navigator.canShare?.({ files: out.map((r) => new File([r.blob], r.name, { type: r.blob.type })) }));
         }
       }
+      this.madeWith = this.settingsKey() + this.store.projectKey();
       track(this.store.isVideo() ? 'export-done-video' : 'export-done-image');
       if (this.store.slides() > 1) track('export-done-carousel');
     } catch (e) {

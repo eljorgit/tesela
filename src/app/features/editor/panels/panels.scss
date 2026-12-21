@@ -951,6 +951,7 @@
   &.holders {
     grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
     span {
+      color: #d4d4d8;
       text-align: center;
       line-height: 1.2;
     }

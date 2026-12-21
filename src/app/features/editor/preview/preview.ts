@@ -14,6 +14,9 @@ const PHOTO_SECONDS = 5;
     <div
       class="wrap"
       #wrap
+      role="dialog"
+      aria-modal="true"
+      aria-label="Vista previa"
       (pointerdown)="onDown($event)"
       (pointermove)="onMove($event)"
       (pointerup)="onUp($event)"

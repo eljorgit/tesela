@@ -1,4 +1,5 @@
 import { Component, ElementRef, afterNextRender, computed, forwardRef, inject, input, signal } from '@angular/core';
+import { tr } from '../core/i18n';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
 /**
@@ -33,7 +34,8 @@ import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
         tabindex="0"
         [attr.aria-valuemin]="min()"
         [attr.aria-valuemax]="max()"
-        [attr.aria-valuenow]="values()[$index]"
+        [attr.aria-valuenow]="round(values()[$index])"
+        [attr.aria-label]="name() + (thumbs().length > 1 ? ($index ? ' (' + endWord() + ')' : ' (' + startWord() + ')') : '')"
         (keydown)="onKey($event, $index)"
         (focus)="active.set($index)"
       ></span>
@@ -90,6 +92,23 @@ import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
   `,
 })
 export class AppSlider implements ControlValueAccessor {
+  /** Nombre para el lector de pantalla. Si no se da, se toma el texto de la fila («Zoom», «Giro»…). */
+  readonly label = input<string>('');
+  private readonly rowLabel = signal('');
+  readonly name = computed(() => (this.label() ? tr(this.label()) : '') || this.rowLabel() || tr('Valor'));
+  readonly startWord = () => tr('inicio');
+  readonly endWord = () => tr('fin');
+  /** Sin decimales de más (9.155999 → 9.16). */
+  round(v: number) {
+    return Math.round((v ?? 0) * 100) / 100;
+  }
+  private readonly findRowLabel = afterNextRender(() => {
+    const el = this.host.nativeElement as HTMLElement;
+    const row = el.closest('.slider-row, .row, label, .field');
+    const span = row?.querySelector(':scope > span, :scope > label, :scope > .lbl');
+    const t = (el.getAttribute('aria-label') || span?.textContent || '').replace(/\s+/g, ' ').trim();
+    if (t) this.rowLabel.set(tr(t));
+  });
   readonly min = input(0);
   readonly max = input(100);
   readonly step = input(1);

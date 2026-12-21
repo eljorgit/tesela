@@ -15,6 +15,9 @@ function makeThumb(source: CanvasImageSource, w: number, h: number): string {
   c.height = size;
   const ctx = c.getContext('2d')!;
   const s = Math.max(size / w, size / h);
+  // JPEG no tiene transparencia: lo transparente sale blanco, como en la historia (no negro).
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, size, size);
   ctx.drawImage(source, (size - w * s) / 2, (size - h * s) / 2, w * s, h * s);
   return c.toDataURL('image/jpeg', 0.7);
 }

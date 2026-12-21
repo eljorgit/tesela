@@ -102,8 +102,8 @@
         }
         @for (r of batch(); track r.url) {
           <div class="batch-row">
-            <span class="info">{{ r.name }} · {{ r.info }}</span>
-            <a class="dl" data-track="download" [href]="r.url" [download]="r.name" aria-label="Descargar"><i class="bi bi-download"></i></a>
+            <span class="info"><span class="nm">{{ r.name }}</span><span class="sz">{{ r.info }}</span></span>
+            <a class="dl" data-track="download" [href]="r.url" [download]="r.name" [attr.aria-label]="tr('Descargar') + ' ' + r.name"><i class="bi bi-download"></i></a>
           </div>
           @for (w of r.warnings; track $index) {
             <div class="warn">{{ w }}</div>

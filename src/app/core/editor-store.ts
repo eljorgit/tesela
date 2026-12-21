@@ -1024,6 +1024,7 @@ export class EditorStore {
 
   /** Mensaje mientras se analizan fotos («Buscando caras… 2/5»), o null. */
   readonly smartBusy = signal<string | null>(null);
+  private smartWarm = false;
   private smartChain: Promise<void> = Promise.resolve();
 
   /** Vídeo que sigue al sujeto: posición en cada instante de la historia. */
@@ -1043,7 +1044,9 @@ export class EditorStore {
       let found = { face: 0, object: 0, salient: 0 };
       for (let i = 0; i < list.length; i++) {
         const m = list[i];
-        this.smartBusy.set(`${i + 1}/${list.length}`);
+        // La primera vez se descarga el detector (unos MB): se dice, para que no parezca colgado.
+        if (i > 0) this.smartWarm = true;
+        this.smartBusy.set(this.smartWarm ? `${i + 1}/${list.length}` : 'first');
         try {
           const f =
             m.kind === 'video'
@@ -1058,6 +1061,7 @@ export class EditorStore {
         this.version.update((v) => v + 1);
       }
       this.smartBusy.set(null);
+      this.smartWarm = true;
       this.saveSoon();
       if (opts.force) {
         const parts: string[] = [];
@@ -1273,6 +1277,8 @@ export class EditorStore {
   // -------------------------------------------------------------------------
 
   private registry = new Map<string, MediaItem>();
+  /** Deshacer/rehacer de las otras historias del proyecto (por posición). */
+  private storyHistory = new Map<number, { undo: string[]; redo: string[] }>();
   readonly undoStack = signal<string[]>([]);
   readonly redoStack = signal<string[]>([]);
   readonly canUndo = computed(() => this.undoStack().length > 0 || this.pendingCommit());
@@ -1281,6 +1287,11 @@ export class EditorStore {
   private committed: string | null = null;
   private commitTimer: ReturnType<typeof setTimeout> | null = null;
   private restoring = false;
+
+  /** Huella del proyecto entero (todas las historias y el formato): cambia con cualquier edición. */
+  projectKey(): string {
+    return JSON.stringify([this.format(), this.current(), this.stories().length, this.snapshot()]);
+  }
 
   private snapshot(): string {
     return JSON.stringify({
@@ -1486,14 +1497,27 @@ export class EditorStore {
         const p = JSON.parse(s);
         return [...(p.media as { id: string }[]).map((m) => m.id), ...((p.stickers ?? []) as Sticker[]).map((x) => x.mediaId).filter(Boolean)];
       });
+      const failed: string[] = [];
       for (const id of ids) {
         const f = saved.files.find((x) => x.id === id);
         if (!f) continue;
-        try {
-          this.registry.set(id, await loadMedia(f.file, id));
-        } catch {
-          /* archivo dañado: se omite */
+        // Un vídeo puede tardar en abrir (o fallar a la primera si el navegador está ocupado): un reintento.
+        for (let attempt = 0; attempt < 2 && !this.registry.has(id); attempt++) {
+          try {
+            this.registry.set(id, await loadMedia(f.file, id));
+          } catch {
+            if (attempt) failed.push(f.file.name || id);
+            else await new Promise((r) => setTimeout(r, 400));
+          }
         }
+      }
+      if (failed.length) {
+        track('reopen-file-failed');
+        this.notify(
+          failed.length === 1
+            ? `No se ha podido abrir «${failed[0]}» en este navegador. El resto del proyecto está aquí.`
+            : `No se han podido abrir ${failed.length} archivos en este navegador. El resto del proyecto está aquí.`,
+        );
       }
       if (!this.registry.size) return;
       // Versiones sin fondo guardadas.
@@ -1513,6 +1537,7 @@ export class EditorStore {
       this.current.set(cur);
       this.restore(stories[cur]);
       this.undoStack.set([]);
+      this.storyHistory.clear();
       this.redoStack.set([]);
       this.committed = this.snapshot();
       setCurrentProject(id).catch(() => undefined);
@@ -1817,12 +1842,14 @@ export class EditorStore {
     this.pause();
     this.flushCommit();
     this.syncCurrent();
+    // Deshacer/rehacer es de cada historia: se guarda el de esta y se recupera el de la otra.
+    this.storyHistory.set(this.current(), { undo: this.undoStack(), redo: this.redoStack() });
     this.current.set(i);
     this.selectedId.set(null);
     this.restore(this.stories()[i]);
-    // Deshacer/rehacer es de cada historia: al cambiar se empieza de cero.
-    this.undoStack.set([]);
-    this.redoStack.set([]);
+    const h = this.storyHistory.get(i);
+    this.undoStack.set(h?.undo ?? []);
+    this.redoStack.set(h?.redo ?? []);
     this.committed = this.snapshot();
     this.seek(0);
     this.saveSoon();
@@ -1854,6 +1881,7 @@ export class EditorStore {
       this.selectedId.set(null);
       this.restore(l[next]);
       this.undoStack.set([]);
+      this.storyHistory.clear();
       this.redoStack.set([]);
       this.committed = this.snapshot();
     } else if (i < cur) {
@@ -1882,16 +1910,39 @@ export class EditorStore {
         jsons.push(same ? prev : this.storyJson(items, base, prev));
       });
     if (!jsons.length) return this.clearAll();
+    // Para poder volver atrás: todo el proyecto como estaba (con su deshacer).
+    const before = { stories: old, current: this.current(), undo: this.undoStack(), redo: this.redoStack(), hist: new Map(this.storyHistory) };
+    const changed = old.length !== jsons.length || jsons.some((j, k) => j !== old[k]);
     this.stories.set(jsons);
     const cur = Math.min(this.current(), jsons.length - 1);
     this.current.set(cur);
     this.selectedId.set(null);
     this.restore(jsons[cur]);
     this.undoStack.set([]);
+    this.storyHistory.clear();
     this.redoStack.set([]);
     this.committed = this.snapshot();
     this.seek(0);
     this.saveSoon();
+    if (changed) {
+      this.notify(jsons.length > 1 ? `Repartido en ${jsons.length} historias.` : 'Historias reorganizadas.', {
+        label: 'Deshacer',
+        icon: 'bi bi-arrow-counterclockwise',
+        run: () => {
+          this.pause();
+          this.stories.set(before.stories);
+          this.current.set(before.current);
+          this.selectedId.set(null);
+          this.restore(before.stories[before.current]);
+          this.storyHistory = before.hist;
+          this.undoStack.set(before.undo);
+          this.redoStack.set(before.redo);
+          this.committed = this.snapshot();
+          this.seek(0);
+          this.saveSoon();
+        },
+      });
+    }
   }
 
   async replaceMedia(id: string, file: File) {
@@ -1952,6 +2003,7 @@ export class EditorStore {
     this.stories.set([]);
     this.current.set(0);
     this.undoStack.set([]);
+    this.storyHistory.clear();
     this.redoStack.set([]);
     this.committed = null;
     if (this.saveTimer) clearTimeout(this.saveTimer);

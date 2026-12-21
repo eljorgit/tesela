@@ -17,6 +17,7 @@ import { CellTransform, TextItem, slideHeight, sourceEl } from '../../../core/mo
 import { previewDrawable } from '../../../core/frame-cache';
 import { Drawable, layoutAtBase, layoutText, renderScene, sceneGeometry } from '../../../core/render';
 import { polyToSvg } from '../../../core/shapes';
+import { tr } from '../../../core/i18n';
 
 interface Pt {
   x: number;
@@ -42,6 +43,7 @@ const SNAPS = [1 / 4, 1 / 3, 1 / 2, 2 / 3, 3 / 4];
   styleUrl: './stage.scss',
 })
 export class Stage implements AfterViewInit, OnDestroy {
+  readonly tr = tr;
   readonly store = inject(EditorStore);
   private host = inject(ElementRef<HTMLElement>);
   private canvasRef = viewChild.required<ElementRef<HTMLCanvasElement>>('cv');
@@ -976,6 +978,62 @@ export class Stage implements AfterViewInit, OnDestroy {
   onDividerUp() {
     this.divDrag = null;
     this.dragLabel.set(null);
+  }
+
+  /** Nombre de cada celda para el lector de pantalla: «Foto 2 de 4». */
+  cellLabel(c: { id: string; kind?: string }, i: number) {
+    const n = this.cells().length;
+    const what = c.kind === 'video' ? tr('Vídeo') : tr('Foto');
+    return `${what} ${i + 1} ${tr('de')} ${n}`;
+  }
+
+  /** Teclado en una celda: Intro o Espacio la elige; Alt + flechas la cambia de sitio con la de al lado. */
+  onCellKey(e: KeyboardEvent, c: { id: string }, i: number) {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      this.store.select(c.id);
+      return;
+    }
+    if (e.altKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+      e.preventDefault();
+      const list = this.cells();
+      const j = i + (e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 1);
+      if (j < 0 || j >= list.length) return;
+      this.store.swap(c.id, list[j].id);
+      // El foco sigue a la foto movida.
+      setTimeout(() => (this.host.nativeElement.querySelector(`.cell[data-id="${c.id}"]`) as HTMLElement | null)?.focus());
+    }
+  }
+
+  /** Posición de la línea dentro de su par de celdas, en %. */
+  dividerPct(info: DividerInfo) {
+    const s = info.node.sizes;
+    const pair = s[info.index] + s[info.index + 1];
+    return pair ? Math.round((s[info.index] / pair) * 100) : 50;
+  }
+
+  /** Teclado: con las flechas se mueve la línea (Mayús: pasos más grandes); Inicio vuelve al diseño. */
+  onDividerKey(e: KeyboardEvent, info: DividerInfo) {
+    const back = info.dir === 'h' ? 'ArrowLeft' : 'ArrowUp';
+    const fwd = info.dir === 'h' ? 'ArrowRight' : 'ArrowDown';
+    if (e.key === 'Home') {
+      e.preventDefault();
+      return this.onDividerReset(info);
+    }
+    if (e.key !== back && e.key !== fwd) return;
+    e.preventDefault();
+    const i = info.index;
+    const s = info.node.sizes;
+    const pair = s[i] + s[i + 1];
+    const step = (e.shiftKey ? 0.1 : 0.02) * pair * (e.key === fwd ? 1 : -1);
+    const a = clamp(s[i] + step, MIN_SIZE, pair - MIN_SIZE);
+    s[i] = a;
+    s[i + 1] = pair - a;
+    if (!this.store.freeDividers()) {
+      const parent = parentOf(this.store.editScene().layout, info.node);
+      if (parent && transposableCount(parent)) for (const c of parent.children as SplitNode[]) c.sizes = [...s];
+    }
+    this.store.touch();
   }
 }
 

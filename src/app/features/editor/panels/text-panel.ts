@@ -14,6 +14,7 @@ import { AppSlider } from '../../../shared/slider';
 import { EditorStore } from '../../../core/editor-store';
 import { Sticker, TEXT_FONTS, TextStyle } from '../../../core/models';
 import { ColorField } from '../../../shared/color-field';
+import { tr } from '../../../core/i18n';
 
 /** Emojis a mano, por temas (el teclado del dispositivo tiene todos). */
 const EMOJI_GROUPS: { label: string; list: string }[] = [
@@ -281,6 +282,7 @@ function splitEmojis(s: string): string[] {
         class="text-input"
         rows="2"
         data-no-tr
+        [attr.aria-label]="tr('Texto')"
         [value]="t.text"
         (input)="store.updateText(t.id, { text: $any($event.target).value })"
       ></textarea>
@@ -365,6 +367,7 @@ function splitEmojis(s: string): string[] {
   styleUrl: './panels.scss',
 })
 export class TextPanel {
+  readonly tr = tr;
   readonly pick = openPicker;
   /** La fila de herramientas se queda arriba; lo de debajo (categorías) se pega justo debajo. */
   private toolsRow = viewChild<ElementRef<HTMLElement>>('toolsRow');
@@ -413,6 +416,8 @@ export class TextPanel {
 
   toggleEmoji() {
     this.emojiOpen.set(!this.emojiOpen());
+    // Se ve desde la primera fila, aunque el panel estuviera bajado.
+    if (this.emojiOpen()) setTimeout(() => (this.emojiField()?.nativeElement.closest('.panel') as HTMLElement | null)?.scrollTo({ top: 0 }));
     // Con el cuadro enfocado se abre el teclado del móvil (de ahí, a la pestaña de emojis).
     if (this.emojiOpen()) setTimeout(() => this.emojiField()?.nativeElement.focus(), 50);
   }

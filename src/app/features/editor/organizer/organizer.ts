@@ -5,6 +5,7 @@ import { Dialog } from 'primeng/dialog';
 import { EditorStore } from '../../../core/editor-store';
 import { MediaItem } from '../../../core/models';
 import { PhotoInfo, analyzePhotos, findDuplicates, groupBySimilarity } from '../../../core/similar';
+import { tr } from '../../../core/i18n';
 
 interface Row {
   item: MediaItem;
@@ -100,7 +101,13 @@ interface Row {
             </header>
             <div class="grid">
               @for (r of rowsOf(s); track r.item.id) {
-                <button class="ph" [class.sel]="selected().has(r.item.id)" (click)="toggle(r.item.id)">
+                <button
+                  class="ph"
+                  [class.sel]="selected().has(r.item.id)"
+                  [attr.aria-pressed]="selected().has(r.item.id)"
+                  [attr.aria-label]="phLabel(r.item, $index, s)"
+                  (click)="toggle(r.item.id)"
+                >
                   <img [src]="r.item.thumb" alt="" loading="lazy" />
                   @if (r.item.kind === 'video') {
                     <i class="bi bi-camera-video-fill vid"></i>
@@ -546,6 +553,14 @@ export class Organizer {
 
   rowsOf(s: number) {
     return this.rows().filter((r) => r.story === s);
+  }
+
+  /** «Foto 3 de la historia 2» (o «Vídeo…»), para el lector de pantalla. */
+  phLabel(item: { kind: string }, i: number, s: number) {
+    return `${tr(item.kind === 'video' ? 'Vídeo' : 'Foto')} ${i + 1} · ${tr(this.isPostWord())} ${s + 1}`;
+  }
+  private isPostWord() {
+    return this.store.isPost() ? 'post' : 'historia';
   }
 
   toggle(id: string) {

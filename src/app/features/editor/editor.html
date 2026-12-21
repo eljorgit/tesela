@@ -57,6 +57,7 @@
   <p-button
     data-track="open-export"
     label="Exportar"
+    ariaLabel="Exportar"
     [icon]="store.isVideo() ? 'bi bi-film' : 'bi bi-image'"
     size="small"
     styleClass="export-btn"
@@ -89,6 +90,11 @@
       aria-label="Cambiar el ancho del panel"
       (pointerdown)="resizeDown($event)"
       (dblclick)="setSideFrac(0.3)"
+      tabindex="0"
+      aria-valuemin="22"
+      aria-valuemax="72"
+      [attr.aria-valuenow]="Math.round(sideFrac() * 100)"
+      (keydown)="resizeKey($event)"
     ></div>
     <button
       class="collapse"
@@ -107,7 +113,7 @@
           (onClick)="store.toggle()"
           [ariaLabel]="store.playing() ? 'Pausa' : 'Reproducir'"
         />
-        <app-slider class="scrub" [min]="0" [max]="store.duration()" [step]="0.01" [ngModel]="store.time()" (ngModelChange)="onSeek($event)" />
+        <app-slider class="scrub" label="Reproducción (segundos)" [min]="0" [max]="store.duration()" [step]="0.01" [ngModel]="store.time()" (ngModelChange)="onSeek($event)" />
         <span class="time">{{ fmt(store.time()) }} / {{ fmt(store.duration()) }}</span>
       </div>
     }
@@ -134,7 +140,7 @@
 
     <nav class="tabs">
       @for (t of tabs; track t.id) {
-        <button class="tab" [class.active]="store.tab() === t.id" (click)="setTab(t.id)">
+        <button class="tab" [class.active]="store.tab() === t.id" [attr.aria-pressed]="store.tab() === t.id" (click)="setTab(t.id)">
           <i [class]="'bi ' + t.icon"></i>
           <span>{{ t.label }}</span>
           @if (t.id === 'cell' && store.selected(); as sel) {
