@@ -58,6 +58,8 @@ export interface NoticeAction {
   label: string;
   icon?: string;
   run: () => void;
+  /** Mientras dé true, el aviso sigue; cuando ya no se puede deshacer, se quita solo. */
+  alive?: () => boolean;
 }
 
 export interface Notice {
@@ -717,6 +719,8 @@ export class EditorStore {
   private newLayer(kind: 'deco' | 'holder', decoId: string, w: number): Sticker {
     const n = this.slides();
     return {
+      // Lo último que se añade queda encima de todo, también de los textos.
+      overText: this.texts().some((t) => !t.hidden) || undefined,
       id: `s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`,
       mediaId: '',
       kind,
@@ -947,6 +951,7 @@ export class EditorStore {
     const m = this.registry.get(mediaId);
     const ar = m ? m.width / m.height : 1;
     return {
+      overText: this.texts().some((t) => !t.hidden) || undefined,
       id: `s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`,
       mediaId,
       x: n > 1 ? 0.5 / n : 0.5,
@@ -1017,8 +1022,16 @@ export class EditorStore {
   reorderSticker(id: string, dir: 1 | -1) {
     const l = [...this.stickers()];
     const i = l.findIndex((s) => s.id === id);
+    const me = l[i];
+    if (!me) return;
+    // Al pasar por delante o por detrás de los textos solo cambia de qué lado de ellos está.
+    const hasText = this.texts().some((t) => !t.hidden);
+    const sameSide = l.filter((s) => !!s.overText === !!me.overText && !s.cell);
+    const k = sameSide.indexOf(me);
+    if (hasText && dir === 1 && !me.overText && k === sameSide.length - 1) return this.updateSticker(id, { overText: true });
+    if (hasText && dir === -1 && me.overText && k === 0) return this.updateSticker(id, { overText: false });
     const j = i + dir;
-    if (i < 0 || j < 0 || j >= l.length) return;
+    if (j < 0 || j >= l.length) return;
     [l[i], l[j]] = [l[j], l[i]];
     this.stickers.set(l);
     this.touch();
@@ -1231,7 +1244,7 @@ export class EditorStore {
     const l = this.stickers().filter((s) => s.id !== id);
     const s = this.stickers().find((x) => x.id === id);
     if (!s) return;
-    this.stickers.set(front ? [...l, s] : [s, ...l]);
+    this.stickers.set(front ? [...l, { ...s, overText: true }] : [{ ...s, overText: false }, ...l]);
     this.touch();
   }
 
@@ -1556,7 +1569,12 @@ export class EditorStore {
       // Proyectos de antes del encuadre inteligente: se analizan ahora (en segundo plano).
       this.analyze([...this.registry.values()]);
       if (restoring) {
-        this.notify(stories.length > 1 ? `Se han recuperado tus ${stories.length} historias.` : 'Se ha recuperado tu última historia.');
+        const post = this.isPost();
+        this.notify(
+          stories.length > 1
+            ? post ? `Se han recuperado tus ${stories.length} posts.` : `Se han recuperado tus ${stories.length} historias.`
+            : post ? 'Se ha recuperado tu último post.' : 'Se ha recuperado tu última historia.',
+        );
       }
     } catch {
       /* sin IndexedDB (modo privado, etc.) */
@@ -1738,8 +1756,10 @@ export class EditorStore {
       this.current.set(0);
       this.restore(jsons[0]);
     } else {
+      const back = this.projectBack();
       this.stories.update((s) => [...s, ...jsons]);
       this.touch();
+      this.offerProjectUndo(back, jsons.length > 1 ? `Añadidas en ${jsons.length} historias nuevas.` : 'Añadidas en una historia nueva.');
     }
     this.organizerOpen.set(true);
     this.analyze(added);
@@ -1772,6 +1792,40 @@ export class EditorStore {
       return { index: i, count: ids.length, thumb: this.registry.get(ids[0])?.thumb ?? '' };
     });
   });
+
+  /** Una función que devuelve todo el proyecto (historias y deshacer) a como está ahora. */
+  private projectBack(): () => void {
+    this.syncCurrent();
+    const before = { stories: this.stories(), current: this.current(), undo: this.undoStack(), redo: this.redoStack(), hist: new Map(this.storyHistory) };
+    return () => {
+      this.pause();
+      this.stories.set(before.stories);
+      this.current.set(before.current);
+      this.selectedId.set(null);
+      this.restore(before.stories.length ? before.stories[before.current] : this.snapshot());
+      this.storyHistory = before.hist;
+      this.undoStack.set(before.undo);
+      this.redoStack.set(before.redo);
+      this.committed = this.snapshot();
+      this.seek(0);
+      this.saveSoon();
+    };
+  }
+
+  /** Deja listo «Deshacer» (botón, Ctrl+Z y el aviso) para volver al proyecto de antes. */
+  private offerProjectUndo(back: () => void, text: string) {
+    this.projectUndo.set(back);
+    this.projectUndoAt = Date.now();
+    this.notify(text, {
+      label: 'Deshacer',
+      icon: 'bi bi-arrow-counterclockwise',
+      run: () => {
+        if (this.projectUndo() === back) this.projectUndo.set(null);
+        back();
+      },
+      alive: () => this.projectUndo() === back,
+    });
+  }
 
   /** Guarda el estado de la historia actual en la lista. */
   private syncCurrent() {
@@ -1930,9 +1984,12 @@ export class EditorStore {
         jsons.push(same ? prev : this.storyJson(items, base, prev));
       });
     if (!jsons.length) return this.clearAll();
-    // Para poder volver atrás: todo el proyecto como estaba (con su deshacer).
-    const before = { stories: old, current: this.current(), undo: this.undoStack(), redo: this.redoStack(), hist: new Map(this.storyHistory) };
     const changed = old.length !== jsons.length || jsons.some((j, k) => j !== old[k]);
+    // Sin cambios (p. ej. «Listo» tal cual): se deja todo como estaba, deshacer incluido.
+    if (!changed) return;
+    // Para poder volver atrás: todo el proyecto como estaba (con su deshacer). Si ya había
+    // un «deshacer» de proyecto (al añadir fotos que no cabían), ese lleva más atrás aún.
+    const back = this.projectUndo() ?? this.projectBack();
     this.stories.set(jsons);
     const cur = Math.min(this.current(), jsons.length - 1);
     this.current.set(cur);
@@ -1944,32 +2001,8 @@ export class EditorStore {
     this.committed = this.snapshot();
     this.seek(0);
     this.saveSoon();
-    if (changed) {
-      const back = () => {
-          this.pause();
-          this.stories.set(before.stories);
-          this.current.set(before.current);
-          this.selectedId.set(null);
-          this.restore(before.stories[before.current]);
-          this.storyHistory = before.hist;
-          this.undoStack.set(before.undo);
-          this.redoStack.set(before.redo);
-          this.committed = this.snapshot();
-          this.seek(0);
-          this.saveSoon();
-      };
-      // También con el botón de deshacer (y Ctrl+Z), no solo desde el aviso.
-      this.projectUndo.set(back);
-      this.projectUndoAt = Date.now();
-      this.notify(jsons.length > 1 ? `Repartido en ${jsons.length} historias.` : 'Historias reorganizadas.', {
-        label: 'Deshacer',
-        icon: 'bi bi-arrow-counterclockwise',
-        run: () => {
-          if (this.projectUndo() === back) this.projectUndo.set(null);
-          back();
-        },
-      });
-    }
+    // También con el botón de deshacer (y Ctrl+Z), no solo desde el aviso.
+    this.offerProjectUndo(back, jsons.length > 1 ? `Repartido en ${jsons.length} historias.` : 'Historias reorganizadas.');
   }
 
   async replaceMedia(id: string, file: File) {

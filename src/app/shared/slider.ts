@@ -35,6 +35,7 @@ import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
         [attr.aria-valuemin]="min()"
         [attr.aria-valuemax]="max()"
         [attr.aria-valuenow]="round(values()[$index])"
+        [attr.aria-valuetext]="valueText() ? valueText()!(values()[$index]) : null"
         [attr.aria-label]="name() + (thumbs().length > 1 ? ($index ? ' (' + endWord() + ')' : ' (' + startWord() + ')') : '')"
         (keydown)="onKey($event, $index)"
         (focus)="active.set($index)"
@@ -94,6 +95,8 @@ import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 export class AppSlider implements ControlValueAccessor {
   /** Nombre para el lector de pantalla. Si no se da, se toma el texto de la fila («Zoom», «Giro»…). */
   readonly label = input<string>('');
+  /** Cómo se lee el valor (p. ej. «28 %» cuando el número interno es otro). */
+  readonly valueText = input<((v: number) => string) | null>(null);
   private readonly rowLabel = signal('');
   readonly name = computed(() => (this.label() ? tr(this.label()) : '') || this.rowLabel() || tr('Valor'));
   readonly startWord = () => tr('inicio');

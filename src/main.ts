@@ -1,4 +1,4 @@
-import { startA11yFixes, startDialogFocus } from './app/core/a11y';
+import { startA11yFixes, startDialogFocus, startFocusIntoView } from './app/core/a11y';
 import { PRIMEUI_LICENSE } from './app/license.generated';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { appConfig } from './app/app.config';
@@ -13,6 +13,7 @@ startTranslation();
 listenForInstall();
 startA11yFixes();
 startDialogFocus();
+startFocusIntoView();
 
 /** env.json (junto a index.html) permite poner la clave sin recompilar. */
 async function runtimeLicense(): Promise<string> {

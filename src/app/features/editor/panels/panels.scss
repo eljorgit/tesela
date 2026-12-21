@@ -867,7 +867,8 @@
 }
 .fonts.grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  /* Columnas tan anchas como haga falta para que ningún nombre se corte (p. ej. «Geometric»). */
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
   overflow: visible;
   .font {
     padding: 8px 4px;
@@ -875,6 +876,7 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+    letter-spacing: -0.01em;
   }
 }
 

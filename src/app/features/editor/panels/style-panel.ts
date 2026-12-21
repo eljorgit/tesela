@@ -68,13 +68,14 @@ const DEFAULT_GRADIENT: Gradient = { from: '#ff4d6d', to: '#4361ee', angle: 180 
         }
       </div>
       <div class="grad-presets">
-        @for (g of palette().gradients; track $index) {
+        @for (g of palette().gradients; track $index; let i = $index) {
           <button
             class="grad"
             [style.background]="'linear-gradient(' + grad().angle + 'deg, ' + g.from + ', ' + g.to + ')'"
             [class.active]="store.style().background === 'gradient' && isGrad({ from: g.from, to: g.to, angle: grad().angle })" [attr.aria-pressed]="store.style().background === 'gradient' && isGrad({ from: g.from, to: g.to, angle: grad().angle })"
             (click)="store.setStyle({ background: 'gradient', gradient: { from: g.from, to: g.to, angle: grad().angle } })"
-            aria-label="Degradado con los colores de tus fotos"
+            [attr.aria-label]="tr('Degradado {} con los colores de tus fotos').replace('{}', '' + (i + 1)) + ' (' + g.from + ' → ' + g.to + ')'"
+            data-no-tr
           ></button>
         }
       </div>
@@ -92,13 +93,14 @@ const DEFAULT_GRADIENT: Gradient = { from: '#ff4d6d', to: '#4361ee', angle: 180 
 
     @if (store.style().background === 'gradient') {
       <div class="grad-presets">
-        @for (g of gradients; track $index) {
+        @for (g of gradients; track $index; let i = $index) {
           <button
             class="grad"
             [style.background]="css(g)"
             [class.active]="isGrad(g)" [attr.aria-pressed]="isGrad(g)"
             (click)="setGrad(g)"
-            aria-label="Degradado predefinido"
+            [attr.aria-label]="tr('Degradado predefinido {}').replace('{}', '' + (i + 1)) + ' (' + g.from + ' → ' + g.to + ')'"
+            data-no-tr
           ></button>
         }
       </div>

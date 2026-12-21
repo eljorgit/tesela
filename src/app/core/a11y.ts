@@ -104,3 +104,17 @@ export function startDialogFocus() {
     true,
   );
 }
+
+/** En las filas que se desplazan de lado (categorías de emojis, pegatinas…), lo que recibe el foco se ve entero. */
+export function startFocusIntoView() {
+  if (typeof document === 'undefined') return;
+  document.addEventListener('focusin', (e) => {
+    const el = e.target as HTMLElement | null;
+    const row = el?.closest?.('.emoji-tabs, .deco-tabs, .fonts, .story-strip, .strip') as HTMLElement | null;
+    if (!el || !row || row.scrollWidth <= row.clientWidth) return;
+    const r = el.getBoundingClientRect();
+    const b = row.getBoundingClientRect();
+    if (r.left < b.left + 4) row.scrollLeft -= b.left + 24 - r.left;
+    else if (r.right > b.right - 4) row.scrollLeft += r.right - b.right + 24;
+  });
+}

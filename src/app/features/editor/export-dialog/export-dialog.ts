@@ -57,6 +57,11 @@ interface Result {
   styleUrl: './export-dialog.scss',
 })
 export class ExportDialog {
+  /** Nombre largo cortado por el medio, para que se vea en qué acaba («…-2.jpg»). */
+  shortName(n: string) {
+    return n.length > 26 ? n.slice(0, 11) + '…' + n.slice(-14) : n;
+  }
+
   readonly store = inject(EditorStore);
   readonly visible = model(false);
   readonly intent = input<ExportIntent>(null);

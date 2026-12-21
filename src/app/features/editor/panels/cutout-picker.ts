@@ -350,7 +350,7 @@ export class CutoutPicker {
 
   // ---- Retocar el recorte: borrar lo que sobra o recuperar lo borrado de más ----
   readonly modes = [
-    { label: 'Recortar', value: 'cut', icon: 'bi-scissors' },
+    { label: 'Quedarse con esto', value: 'cut', icon: 'bi-scissors' },
     { label: 'Borrar', value: 'erase', icon: 'bi-eraser' },
     { label: 'Recuperar', value: 'restore', icon: 'bi-brush' },
   ];
