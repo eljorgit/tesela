@@ -169,13 +169,11 @@ interface Row {
       font-size: 13px;
       flex-wrap: wrap;
       cursor: pointer;
-      input {
-        accent-color: #fafafa;
-        width: 16px;
-        height: 16px;
-      }
       .muted {
         font-size: 12px;
+        flex-basis: 100%;
+        padding-left: 46px;
+        margin-top: -4px;
       }
     }
     .best {
