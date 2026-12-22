@@ -53,7 +53,7 @@ const TH = 64;
                   <polygon [attr.points]="p" />
                 }
               </svg>
-              <span class="tpl-name">{{ c.t.name }}</span>
+              <span class="tpl-name" data-no-tr>{{ c.t.name }}</span>
               <span class="tpl-meta">{{ c.t.count }} foto{{ c.t.count === 1 ? '' : 's' }} · {{ c.fmt }}</span>
             </button>
             <div class="tpl-actions">

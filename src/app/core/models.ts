@@ -58,6 +58,8 @@ export interface MediaItem {
   cutoutEl?: HTMLImageElement | null;
   bgRemoved?: boolean;
   /** Dónde se tocó para recortar (null: personas, automático). */
+  /** Versión del recorte (para deshacer los retoques de la máscara). */
+  cutVer?: number;
   cutPoint?: { x: number; y: number } | null;
   /** Celda que es un marco (con su foto dentro): id de la capa del marco. */
   frameOf?: string;

@@ -42,6 +42,7 @@ export class Editor {
     this.store.selectedStickerId();
     this.store.selectedTextId();
     const text = this.store.selectedTextId();
+    this.store.revealText();
     untracked(() =>
       setTimeout(() => {
         const panel = this.host?.nativeElement.querySelector('.panel') as HTMLElement | null;

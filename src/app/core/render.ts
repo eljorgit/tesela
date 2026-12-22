@@ -221,47 +221,37 @@ export function contentArea(style: StyleSettings, format?: Format) {
 
 export function layoutAtBase(layout: LayoutNode, style: StyleSettings, format?: Format) {
   const area = contentArea(style, format);
+  // Carrusel: cada diapositiva lleva su propio margen a los lados del corte. La rejilla se calcula
+  // sobre la tira entera y luego cada diapositiva se encoge hacia dentro: las fotos de una
+  // diapositiva no asoman en la siguiente, y una foto que cruza el corte sigue cruzándolo.
   const S = slideCount(format);
-  // Carrusel con una columna (o varias) por diapositiva: cada diapositiva lleva su propio margen,
-  // y los cortes caen justo entre fotos (sin que asome una tira de una foto en la siguiente).
-  if (S > 1 && (style.padding > 0 || style.gap > 0) && layout.kind === 'split' && layout.dir === 'h') {
-    const spans = slideSpans(layout.sizes, S);
-    if (spans) {
-      const B = baseSize(format);
-      const sw = B.w / S;
-      const inner = style.padding > 0 ? style.padding : style.gap / 2;
-      const right = B.w - (area.x + area.w);
-      const out: LayoutResult = { cells: [], dividers: [] };
-      const n = layout.children.length;
-      spans.forEach(([a, b], i) => {
-        const x0 = a === 0 ? area.x : a * sw + inner;
-        const x1 = b === S ? B.w - right : b * sw - inner;
-        const r = computeLayout(layout.children[i], { x: x0, y: area.y, w: Math.max(1, x1 - x0), h: area.h }, style.gap);
-        out.cells.push(...r.cells);
-        out.dividers.push(...r.dividers);
-        if (i < n - 1)
-          out.dividers.push({ node: layout, index: i, dir: 'h', x: b * sw, y: area.y + area.h / 2, length: area.h, avail: Math.max(1, area.w - style.gap * (n - 1)) });
-      });
-      return out;
-    }
+  if (S > 1 && (style.padding > 0 || style.gap > 0)) {
+    const B = baseSize(format);
+    const sw = B.w / S;
+    const inner = style.padding > 0 ? style.padding : style.gap / 2;
+    const L = area.x;
+    const R = area.x + area.w;
+    const map = (x: number, end: boolean) => {
+      let s = Math.min(S - 1, Math.max(0, Math.floor(x / sw)));
+      // Un borde derecho justo en el corte es de la diapositiva de antes.
+      if (end && s > 0 && Math.abs(x - s * sw) < 0.5) s -= 1;
+      const lo = s === 0 ? L : s * sw + inner;
+      const hi = s === S - 1 ? R : (s + 1) * sw - inner;
+      return lo + ((x - s * sw) / sw) * (hi - lo);
+    };
+    const r = computeLayout(layout, { x: 0, y: area.y, w: B.w, h: area.h }, style.gap);
+    return {
+      cells: r.cells.map((c) => {
+        const x0 = map(c.x, false);
+        const x1 = map(c.x + c.w, true);
+        return { ...c, x: x0, w: Math.max(1, x1 - x0) };
+      }),
+      dividers: r.dividers.map((d) => ({ ...d, x: d.dir === 'h' ? map(d.x, false) : (map(d.x - 1, true) + map(d.x + 1, false)) / 2 })),
+    };
   }
   return computeLayout(layout, area, style.gap);
 }
 
-/** Si cada hijo ocupa diapositivas enteras, de cuál a cuál (si no, null). */
-function slideSpans(sizes: number[], S: number): [number, number][] | null {
-  const out: [number, number][] = [];
-  let acc = 0;
-  let prev = 0;
-  for (const sz of sizes) {
-    acc += sz;
-    const at = Math.round(acc * S);
-    if (Math.abs(acc * S - at) > 0.02 || at <= prev) return null;
-    out.push([prev, at]);
-    prev = at;
-  }
-  return prev === S ? out : null;
-}
 
 /** Marcos: unos van debajo de las fotos (papel, carrete, sello) y otros encima (líneas, cámara…). */
 function drawFrame(ctx: Ctx2D, W: number, H: number, style: StyleSettings, format: Format | undefined, k: number, under: boolean) {
@@ -680,8 +670,20 @@ function drawUnder(ctx: Ctx2D, W: number, H: number, scene: Scene, drawables: Ma
     const a = contentArea(style, scene.format);
     ctx.fillStyle = style.gapColor;
     ctx.beginPath();
-    roundRectPath(ctx, a.x * k, a.y * k, a.w * k, a.h * k, style.padding > 0 ? style.radius * k : 0);
-    ctx.fill();
+    const S = slideCount(scene.format);
+    if (S > 1 && style.padding > 0) {
+      // Carrusel con margen en cada diapositiva: el color va solo dentro de cada una (los márgenes, con el fondo).
+      const sw = baseSize(scene.format).w / S;
+      for (let s = 0; s < S; s++) {
+        const lo = s === 0 ? a.x : s * sw + style.padding;
+        const hi = s === S - 1 ? a.x + a.w : (s + 1) * sw - style.padding;
+        roundRectPath(ctx, lo * k, a.y * k, (hi - lo) * k, a.h * k, style.radius * k);
+        ctx.fill();
+      }
+    } else {
+      roundRectPath(ctx, a.x * k, a.y * k, a.w * k, a.h * k, style.padding > 0 ? style.radius * k : 0);
+      ctx.fill();
+    }
   }
 }
 
@@ -778,6 +780,41 @@ function drawFrameCell(
   if (f.el) ctx.drawImage(f.el, fx, fy, fw, fh);
 }
 
+const RECT_POLY: [number, number][] = [[0, 0], [1, 0], [1, 1], [0, 1]];
+
+/** Reparte n puntos a lo largo del contorno, empezando por el más cercano a la esquina de arriba a la izquierda. */
+function resamplePoly(p: [number, number][], n: number): [number, number][] {
+  let k = 0;
+  p.forEach(([x, y], i) => {
+    if (x + y < p[k][0] + p[k][1]) k = i;
+  });
+  const q = [...p.slice(k), ...p.slice(0, k)];
+  const segs = q.map((pt, i) => {
+    const nx = q[(i + 1) % q.length];
+    return Math.hypot(nx[0] - pt[0], nx[1] - pt[1]);
+  });
+  const total = segs.reduce((a, b) => a + b, 0) || 1;
+  const out: [number, number][] = [];
+  let i = 0;
+  let acc = 0;
+  for (let j = 0; j < n; j++) {
+    const d = (j / n) * total;
+    while (i < q.length - 1 && acc + segs[i] < d) acc += segs[i++];
+    const t = segs[i] ? (d - acc) / segs[i] : 0;
+    const a = q[i];
+    const b = q[(i + 1) % q.length];
+    out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
+  }
+  return out;
+}
+
+function lerpPoly(a: [number, number][], b: [number, number][], e: number): [number, number][] {
+  const n = 96;
+  const ra = resamplePoly(a, n);
+  const rb = resamplePoly(b, n);
+  return ra.map(([x, y], i) => [x + (rb[i][0] - x) * e, y + (rb[i][1] - y) * e]);
+}
+
 /** Transición «movimiento»: cada foto viaja de su hueco en una escena a su hueco en la otra. */
 function drawMorph(ctx: Ctx2D, W: number, H: number, a: Scene, b: Scene, p: number, drawables: Map<string, Drawable | null>, time: number, k: number) {
   const e = smooth(p);
@@ -829,7 +866,10 @@ function drawMorph(ctx: Ctx2D, W: number, H: number, a: Scene, b: Scene, p: numb
       continue;
     }
     ctx.beginPath();
-    const poly = (B ?? A)?.poly;
+    // La forma también viaja: de la de su hueco de antes a la del nuevo (sin cortarse de golpe).
+    const pa = A?.poly ?? (A && B?.poly ? RECT_POLY : undefined);
+    const pb = B?.poly ?? (B && A?.poly ? RECT_POLY : undefined);
+    const poly = pa && pb ? lerpPoly(pa, pb, e) : (B ?? A)?.poly;
     if (poly) {
       poly.forEach(([px, py], i) => (i ? ctx.lineTo(x + px * w, y + py * h) : ctx.moveTo(x + px * w, y + py * h)));
       ctx.closePath();

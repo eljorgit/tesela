@@ -509,7 +509,10 @@ export class Layers {
   select(r: Row) {
     // El clic que llega al soltar un arrastre no cuenta.
     if (r.hidden || performance.now() - this.dragEnd < 300) return;
-    if (r.kind === 'text') this.store.selectText(r.id);
+    if (r.kind === 'text') {
+      this.store.selectText(r.id);
+      this.store.revealText.update((v) => v + 1);
+    }
     else this.store.selectSticker(r.id);
   }
 

@@ -203,9 +203,9 @@ function splitEmojis(s: string): string[] {
 
     @if (decoOpen() === 'deco') {
       <div class="emoji-tabs deco-tabs sticky-sub">
-        <button class="chip" [class.active]="decoGroup() === ''" [attr.aria-pressed]="decoGroup() === ''" (click)="decoGroup.set('')">Todos</button>
+        <button class="chip" [class.active]="decoGroup() === ''" [attr.aria-pressed]="decoGroup() === ''" (click)="decoGroup.set(''); revealDeco()">Todos</button>
         @for (g of stickerGroups; track g) {
-          <button class="chip" [class.active]="decoGroup() === g" [attr.aria-pressed]="decoGroup() === g" (click)="decoGroup.set(g)">{{ g }}</button>
+          <button class="chip" [class.active]="decoGroup() === g" [attr.aria-pressed]="decoGroup() === g" (click)="decoGroup.set(g); revealDeco()">{{ g }}</button>
         }
       </div>
       <div class="deco-grid">
@@ -378,7 +378,7 @@ function splitEmojis(s: string): string[] {
       <p class="hint">
         Añade títulos, emojis o fotos libres encima del collage (también sin fondo, para recortar a una persona).
         @if (store.isPost() && store.slides() > 1) {
-          En un carrusel, un texto puede cruzar de una diapositiva a otra.
+          <span>En un carrusel, un texto puede cruzar de una diapositiva a otra.</span>
         }
       </p>
     } @else {
@@ -534,7 +534,7 @@ export class TextPanel {
     });
   });
   /** Hueco elegido en marcos con varios huecos. */
-  readonly slot = signal(0);
+  readonly slot = this.store.holderSlot;
   slotCount(s: Sticker) {
     return 1 + (holderDef(s.decoId!)?.holes?.length ?? 0);
   }
@@ -602,7 +602,20 @@ export class TextPanel {
     this.emojiOpen.set(false);
     this.decoOpen.set(this.decoOpen() === k ? null : k);
     // Con el panel bajado (p. ej. escribiendo un texto), la lista se abre arriba: se lleva a la vista.
-    if (this.decoOpen()) setTimeout(() => (document.querySelector('app-text-panel .deco-grid, app-text-panel .holder-grid') as HTMLElement | null)?.scrollIntoView({ block: 'nearest' }));
+    if (this.decoOpen()) this.revealDeco();
+  }
+
+  /** Lleva el principio de la lista de pegatinas o marcos justo debajo de los botones fijos de arriba. */
+  revealDeco() {
+    setTimeout(() => {
+      const grid = document.querySelector('app-text-panel .deco-grid') as HTMLElement | null;
+      const panel = grid?.closest('.panel') as HTMLElement | null;
+      if (!grid || !panel) return;
+      const fixed = [...panel.querySelectorAll<HTMLElement>('.sticky-tools, .sticky-sub')].reduce((m, el) => Math.max(m, el.getBoundingClientRect().bottom), panel.getBoundingClientRect().top);
+      const top = grid.getBoundingClientRect().top;
+      const bottom = panel.getBoundingClientRect().bottom;
+      if (top < fixed + 4 || top > bottom - 120) panel.scrollBy({ top: top - fixed - 8 });
+    }, 30);
   }
 
   closePanels() {
