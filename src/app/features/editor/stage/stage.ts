@@ -264,11 +264,21 @@ export class Stage implements AfterViewInit, OnDestroy {
     this.store.setViewZoom(this.store.viewZoom() * Math.exp(-e.deltaY * 0.0015));
   };
   /** Desplazar la vista: rueda pulsada, o Ctrl / espacio + arrastrar (también encima del lienzo). */
+  readonly min = Math.min;
+  /** Los botones de un vídeo, por encima de la barra de «Enviar mensaje» cuando se ve la interfaz de Instagram. */
+  badgeTop(c: { y: number; h: number }) {
+    const top = c.y + c.h - 6;
+    if (!this.store.igOverlay() || this.store.isPost()) return top;
+    return Math.max(c.y + 30, Math.min(top, this.h() - this.w() * 0.25));
+  }
   private space = false;
   private onKeyPan = (e: KeyboardEvent) => {
     if (e.code !== 'Space' || (e.target as HTMLElement).closest('input, textarea, [contenteditable]')) return;
     this.space = e.type === 'keydown';
-    if (this.space) e.preventDefault();
+    // Espacio sigue pulsando botones (y demás controles): solo se lo queda la vista sin nada enfocado.
+    const t = e.target as HTMLElement;
+    const onControl = !!t.closest?.('button, a, select, [role=button], [role=radio], [role=checkbox], [role=switch], [role=tab], [role=slider], [role=option], [tabindex]');
+    if (this.space && !onControl) e.preventDefault();
   };
   private onPanDown = (e: PointerEvent) => {
     const pan = e.button === 1 || (e.button === 0 && (e.ctrlKey || this.space) && this.store.viewZoom() > 1);
@@ -1042,15 +1052,18 @@ export class Stage implements AfterViewInit, OnDestroy {
     e.preventDefault();
     const i = info.index;
     const s = info.node.sizes;
+    // Las líneas unidas (rejilla alineada) se miran antes de mover: después ya no coinciden.
+    let linked: SplitNode[] = [];
+    if (!this.store.freeDividers()) {
+      const parent = parentOf(this.store.editScene().layout, info.node);
+      if (parent && transposableCount(parent)) linked = parent.children as SplitNode[];
+    }
     const pair = s[i] + s[i + 1];
     const step = (e.shiftKey ? 0.1 : 0.02) * pair * (e.key === fwd ? 1 : -1);
     const a = clamp(s[i] + step, MIN_SIZE, pair - MIN_SIZE);
     s[i] = a;
     s[i + 1] = pair - a;
-    if (!this.store.freeDividers()) {
-      const parent = parentOf(this.store.editScene().layout, info.node);
-      if (parent && transposableCount(parent)) for (const c of parent.children as SplitNode[]) c.sizes = [...s];
-    }
+    for (const c of linked) if (c !== info.node) c.sizes = [...s];
     this.store.touch();
   }
 }

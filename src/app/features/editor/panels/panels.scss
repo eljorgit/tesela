@@ -1089,3 +1089,24 @@
     padding: 5px;
   }
 }
+
+.switch-row.off {
+  opacity: 0.55;
+}
+
+/* Al abrir la lista con el panel bajado: que no quede tapada por los botones fijos de arriba. */
+.deco-grid {
+  scroll-margin-top: 150px;
+}
+.text-input {
+  scroll-margin-bottom: 16px;
+}
+
+/* Un solo botón a todo el ancho (el texto no se parte en cuatro líneas). */
+.tools.wide-one {
+  display: flex;
+}
+.tools.wide-one .tool {
+  flex: 1;
+  min-height: 44px;
+}

@@ -26,7 +26,7 @@ type Handle = 'move' | 'nw' | 'ne' | 'sw' | 'se';
       [style]="{ width: 'min(520px, 94vw)' }"
     >
       @if (src(); as s) {
-        <div class="frame" [style.aspect-ratio]="s.w + ' / ' + s.h">
+        <div class="frame" [style.aspect-ratio]="s.w + ' / ' + s.h" [style.width]="'min(100%, calc(60vh * ' + s.w + ' / ' + s.h + '))'">
           <img [src]="s.url" alt="" draggable="false" />
           <div class="shade" [style.clip-path]="shadeClip()"></div>
           <div

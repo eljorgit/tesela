@@ -1,6 +1,6 @@
 import { lang, tr } from './i18n';
 import { Adjust, BASE_H, BASE_W, CellTransform, Ease, Format, Keyframe, StyleSettings, TextItem, baseSize, frameDefaultColor, frameInsets, isNeutral, slideCount, textFontCss } from './models';
-import { CellRect, LayoutNode, computeLayout } from './layout';
+import { CellRect, LayoutNode, LayoutResult, computeLayout } from './layout';
 import { focusOffset } from './smart-crop';
 import { CellGeom, CreativeLayout, creativeCells, maskPoly, polyBBox } from './shapes';
 
@@ -88,6 +88,7 @@ export interface Scene {
   stickers?: {
     id: string;
     overText?: boolean;
+    z?: number;
     x: number;
     y: number;
     w: number;
@@ -219,7 +220,47 @@ export function contentArea(style: StyleSettings, format?: Format) {
 }
 
 export function layoutAtBase(layout: LayoutNode, style: StyleSettings, format?: Format) {
-  return computeLayout(layout, contentArea(style, format), style.gap);
+  const area = contentArea(style, format);
+  const S = slideCount(format);
+  // Carrusel con una columna (o varias) por diapositiva: cada diapositiva lleva su propio margen,
+  // y los cortes caen justo entre fotos (sin que asome una tira de una foto en la siguiente).
+  if (S > 1 && (style.padding > 0 || style.gap > 0) && layout.kind === 'split' && layout.dir === 'h') {
+    const spans = slideSpans(layout.sizes, S);
+    if (spans) {
+      const B = baseSize(format);
+      const sw = B.w / S;
+      const inner = style.padding > 0 ? style.padding : style.gap / 2;
+      const right = B.w - (area.x + area.w);
+      const out: LayoutResult = { cells: [], dividers: [] };
+      const n = layout.children.length;
+      spans.forEach(([a, b], i) => {
+        const x0 = a === 0 ? area.x : a * sw + inner;
+        const x1 = b === S ? B.w - right : b * sw - inner;
+        const r = computeLayout(layout.children[i], { x: x0, y: area.y, w: Math.max(1, x1 - x0), h: area.h }, style.gap);
+        out.cells.push(...r.cells);
+        out.dividers.push(...r.dividers);
+        if (i < n - 1)
+          out.dividers.push({ node: layout, index: i, dir: 'h', x: b * sw, y: area.y + area.h / 2, length: area.h, avail: Math.max(1, area.w - style.gap * (n - 1)) });
+      });
+      return out;
+    }
+  }
+  return computeLayout(layout, area, style.gap);
+}
+
+/** Si cada hijo ocupa diapositivas enteras, de cuál a cuál (si no, null). */
+function slideSpans(sizes: number[], S: number): [number, number][] | null {
+  const out: [number, number][] = [];
+  let acc = 0;
+  let prev = 0;
+  for (const sz of sizes) {
+    acc += sz;
+    const at = Math.round(acc * S);
+    if (Math.abs(acc * S - at) > 0.02 || at <= prev) return null;
+    out.push([prev, at]);
+    prev = at;
+  }
+  return prev === S ? out : null;
 }
 
 /** Marcos: unos van debajo de las fotos (papel, carrete, sello) y otros encima (líneas, cámara…). */
@@ -249,7 +290,8 @@ function drawFrame(ctx: Ctx2D, W: number, H: number, style: StyleSettings, forma
         ctx.beginPath();
         ctx.rect(m, m, W - 2 * m, H - 2 * m);
         ctx.fill();
-        ctx.globalCompositeOperation = 'destination-out';
+        // Los agujeros, del mismo gris oscuro que el borde (no transparentes: saldrían negros).
+        ctx.fillStyle = '#16161a';
         const step = r * 3;
         ctx.beginPath();
         for (let x = m; x <= W - m + 0.5; x += (W - 2 * m) / Math.round((W - 2 * m) / step)) {
@@ -601,9 +643,8 @@ function smooth(p: number) {
 function drawMedia(ctx: Ctx2D, item: SceneItem, d: Drawable, x: number, y: number, w: number, h: number, time: number, W: number, H: number) {
   const t = transformAt(item, time);
   const follow = item.focusAt ? item.focusAt(time) : null;
-  // Girada un cuarto de vuelta, la foto cubre la celda con el ancho y el alto cambiados (sin franjas).
-  const quarter = Math.abs(Math.round(t.rotation / (Math.PI / 2))) % 2 === 1;
-  const base = (quarter ? Math.max(w / d.h, h / d.w) : Math.max(w / d.w, h / d.h)) * t.scale * (follow ? FOLLOW_ZOOM : 1);
+  // Girada, la foto sigue cubriendo la celda entera (sin esquinas vacías), y sin saltos al pasar de 45°.
+  const base = coverScale(w, h, d.w, d.h, t.rotation) * t.scale * (follow ? FOLLOW_ZOOM : 1);
   const dw = d.w * base;
   const dh = d.h * base;
   const auto = focusOffset(follow ?? item.focus, w, h, dw, dh);
@@ -742,10 +783,12 @@ function drawMorph(ctx: Ctx2D, W: number, H: number, a: Scene, b: Scene, p: numb
   const e = smooth(p);
   drawUnder(ctx, W, H, b, drawables, k);
   const rectOf = (s: Scene) => {
-    const m = new Map<string, { x: number; y: number; w: number; h: number }>();
+    const m = new Map<string, { x: number; y: number; w: number; h: number; poly?: [number, number][] }>();
     for (const c of sceneGeometry(s)) {
       const it = s.items[c.slot];
-      if (it) m.set(it.id, { x: c.x, y: c.y, w: c.w, h: c.h });
+      // La forma (corazón, círculo…) se guarda relativa a su hueco, para llevarla durante el viaje.
+      const poly = c.poly ? c.poly.map(([px, py]) => [(px - c.x) / (c.w || 1), (py - c.y) / (c.h || 1)] as [number, number]) : undefined;
+      if (it) m.set(it.id, { x: c.x, y: c.y, w: c.w, h: c.h, poly });
     }
     return m;
   };
@@ -786,12 +829,35 @@ function drawMorph(ctx: Ctx2D, W: number, H: number, a: Scene, b: Scene, p: numb
       continue;
     }
     ctx.beginPath();
-    roundRectPath(ctx, x, y, w, h, b.style.radius * k);
+    const poly = (B ?? A)?.poly;
+    if (poly) {
+      poly.forEach(([px, py], i) => (i ? ctx.lineTo(x + px * w, y + py * h) : ctx.moveTo(x + px * w, y + py * h)));
+      ctx.closePath();
+    } else roundRectPath(ctx, x, y, w, h, b.style.radius * k);
     ctx.clip();
     drawMedia(ctx, it, d, x, y, w, h, time, W, H);
     ctx.restore();
   }
   drawFrame(ctx, W, H, b.style, b.format, k, false);
+}
+
+let fadeCache: { canvas: OffscreenCanvas | HTMLCanvasElement; ctx: Ctx2D } | null = null;
+/** Un lienzo aparte del mismo tamaño, para el fundido entre escenas. */
+function fadeLayer(W: number, H: number) {
+  const w = Math.max(1, Math.round(W));
+  const h = Math.max(1, Math.round(H));
+  if (fadeCache && fadeCache.canvas.width === w && fadeCache.canvas.height === h) return fadeCache;
+  let canvas: OffscreenCanvas | HTMLCanvasElement | null = null;
+  if (typeof OffscreenCanvas !== 'undefined') canvas = new OffscreenCanvas(w, h);
+  else if (typeof document !== 'undefined') {
+    canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+  }
+  const ctx = canvas?.getContext('2d') as Ctx2D | null;
+  if (!canvas || !ctx) return null;
+  fadeCache = { canvas, ctx };
+  return fadeCache;
 }
 
 /**
@@ -813,10 +879,23 @@ export function renderScene(
     drawCells(ctx, W, H, m.a, drawables, placeholder, time, k);
   } else if (m.kind === 'fade') {
     drawCells(ctx, W, H, m.a, drawables, placeholder, time, k);
-    ctx.save();
-    ctx.globalAlpha = smooth(m.p);
-    drawCells(ctx, W, H, m.b, drawables, placeholder, time, k);
-    ctx.restore();
+    // La escena nueva se pinta entera aparte y luego se funde de una vez: si no, su fondo
+    // se mezclaría por debajo de sus fotos y el centro del fundido se vería más pálido.
+    const layer = fadeLayer(W, H);
+    if (layer) {
+      layer.ctx.setTransform(1, 0, 0, 1, 0, 0);
+      layer.ctx.clearRect(0, 0, W, H);
+      drawCells(layer.ctx, W, H, m.b, drawables, placeholder, time, k);
+      ctx.save();
+      ctx.globalAlpha = smooth(m.p);
+      ctx.drawImage(layer.canvas as CanvasImageSource, 0, 0);
+      ctx.restore();
+    } else {
+      ctx.save();
+      ctx.globalAlpha = smooth(m.p);
+      drawCells(ctx, W, H, m.b, drawables, placeholder, time, k);
+      ctx.restore();
+    }
   } else {
     drawMorph(ctx, W, H, m.a, m.b, m.p, drawables, time, k);
   }
@@ -864,9 +943,13 @@ export function renderScene(
     ctx.restore();
   };
   // Primero las fotos y pegatinas de debajo, luego textos y emojis, y al final las que van encima de todo.
-  for (const s of scene.stickers ?? []) if (!s.overText) drawSticker(s);
-  for (const t of scene.texts ?? []) drawText(ctx, t, W, H, k);
-  for (const s of scene.stickers ?? []) if (s.overText) drawSticker(s);
+  // (Con `z`, cada capa va en su puesto, sea texto o pegatina.)
+  const layers: { z: number; draw: () => void }[] = [
+    ...(scene.stickers ?? []).map((s, i) => ({ z: s.z ?? (s.overText ? 2000 : 0) + i, draw: () => drawSticker(s) })),
+    ...(scene.texts ?? []).map((t, i) => ({ z: t.z ?? 1000 + i, draw: () => drawText(ctx, t, W, H, k) })),
+  ];
+  layers.sort((p, q) => p.z - q.z);
+  for (const l of layers) l.draw();
 }
 
 const pathCache = new Map<string, Path2D>();
@@ -879,15 +962,19 @@ function holePath2D(d: string) {
   return p;
 }
 
+/** Escala con la que una foto girada `rotation` cubre entera una celda w×h. */
+export function coverScale(w: number, h: number, mw: number, mh: number, rotation: number) {
+  const c = Math.abs(Math.cos(rotation));
+  const sn = Math.abs(Math.sin(rotation));
+  return Math.max((w * c + h * sn) / mw, (w * sn + h * c) / mh);
+}
+
 /** Escala que hace que el medio quepa entero en la celda (contain) respecto a cover. */
 export function containScale(cell: { w: number; h: number }, media: { width: number; height: number }, rotation: number) {
-  const quarter = Math.round(rotation / (Math.PI / 2)) % 2 !== 0;
-  const mw = quarter ? media.height : media.width;
-  const mh = quarter ? media.width : media.height;
-  // La base de dibujo ya tiene en cuenta el cuarto de vuelta (ver drawMedia).
-  const cover = Math.max(cell.w / mw, cell.h / mh);
-  const contain = Math.min(cell.w / mw, cell.h / mh);
-  return contain / cover;
+  const c = Math.abs(Math.cos(rotation));
+  const sn = Math.abs(Math.sin(rotation));
+  const contain = Math.min(cell.w / (media.width * c + media.height * sn), cell.h / (media.width * sn + media.height * c));
+  return contain / coverScale(cell.w, cell.h, media.width, media.height, rotation);
 }
 
 export const BASE_SIZE = { w: BASE_W, h: BASE_H };

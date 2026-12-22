@@ -52,9 +52,16 @@ import { removeBackground } from '../../../core/cutout';
           class="frame"
           [class.busy]="busy()"
           [style.aspect-ratio]="m.width + ' / ' + m.height"
-          [attr.tabindex]="mode() === 'cut' ? 0 : null"
-          [attr.role]="mode() === 'cut' ? 'application' : null"
-          [attr.aria-label]="mode() === 'cut' ? tr('Foto: con las flechas mueves el punto y con Intro recortas lo que hay en él') : null"
+          [style.width]="'min(100%, calc(62vh * ' + m.width + ' / ' + m.height + '))'"
+          tabindex="0"
+          role="application"
+          [attr.aria-label]="
+            mode() === 'cut'
+              ? tr('Foto: con las flechas mueves el punto y con Intro recortas lo que hay en él')
+              : mode() === 'erase'
+                ? tr('Foto: con las flechas mueves el punto y con Intro borras lo que hay en él')
+                : tr('Foto: con las flechas mueves el punto y con Intro recuperas lo que hay en él')
+          "
           (keydown)="keyPick($event)"
           (pointerdown)="down($event)"
           (pointermove)="moveP($event)"
@@ -62,8 +69,9 @@ import { removeBackground } from '../../../core/cutout';
           (pointercancel)="stroke.set([])"
           (pointerleave)="cursor.set(null)"
         >
-          <img [src]="trial()?.img?.src ?? $any(m.el).src" alt="" [class.cut]="!!trial()" [style.visibility]="mode() === 'cut' ? 'visible' : 'hidden'" />
-          <canvas #editCv class="edit" [style.display]="mode() === 'cut' ? 'none' : 'block'"></canvas>
+          <img [src]="trial()?.img?.src ?? $any(m.el).src" alt="" [class.cut]="!!trial()" [style.visibility]="mode() === 'cut' && !edited() ? 'visible' : 'hidden'" />
+          <!-- Con retoques hechos, también en «Quedarse con esto» se ve el resultado retocado. -->
+          <canvas #editCv class="edit" [style.display]="mode() === 'cut' && !edited() ? 'none' : 'block'"></canvas>
           @if (cursor(); as c) {
             @if (tool() === 'brush' || mode() === 'cut') {
             <span class="brush" [style.left.%]="c.x * 100" [style.top.%]="c.y * 100" [style.width.%]="brush() * 200" [style.aspect-ratio]="1"></span>
@@ -84,7 +92,7 @@ import { removeBackground } from '../../../core/cutout';
         @if (mode() !== 'cut' && tool() === 'brush') {
           <div class="brush-row">
             <span>Pincel</span>
-            <input type="range" min="0.01" max="0.12" step="0.005" [value]="brush()" (input)="brush.set(+$any($event.target).value)" />
+            <input type="range" aria-label="Tamaño del pincel" min="0.01" max="0.12" step="0.005" [value]="brush()" (input)="brush.set(+$any($event.target).value)" />
           </div>
         }
         <p class="status" role="status" aria-live="polite">{{ busy() ? tr('Buscando…') : status() }}</p>
@@ -292,13 +300,23 @@ export class CutoutPicker {
   private moved = 0;
 
   private norm(e: PointerEvent) {
-    const r = this.rect!;
+    let r = { left: this.rect!.left, top: this.rect!.top, width: this.rect!.width, height: this.rect!.height };
+    // La foto (o el lienzo de Borrar/Recuperar) se ve entera dentro del marco, sin estirar:
+    // se cuenta sobre lo que se ve, aunque el marco no tenga justo sus proporciones.
+    const cv = this.editCv()?.nativeElement;
+    const src = this.mode() !== 'cut' && cv?.width && cv.height ? { w: cv.width, h: cv.height } : { w: this.media()?.width ?? 0, h: this.media()?.height ?? 0 };
+    if (src.w && src.h) {
+      const k = Math.min(r.width / src.w, r.height / src.h);
+      const w = src.w * k;
+      const h = src.h * k;
+      r = { left: r.left + (r.width - w) / 2, top: r.top + (r.height - h) / 2, width: w, height: h };
+    }
     return { x: Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), y: Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)) };
   }
 
   /** Con teclado: las flechas mueven el punto (Mayús, más rápido) e Intro recorta lo que hay debajo. */
   keyPick(e: KeyboardEvent) {
-    if (this.mode() !== 'cut' || this.busy()) return;
+    if (this.busy()) return;
     const step = e.shiftKey ? 0.1 : 0.025;
     const d = this.dot() ?? { x: 0.5, y: 0.5 };
     const mv: Record<string, [number, number]> = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
@@ -307,10 +325,31 @@ export class CutoutPicker {
       const [dx, dy] = mv[e.key];
       this.dot.set({ x: Math.min(1, Math.max(0, d.x + dx)), y: Math.min(1, Math.max(0, d.y + dy)) });
       this.status.set(tr('Punto en {} %, {} %').replace('{}', String(Math.round(this.dot()!.x * 100))).replace('{}', String(Math.round(this.dot()!.y * 100))));
+      // En Borrar/Recuperar el aro del pincel sigue al punto.
+      if (this.mode() !== 'cut') this.cursor.set(this.toFrame(this.dot()!));
     } else if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
-      this.run(d);
+      if (this.mode() === 'cut') this.run(d);
+      else if (this.tool() === 'ai') this.aiEdit(d);
+      else {
+        this.paint(d, d);
+        this.edited.set(true);
+        this.push();
+      }
     }
+  }
+
+  /** De un punto de la foto (0..1) a su sitio en el marco (que puede tener bandas a los lados). */
+  private toFrame(p: { x: number; y: number }) {
+    const fr = document.querySelector('app-cutout-picker .frame') as HTMLElement | null;
+    const cv = this.editCv()?.nativeElement;
+    if (!fr || !cv?.width) return p;
+    const W = fr.clientWidth;
+    const H = fr.clientHeight;
+    const k = Math.min(W / cv.width, H / cv.height);
+    const w = cv.width * k;
+    const h = cv.height * k;
+    return { x: ((W - w) / 2 + p.x * w) / W, y: ((H - h) / 2 + p.y * h) / H };
   }
 
   down(e: PointerEvent) {
@@ -339,9 +378,11 @@ export class CutoutPicker {
   moveP(e: PointerEvent) {
     if (this.mode() !== 'cut') {
       const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
-      const p = { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height };
-      this.cursor.set(p);
+      // El aro se dibuja sobre el marco; el pincel, sobre la foto tal como se ve dentro de él.
+      this.cursor.set({ x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height });
       if (this.painting && this.lastPaint) {
+        this.rect = r;
+        const p = this.norm(e);
         this.paint(this.lastPaint, p);
         this.lastPaint = p;
       }
@@ -425,7 +466,11 @@ export class CutoutPicker {
       if (this.mode() === 'erase') {
         ctx.save();
         ctx.globalCompositeOperation = 'destination-out';
-        ctx.drawImage(obj, 0, 0, cv.width, cv.height);
+        // Con su borde: la máscara se ensancha un poco (y se pasa dos veces) para que no quede
+        // un contorno finito de lo borrado.
+        const d = Math.max(2, Math.round(Math.max(cv.width, cv.height) / 300));
+        for (const [dx, dy] of [[0, 0], [d, 0], [-d, 0], [0, d], [0, -d], [d, d], [-d, -d], [d, -d], [-d, d]])
+          for (let k = 0; k < 2; k++) ctx.drawImage(obj, dx, dy, cv.width, cv.height);
         ctx.restore();
       } else {
         ctx.drawImage(obj, 0, 0, cv.width, cv.height);

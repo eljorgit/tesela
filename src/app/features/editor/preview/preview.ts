@@ -1,5 +1,6 @@
 import { AfterViewInit, Component, ElementRef, OnDestroy, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { EditorStore } from '../../../core/editor-store';
+import { tr } from '../../../core/i18n';
 import { previewDrawable } from '../../../core/frame-cache';
 import { sourceEl } from '../../../core/models';
 import { Drawable, renderScene } from '../../../core/render';
@@ -49,11 +50,20 @@ const PHOTO_SECONDS = 5;
           </div>
         }
         @if (swipe()) {
-          <div class="dots">
+          <div class="dots" role="group" aria-label="Diapositivas">
             @for (d of slideList(); track $index) {
-              <i [class.on]="$index === slide()"></i>
+              <button
+                type="button"
+                class="dot"
+                [class.on]="$index === slide()"
+                [attr.aria-current]="$index === slide() ? 'true' : null"
+                [attr.aria-label]="tr('Diapositiva {} de {}').replace('{}', '' + ($index + 1)).replace('{}', '' + slideList().length)"
+                data-no-tr
+                (click)="slide.set($index)"
+              ><i [class.on]="$index === slide()"></i></button>
             }
           </div>
+          <span class="sr-only" aria-live="polite" data-no-tr>{{ tr('Diapositiva {} de {}').replace('{}', '' + (slide() + 1)).replace('{}', '' + slideList().length) }}</span>
         }
         @if (store.stories().length > 1) {
           <div class="post-n">{{ store.current() + 1 }} / {{ store.stories().length }}</div>
@@ -143,6 +153,22 @@ const PHOTO_SECONDS = 5;
       display: flex;
       gap: 6px;
       pointer-events: none;
+    }
+    .dots .dot {
+      pointer-events: auto;
+      background: none;
+      border: none;
+      padding: 6px 2px;
+      cursor: pointer;
+      display: flex;
+    }
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
     }
     .dots i {
       width: 7px;
@@ -236,6 +262,7 @@ const PHOTO_SECONDS = 5;
   `,
 })
 export class Preview implements AfterViewInit, OnDestroy {
+  readonly tr = tr;
   readonly store = inject(EditorStore);
   private cv = viewChild.required<ElementRef<HTMLCanvasElement>>('cv');
   private wrap = viewChild.required<ElementRef<HTMLDivElement>>('wrap');

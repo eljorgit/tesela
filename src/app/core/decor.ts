@@ -6,6 +6,7 @@
  * - Los marcos con hueco llevan dentro la foto elegida, recortada a la forma del hueco.
  */
 import { HOLDERS, HolderDef, holePath } from './holders';
+import { tr } from './i18n';
 import { STICKERS, StickerDef } from './stickers';
 
 export interface SvgText {
@@ -48,7 +49,8 @@ export function splitTexts(svg: string): { art: string; texts: SvgText[] } {
       spacing: attr(a, 'letter-spacing') ? +attr(a, 'letter-spacing')! : undefined,
       opacity: attr(a, 'opacity') ? +attr(a, 'opacity')! : undefined,
       rotate: rot ? [+rot[1], +rot[2], +rot[3]] : undefined,
-      content: decode(content),
+      // Los textos de ejemplo (postal, portada de revista…) salen en el idioma de la página.
+      content: tr(decode(content)),
     });
     return '';
   });
@@ -102,10 +104,21 @@ function drawTexts(ctx: CanvasRenderingContext2D, texts: SvgText[], k: number) {
       ctx.translate(-cx * k, -cy * k);
     }
     ctx.globalAlpha = t.opacity ?? 1;
-    ctx.font = `${t.weight} ${(t.size * k).toFixed(1)}px "${t.font}", Inter, sans-serif`;
     ctx.textAlign = t.anchor === 'middle' ? 'center' : t.anchor === 'end' ? 'right' : 'left';
     ctx.textBaseline = 'alphabetic';
     if (t.spacing && 'letterSpacing' in ctx) (ctx as any).letterSpacing = `${t.spacing * k}px`;
+    // Un texto largo se hace más pequeño hasta caber en el marco (sin cortarse por los lados).
+    const W = ctx.canvas.width;
+    const x = t.x * k;
+    const pad = W * 0.04;
+    const room = t.rotate ? Infinity : t.anchor === 'middle' ? 2 * Math.min(x, W - x) - 2 * pad : t.anchor === 'end' ? x - pad : W - x - pad;
+    let size = t.size * k;
+    ctx.font = `${t.weight} ${size.toFixed(1)}px "${t.font}", Inter, sans-serif`;
+    const wide = ctx.measureText(t.content).width;
+    if (room > 0 && wide > room) {
+      size = Math.max(size * 0.35, (size * room) / wide);
+      ctx.font = `${t.weight} ${size.toFixed(1)}px "${t.font}", Inter, sans-serif`;
+    }
     if (t.stroke && t.stroke !== 'none') {
       ctx.strokeStyle = t.stroke;
       ctx.lineWidth = (t.strokeWidth ?? 1) * k * 2;
@@ -252,7 +265,14 @@ export function holderDef(id: string): HolderDef | undefined {
 
 /** Miniatura para los selectores (sin textos con fuente propia: basta para elegir). */
 export function thumbUrl(svg: string) {
-  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(trSvg(svg));
+}
+
+/** Los textos de un dibujo, en el idioma de la página. */
+function trSvg(svg: string) {
+  return svg.replace(/(<text[^>]*>)([^<]*)(<\/text>)/g, (_m, a: string, c: string, b: string) =>
+    a + tr(decode(c)).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') + b,
+  );
 }
 export function holderThumb(h: HolderDef) {
   if (h.img) return h.img;

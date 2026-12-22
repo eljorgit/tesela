@@ -49,7 +49,7 @@ type Drag =
           }
           <!-- El nombre es el botón de la fila (el ojo va aparte: no se anidan controles). -->
           <span class="name" tabindex="0" role="button" [attr.aria-pressed]="isActive(r)" (keydown)="rowKey($event)" [attr.data-no-tr]="r.kind === 'text' ? '' : null">{{ r.name }}</span>
-          <button class="eye" (click)="$event.stopPropagation(); toggle(r)" [attr.aria-label]="tr(r.hidden ? 'Mostrar' : 'Ocultar') + ': ' + r.name" data-no-tr [title]="tr(r.hidden ? 'Mostrar' : 'Ocultar')">
+          <button class="eye" (click)="$event.stopPropagation(); toggle(r)" [attr.aria-label]="tr(r.hidden ? 'Mostrar' : 'Ocultar') + ': ' + tr(r.name)" data-no-tr [title]="tr(r.hidden ? 'Mostrar' : 'Ocultar')">
             <i [class]="r.hidden ? 'bi bi-eye-slash' : 'bi bi-eye'"></i>
           </button>
         </div>
@@ -86,7 +86,7 @@ type Drag =
             <span class="th" [class.photo]="!m.frameOf"><img draggable="false" [src]="m.thumb" alt="" /></span>
             <span class="name" tabindex="0" role="button" [attr.aria-pressed]="store.selectedId() === m.id" (keydown)="rowKey($event)">{{ m.frameOf ? m.name : (m.kind === 'video' ? 'Vídeo ' : 'Foto ') + (i + 1) }}</span>
             @if (store.media().length > 1) {
-              <button class="eye" (click)="$event.stopPropagation(); store.hideCell(m.id)" [attr.aria-label]="tr('Ocultar') + ': ' + (m.frameOf ? m.name : tr(m.kind === 'video' ? 'Vídeo' : 'Foto') + ' ' + (i + 1))" data-no-tr title="Ocultar (el collage pasa a tener una menos)"><i class="bi bi-eye"></i></button>
+              <button class="eye" (click)="$event.stopPropagation(); store.hideCell(m.id)" [attr.aria-label]="tr('Ocultar') + ': ' + (m.frameOf ? tr(m.name) : tr(m.kind === 'video' ? 'Vídeo' : 'Foto') + ' ' + (i + 1))" data-no-tr title="Ocultar (el collage pasa a tener una menos)"><i class="bi bi-eye"></i></button>
             }
           </div>
         }
@@ -413,8 +413,9 @@ export class Layers {
       }
       return { key: 's:' + s.id, kind: 'sticker', id: s.id, s, name: this.nameOf(s), thumb: this.thumbOf(s), hidden: !!s.hidden, slots };
     });
-    // Las que van encima de los textos se listan arriba de ellos.
-    return [...stickers.filter((r) => (r.kind === 'sticker' && r.s.overText)), ...texts, ...stickers.filter((r) => !(r.kind === 'sticker' && r.s.overText))];
+    // En el mismo orden en que se dibujan: la de más delante, arriba.
+    const rank = this.store.zRank();
+    return [...stickers, ...texts].sort((p, q) => (rank.get(q.id) ?? 0) - (rank.get(p.id) ?? 0));
   });
 
   glyph(t: TextItem) {
@@ -691,13 +692,9 @@ export class Layers {
       this.store.cellToLayer(d.mediaId, t.pos === 'before' ? at + 1 : at);
       return;
     }
-    if (d.what !== 'row' || d.row.kind !== row.kind) return;
-    // La lista va de delante a atrás; en el proyecto, de atrás a delante.
-    const list = (row.kind === 'text' ? this.store.texts() : this.store.stickers()) as { id: string }[];
-    const without = list.filter((it) => it.id !== d.row.id);
-    const at = without.findIndex((it) => it.id === row.id);
-    const to = t.pos === 'before' ? at + 1 : at;
-    this.store.moveLayer(row.kind, d.row.id, to);
+    if (d.what !== 'row') return;
+    // La lista va de delante a atrás: «antes» en la lista es delante en el lienzo.
+    this.store.layerNextTo(d.row.id, row.id, t.pos === 'before');
   }
 
   private overLayers(x: number, y: number) {

@@ -67,7 +67,7 @@
     <!-- Iconos de cada celda, fuera del recorte de la forma para que siempre se vean -->
     @for (c of cells(); track c.slot) {
       @if (c.kind === 'video' || c.animated) {
-        <div class="badges" [style.left.px]="c.x + c.w - 6" [style.top.px]="c.y + c.h - 6">
+        <div class="badges" [style.left.px]="c.x + c.w - 6" [style.top.px]="badgeTop(c)">
           @if (c.hasAudio) {
             <button
               class="badge snd"
@@ -115,7 +115,7 @@
         (wheel)="onTextWheel($event, b.s.id, 'sticker')"
         role="img"
         [attr.aria-label]="stickerName(b.s)"
-        [style.z-index]="b.s.overText ? 7 : null"
+        [style.z-index]="6 + min(store.zRank().get(b.s.id) ?? 0, 40)"
         data-no-tr
       >
         @if (store.selectedStickerId() === b.s.id) {
@@ -134,6 +134,7 @@
     @for (b of textBoxes(); track b.t.id) {
       <div
         class="txt"
+        [style.z-index]="6 + min(store.zRank().get(b.t.id) ?? 0, 40)"
         [class.handles-left]="b.handles === 'left'"
         [class.handles-inside]="b.handles === 'inside'"
         [class.selected]="store.selectedTextId() === b.t.id"

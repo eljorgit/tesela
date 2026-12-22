@@ -218,7 +218,8 @@ async function buildJpgs(outDir, fallbackSvgs) {
       [await sticker('plane', 130, 12), 0.8, 0.16],
       [await sticker('sparkle', 100), 0.17, 0.66],
       [await sticker('heart', 110, -12), 0.82, 0.68],
-    ], title('de viaje', 850, 72)),
+      // Sin texto: la misma imagen sirve para la página en español y en inglés.
+    ]),
   );
   writeFileSync(
     `${outDir}/ejemplo-fotomaton.jpg`,

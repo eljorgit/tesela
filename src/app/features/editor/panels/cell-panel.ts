@@ -37,6 +37,7 @@ import { warmTouchCutout } from '../../../core/cutout';
         <div class="trim">
         <app-slider
           label="Recortar vídeo"
+          [valueText]="secText"
           [range]="true"
           [min]="0"
           [max]="m.duration"
@@ -86,7 +87,7 @@ import { warmTouchCutout } from '../../../core/cutout';
 
         <div class="slider-row">
           <span>Empieza</span>
-          <app-slider [min]="0" [max]="dur()" [step]="0.1" [ngModel]="m.offset" (ngModelChange)="store.setOffset(m.id, $event)" />
+          <app-slider [min]="0" [max]="dur()" [step]="0.1" [valueText]="secText" [ngModel]="m.offset" (ngModelChange)="store.setOffset(m.id, $event)" />
           <b>{{ m.offset.toFixed(1) }} s</b>
           <button class="reset" [disabled]="m.offset === 0" (click)="store.setOffset(m.id, 0)" aria-label="Restablecer">
             <i class="bi bi-arrow-counterclockwise"></i>
@@ -101,6 +102,7 @@ import { warmTouchCutout } from '../../../core/cutout';
           <div class="range-row">
             <app-slider
               [label]="'Pausa ' + (i + 1)"
+              [valueText]="secText"
               [range]="true"
               [min]="0"
               [max]="dur()"
@@ -140,9 +142,9 @@ import { warmTouchCutout } from '../../../core/cutout';
             <i class="bi bi-chevron-bar-left"></i>
           </button>
           @if (kfNow()) {
-            <button class="tool row" (click)="store.removeKeyframe(m.id)"><i class="bi bi-dash-circle"></i><span>Borrar punto</span></button>
+            <button class="tool row" data-kf-toggle (click)="store.removeKeyframe(m.id); refocus('[data-kf-toggle]')"><i class="bi bi-dash-circle"></i><span>Borrar punto</span></button>
           } @else {
-            <button class="tool row" (click)="store.addKeyframe(m.id)"><i class="bi bi-plus-circle"></i><span>Punto en {{ store.time().toFixed(1) }} s</span></button>
+            <button class="tool row" data-kf-toggle (click)="store.addKeyframe(m.id); refocus('[data-kf-toggle]')"><i class="bi bi-plus-circle"></i><span>Punto en {{ store.time().toFixed(1) }} s</span></button>
           }
           <button class="tool row" [disabled]="!m.keyframes.length" (click)="store.jumpKeyframe(m.id, 1)" aria-label="Punto siguiente">
             <i class="bi bi-chevron-bar-right"></i>
@@ -259,7 +261,7 @@ import { warmTouchCutout } from '../../../core/cutout';
 
       <div class="label">Archivo</div>
       <div class="tools two">
-        <button class="tool row" (click)="pick(replace, remoteReplace(m.id))"><i class="bi bi-file-earmark-image"></i><span>Reemplazar</span></button>
+        <button class="tool row" data-replace (click)="pick(replace, remoteReplace(m.id))"><i class="bi bi-file-earmark-image"></i><span>Reemplazar</span></button>
         <button class="tool row danger" (click)="store.removeMedia(m.id)"><i class="bi bi-trash3"></i><span>Quitar</span></button>
       </div>
       <input #replace type="file" accept="image/*,video/*" hidden (change)="onReplace(m.id, replace)" />
@@ -465,9 +467,20 @@ export class CellPanel {
     this.store.seek(t);
   }
 
+  /** El botón pulsado se cambia por otro (p. ej. «Punto en…» ↔ «Borrar punto»): el foco pasa al nuevo. */
+  refocus(sel: string) {
+    setTimeout(() => (document.querySelector(sel) as HTMLElement | null)?.focus());
+  }
+
+  readonly secText = (v: number) => `${(v ?? 0).toFixed(1)} s`;
+
   onReplace(id: string, input: HTMLInputElement) {
     const f = input.files?.[0];
     input.value = '';
-    if (f) this.store.replaceMedia(id, f);
+    if (!f) return;
+    // Al volver de elegir el archivo, el foco sigue en «Reemplazar» (no salta al principio de la página).
+    Promise.resolve(this.store.replaceMedia(id, f)).finally(() =>
+      setTimeout(() => (document.querySelector('[data-replace]') as HTMLElement | null)?.focus(), 30),
+    );
   }
 }

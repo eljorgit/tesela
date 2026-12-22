@@ -109,6 +109,8 @@ export type PanelTab = 'layouts' | 'style' | 'text' | 'audio' | 'cell';
  * Estado del editor. Los objetos MediaItem y el árbol de diseño se mutan en sitio
  * (gestos a 60 fps) y se avisa con `touch()` para que la vista se actualice.
  */
+type ProjectStep = { run: () => (() => void) | void; depth: number[] };
+
 @Injectable({ providedIn: 'root' })
 export class EditorStore {
   readonly media = signal<MediaItem[]>([]);
@@ -162,7 +164,9 @@ export class EditorStore {
     if (t.count !== this.media().length || !sameFormat(t.format, this.format())) return;
     this.layout.set(JSON.parse(JSON.stringify(t.layout)));
     this.creative.set(t.creative ? { ...t.creative } : null);
-    this.presetId.set('');
+    // Si la plantilla es uno de los diseños de la lista, queda marcado.
+    const json = JSON.stringify(t.layout);
+    this.presetId.set(t.creative ? '' : (this.presets().find((p) => JSON.stringify(p.node) === json)?.id ?? ''));
     this.style.set({ ...t.style, blurSourceId: null });
     this.touch();
   }
@@ -621,7 +625,9 @@ export class EditorStore {
       if (j === this.editingScene()) return s;
       let r = s;
       if (leaves(s.layout) !== n || (s.creative && !creativeSupports(s.creative.kind, n, this.slides()))) {
-        const p = this.presetsOf(n)[0];
+        // Cada escena con un diseño distinto de la lista, para que se siga notando el cambio.
+        const list = this.presetsOf(n);
+        const p = list[Math.min(list.length - 1, j)] ?? list[0];
         r = { ...r, layout: cloneLayout(p.node), presetId: p.id, creative: null };
         changed = true;
       }
@@ -760,7 +766,7 @@ export class EditorStore {
     s.x += (Math.random() - 0.5) * 0.12 / this.slides();
     s.y += (Math.random() - 0.5) * 0.12;
     s.rotation = (Math.random() - 0.5) * 0.3;
-    this.stickers.update((l) => [...l, s]);
+    this.stickers.update((l) => [...l, { ...s, z: this.topZ() }]);
     this.selectSticker(s.id);
     this.touch();
   }
@@ -770,7 +776,7 @@ export class EditorStore {
     // Si hay una foto elegida en el collage, se pone dentro.
     const sel = this.selected();
     if (sel && sel.kind === 'image') s.mediaId = sel.id;
-    this.stickers.update((l) => [...l, s]);
+    this.stickers.update((l) => [...l, { ...s, z: this.topZ() }]);
     this.selectSticker(s.id);
     this.touch();
   }
@@ -804,7 +810,7 @@ export class EditorStore {
     if (this.media().some((m) => m.id === cur)) return null; // es de una celda: sigue en el collage
     if (this.stickers().some((x) => x.kind !== 'holder' && x.kind !== 'deco' && x.mediaId === cur)) return null;
     const h = { ...this.newSticker(cur, false), x: s.x, y: s.y, hidden: true };
-    this.stickers.update((l) => [...l, h]);
+    this.stickers.update((l) => [...l, { ...h, z: this.topZ() }]);
     return h.id;
   }
 
@@ -835,16 +841,16 @@ export class EditorStore {
     }
   }
 
-  /** Mueve una capa a la posición `to` dentro de su lista (0 = la de más atrás). */
-  moveLayer(kind: 'text' | 'sticker', id: string, to: number) {
-    const sig = kind === 'text' ? this.texts : this.stickers;
-    const l = [...(sig() as { id: string }[])];
-    const i = l.findIndex((x) => x.id === id);
-    if (i < 0) return;
-    const [it] = l.splice(i, 1);
-    l.splice(Math.max(0, Math.min(l.length, to)), 0, it);
-    (sig as unknown as { set(v: unknown): void }).set(l);
-    this.touch();
+  /** Pone una capa justo delante (o detrás) de otra, sean textos o pegatinas. */
+  layerNextTo(id: string, targetId: string, inFront: boolean) {
+    if (id === targetId) return;
+    const ids = this.layerOrder()
+      .map((l) => l.id)
+      .filter((x) => x !== id);
+    const at = ids.indexOf(targetId);
+    if (at < 0) return;
+    ids.splice(inFront ? at + 1 : at, 0, id);
+    this.setLayerOrder(ids);
   }
 
   /** Coloca una capa en un punto del lienzo (y la muestra). */
@@ -992,7 +998,7 @@ export class EditorStore {
         this.registry.set(m.id, m);
         this.persistFile(m);
         const s = this.newSticker(m.id, false);
-        this.stickers.update((l) => [...l, s]);
+        this.stickers.update((l) => [...l, { ...s, z: this.topZ() }]);
         this.selectSticker(s.id);
       } catch (e) {
         this.notify((e as Error).message);
@@ -1006,7 +1012,7 @@ export class EditorStore {
     const m = this.find(id);
     if (!m || !(await this.ensureCutout(m))) return;
     const s = this.newSticker(m.id, true);
-    this.stickers.update((l) => [...l, s]);
+    this.stickers.update((l) => [...l, { ...s, z: this.topZ() }]);
     this.selectSticker(s.id);
     this.touch();
   }
@@ -1039,36 +1045,68 @@ export class EditorStore {
     this.touch();
   }
 
-  /** Si una capa suelta puede ir más adelante (1) o más atrás (-1), contando los textos. */
-  canStickerGo(id: string, dir: 1 | -1): boolean {
+  /** Textos y capas sueltas de detrás a delante (las metidas en el collage no cuentan). */
+  readonly layerOrder = computed(() => {
     this.version();
-    const l = this.stickers().filter((s) => !s.cell);
-    const me = l.find((s) => s.id === id);
-    if (!me) return false;
-    const hasText = this.texts().some((t) => !t.hidden);
-    const side = l.filter((s) => !!s.overText === !!me.overText);
-    const k = side.indexOf(me);
-    if (dir === 1) return k < side.length - 1 || (hasText && !me.overText);
-    return k > 0 || (hasText && !!me.overText);
+    const t = this.texts().map((x, i) => ({ id: x.id, hidden: !!x.hidden, z: x.z ?? 1000 + i }));
+    const st = this.stickers()
+      .filter((x) => !x.cell)
+      .map((x, i) => ({ id: x.id, hidden: !!x.hidden, z: x.z ?? (x.overText ? 2000 : 0) + i }));
+    return [...st, ...t].sort((p, q) => p.z - q.z);
+  });
+  /** Puesto de cada capa (0 = la de más atrás), para apilarlas igual en el lienzo. */
+  readonly zRank = computed(() => new Map(this.layerOrder().map((l, i) => [l.id, i])));
+
+  private topZ(): number {
+    const o = this.layerOrder();
+    return o.length ? o[o.length - 1].z + 1 : 0;
+  }
+
+  /** Fija el orden de todas las capas (de detrás a delante). */
+  private setLayerOrder(ids: string[]) {
+    const rank = new Map(ids.map((id, i) => [id, i]));
+    this.texts.update((l) => l.map((t) => (rank.has(t.id) ? { ...t, z: rank.get(t.id)! } : t)));
+    this.stickers.update((l) => l.map((x) => (rank.has(x.id) ? { ...x, z: rank.get(x.id)!, overText: undefined } : x)));
+    this.touch();
+  }
+
+  /** Si una capa (texto, emoji, pegatina, foto suelta, marco) puede ir un puesto adelante (1) o atrás (-1). */
+  canLayerGo(id: string, dir: 1 | -1): boolean {
+    const vis = this.layerOrder().filter((l) => !l.hidden || l.id === id);
+    const k = vis.findIndex((l) => l.id === id);
+    return k >= 0 && k + dir >= 0 && k + dir < vis.length;
+  }
+
+  /** Sube o baja una capa un solo puesto, pase por encima de lo que pase (textos o pegatinas). */
+  moveLayer(id: string, dir: 1 | -1) {
+    const order = this.layerOrder();
+    const vis = order.filter((l) => !l.hidden || l.id === id);
+    const k = vis.findIndex((l) => l.id === id);
+    const other = vis[k + dir];
+    if (k < 0 || !other) return;
+    const ids = order.map((l) => l.id);
+    const i = ids.indexOf(id);
+    const j = ids.indexOf(other.id);
+    [ids[i], ids[j]] = [ids[j], ids[i]];
+    this.setLayerOrder(ids);
+  }
+
+  /** Del todo delante o del todo detrás. */
+  layerToEdge(id: string, front: boolean) {
+    const ids = this.layerOrder()
+      .map((l) => l.id)
+      .filter((x) => x !== id);
+    this.setLayerOrder(front ? [...ids, id] : [id, ...ids]);
+  }
+
+  canStickerGo(id: string, dir: 1 | -1): boolean {
+    return this.canLayerGo(id, dir);
   }
 
   reorderSticker(id: string, dir: 1 | -1) {
-    const l = [...this.stickers()];
-    const i = l.findIndex((s) => s.id === id);
-    const me = l[i];
-    if (!me) return;
-    // Al pasar por delante o por detrás de los textos solo cambia de qué lado de ellos está.
-    const hasText = this.texts().some((t) => !t.hidden);
-    const sameSide = l.filter((s) => !!s.overText === !!me.overText && !s.cell);
-    const k = sameSide.indexOf(me);
-    if (hasText && dir === 1 && !me.overText && k === sameSide.length - 1) return this.updateSticker(id, { overText: true });
-    if (hasText && dir === -1 && me.overText && k === 0) return this.updateSticker(id, { overText: false });
-    const j = i + dir;
-    if (j < 0 || j >= l.length) return;
-    [l[i], l[j]] = [l[j], l[i]];
-    this.stickers.set(l);
-    this.touch();
+    this.moveLayer(id, dir);
   }
+
 
   // ---- Encuadre inteligente ----
 
@@ -1141,10 +1179,10 @@ export class EditorStore {
       const c = { face: 0, object: 0, salient: 0 };
       for (const m of this.media()) if (m.focus) c[m.focus.kind]++;
       const parts: string[] = [];
-      if (c.face) parts.push(`${c.face} con caras`);
-      if (c.object) parts.push(`${c.object} con objetos`);
-      if (c.salient) parts.push(`${c.salient} por lo que destaca`);
-      this.notify(`Encuadre inteligente: ${parts.join(', ') || 'nada que encuadrar'}.`);
+      if (c.face) parts.push(tr('{} con caras').replace('{}', String(c.face)));
+      if (c.object) parts.push(tr('{} con objetos').replace('{}', String(c.object)));
+      if (c.salient) parts.push(tr('{} por lo que destaca').replace('{}', String(c.salient)));
+      this.notify(tr('Encuadre inteligente: {}.').replace('{}', parts.join(', ') || tr('nada que encuadrar')));
       this.touch();
     });
   }
@@ -1213,7 +1251,7 @@ export class EditorStore {
       boxColor: '#000000',
       align: 'center',
     };
-    this.texts.update((l) => [...l, t]);
+    this.texts.update((l) => [...l, { ...t, z: this.topZ() }]);
     this.selectText(t.id);
     this.ensureFonts();
     this.touch();
@@ -1250,62 +1288,34 @@ export class EditorStore {
     const src = this.texts().find((t) => t.id === id);
     if (!src) return;
     const t = { ...src, id: `t${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, x: src.x + 0.03, y: src.y + 0.03 };
-    this.texts.update((l) => [...l, t]);
+    this.texts.update((l) => [...l, { ...t, z: this.topZ() }]);
     this.selectText(t.id);
     this.touch();
   }
 
-  /** Lleva un texto delante o detrás de los demás. */
-  /** Si un texto puede ir más adelante o más atrás, contando las capas sueltas que tiene encima o debajo. */
   canTextGo(id: string, dir: 1 | -1): boolean {
-    this.version();
-    const l = this.texts();
-    const i = l.findIndex((t) => t.id === id);
-    if (i < 0) return false;
-    const st = this.stickers().filter((s) => !s.cell && !s.hidden);
-    if (dir === 1) return i < l.length - 1 || st.some((s) => s.overText);
-    return i > 0 || st.some((s) => !s.overText);
+    return this.canLayerGo(id, dir);
   }
 
   reorderText(id: string, dir: 1 | -1) {
-    const l = [...this.texts()];
-    const i = l.findIndex((t) => t.id === id);
-    const j = i + dir;
-    if (i < 0) return;
-    // En el borde de los textos, se pasa por encima (o por debajo) de la capa suelta más cercana.
-    if (j >= l.length || j < 0) {
-      const st = this.stickers().filter((s) => !s.cell && !s.hidden);
-      const near = dir === 1 ? st.find((s) => s.overText) : [...st].reverse().find((s) => !s.overText);
-      if (near) this.updateSticker(near.id, { overText: dir === -1 });
-      return;
-    }
-    [l[i], l[j]] = [l[j], l[i]];
-    this.texts.set(l);
-    this.touch();
+    this.moveLayer(id, dir);
   }
 
-  /** Del todo delante (last) o del todo detrás (first). */
+  /** Del todo delante (front) o del todo detrás. */
   textToEdge(id: string, front: boolean) {
-    const l = this.texts().filter((t) => t.id !== id);
-    const t = this.texts().find((x) => x.id === id);
-    if (!t) return;
-    this.texts.set(front ? [...l, t] : [t, ...l]);
-    this.touch();
+    this.layerToEdge(id, front);
   }
 
   stickerToEdge(id: string, front: boolean) {
-    const l = this.stickers().filter((s) => s.id !== id);
-    const s = this.stickers().find((x) => x.id === id);
-    if (!s) return;
-    this.stickers.set(front ? [...l, { ...s, overText: true }] : [{ ...s, overText: false }, ...l]);
-    this.touch();
+    this.layerToEdge(id, front);
   }
+
 
   duplicateSticker(id: string) {
     const src = this.stickers().find((s) => s.id === id);
     if (!src) return;
     const s = { ...src, id: `s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, x: src.x + 0.03, y: src.y + 0.03 };
-    this.stickers.update((l) => [...l, s]);
+    this.stickers.update((l) => [...l, { ...s, z: this.topZ() }]);
     this.selectSticker(s.id);
     this.touch();
   }
@@ -1354,12 +1364,16 @@ export class EditorStore {
   private storyHistory = new Map<number, { undo: string[]; redo: string[] }>();
   readonly undoStack = signal<string[]>([]);
   readonly redoStack = signal<string[]>([]);
-  readonly canUndo = computed(() => this.undoStack().length > 0 || this.pendingCommit() || !!this.projectUndo());
-  /** Deshacer de todo el proyecto (p. ej. el reparto en historias): se usa cuando no queda deshacer de la historia. */
-  private readonly projectUndo = signal<(() => void) | null>(null);
-  private projectUndoAt = 0;
-  private readonly projectRedo = signal<(() => void) | null>(null);
-  readonly canRedo = computed(() => this.redoStack().length > 0 || !!this.projectRedo());
+  readonly canUndo = computed(() => this.undoStack().length > 0 || this.pendingCommit() || this.projectUndo().length > 0);
+  /**
+   * Pasos de todo el proyecto (repartir, añadir historias, mover o borrar una): una pila aparte.
+   * Cada paso recuerda cuántos pasos de deshacer tenía cada historia justo después; mientras la
+   * historia abierta no tenga más que esos, deshacer toca el paso de proyecto.
+   * `run` deshace (o rehace) el paso y devuelve su contrario; si no devuelve nada, el contrario es una foto del proyecto.
+   */
+  private readonly projectUndo = signal<ProjectStep[]>([]);
+  private readonly projectRedo = signal<ProjectStep[]>([]);
+  readonly canRedo = computed(() => this.redoStack().length > 0 || this.projectRedo().length > 0);
   private readonly pendingCommit = signal(false);
   private committed: string | null = null;
   private commitTimer: ReturnType<typeof setTimeout> | null = null;
@@ -1371,13 +1385,15 @@ export class EditorStore {
   }
 
   private snapshot(): string {
+    // Con escenas, el diseño de arriba es el de la primera: así cambiar de escena no cuenta como un cambio.
+    const first = this.scenes().length > 1 ? this.liveScenes()[0] : null;
     return JSON.stringify({
-      layout: this.layout(),
-      presetId: this.presetId(),
-      creative: this.creative(),
+      layout: first ? first.layout : this.layout(),
+      presetId: first ? first.presetId : this.presetId(),
+      creative: first ? (first.creative ?? null) : this.creative(),
       style: this.style(),
       story: this.story(),
-      slides: this.format().slides,
+      fmt: this.format(),
       media: this.media().map((m) => ({
         id: m.id,
         transform: m.transform,
@@ -1430,9 +1446,7 @@ export class EditorStore {
     const baseEmpty = this.committed !== null && !(JSON.parse(this.committed).media ?? []).length;
     if (this.committed !== null && now !== this.committed && !baseEmpty) {
       this.undoStack.update((u) => [...u.slice(-99), this.committed!]);
-      // Los ajustes automáticos de justo después de repartir (encuadre, carga) no cuentan como un paso del usuario.
-      if (Date.now() - this.projectUndoAt > 4000) this.projectUndo.set(null);
-      this.projectRedo.set(null);
+      this.projectRedo.set([]);
       this.redoStack.set([]);
     }
     this.committed = now;
@@ -1556,6 +1570,13 @@ export class EditorStore {
       this.flushCommit();
       if (this.saveTimer) clearTimeout(this.saveTimer);
       this.saveTimer = null;
+      // Copia al momento (síncrona): la base de datos puede no terminar de guardar si la página se cierra ya.
+      try {
+        const id = this.projectId();
+        if (id) localStorage.setItem('tesela.leave', JSON.stringify({ id, at: Date.now(), json: this.projectJson() }));
+      } catch {
+        /* sin espacio o sin almacenamiento */
+      }
       this.persist().catch(() => undefined);
     };
     window.addEventListener('pagehide', go);
@@ -1590,7 +1611,15 @@ export class EditorStore {
     try {
       const saved = await loadProject(id);
       if (!saved) return;
-      const json = saved.project.json;
+      let json = saved.project.json;
+      // Si al cerrar no dio tiempo a guardar lo último, vale la copia rápida (si es más nueva).
+      try {
+        const leave = JSON.parse(localStorage.getItem('tesela.leave') ?? 'null');
+        if (leave?.id === id && leave.at > saved.project.updatedAt && typeof leave.json === 'string') json = leave.json;
+        localStorage.removeItem('tesela.leave');
+      } catch {
+        /* nada */
+      }
       const parsed = JSON.parse(json);
       // v2: proyecto con varias historias; antes: una sola historia.
       const stories: string[] = parsed.v === 2 ? parsed.stories : [json];
@@ -1641,6 +1670,8 @@ export class EditorStore {
       this.undoStack.set([]);
       this.storyHistory.clear();
       this.redoStack.set([]);
+      this.projectUndo.set([]);
+      this.projectRedo.set([]);
       this.committed = this.snapshot();
       setCurrentProject(id).catch(() => undefined);
       // Proyectos de antes del encuadre inteligente: se analizan ahora (en segundo plano).
@@ -1680,23 +1711,70 @@ export class EditorStore {
     await this.refreshProjects();
   }
 
+  /** Cuántos pasos de deshacer (o rehacer) tiene cada historia ahora mismo. */
+  private depths(kind: 'undo' | 'redo'): number[] {
+    return this.stories().map((_, i) =>
+      i === this.current() ? (kind === 'undo' ? this.undoStack() : this.redoStack()).length : (this.storyHistory.get(i)?.[kind].length ?? 0),
+    );
+  }
+
+  /** El paso de proyecto que toca deshacer ahora (si la historia abierta no tiene cambios más nuevos). */
+  private projectTurn(kind: 'undo' | 'redo'): ProjectStep | null {
+    const l = kind === 'undo' ? this.projectUndo() : this.projectRedo();
+    const top = l[l.length - 1];
+    if (!top) return null;
+    const own = (kind === 'undo' ? this.undoStack() : this.redoStack()).length;
+    return own <= (top.depth[this.current()] ?? 0) ? top : null;
+  }
+
+  /** Hace (o deshace) un paso de proyecto y apila su contrario en la otra pila. */
+  private runProjectStep(step: ProjectStep, to: 'undo' | 'redo') {
+    if (this.commitTimer) clearTimeout(this.commitTimer);
+    this.commitTimer = null;
+    this.pendingCommit.set(false);
+    const snap = this.projectBack();
+    const inverse = step.run() ?? snap;
+    const next: ProjectStep = { run: inverse, depth: this.depths(to) };
+    (to === 'undo' ? this.projectUndo : this.projectRedo).update((l) => [...l, next]);
+  }
+
+  /** Apila un paso de proyecto recién hecho (y olvida lo que se podía rehacer). */
+  private pushProjectStep(back: () => (() => void) | void, text?: string) {
+    const step: ProjectStep = { run: back, depth: this.depths('undo') };
+    this.projectUndo.update((l) => [...l.slice(-49), step]);
+    this.projectRedo.set([]);
+    this.redoStack.set([]);
+    this.storyHistory.forEach((h) => (h.redo = []));
+    if (text)
+      this.notify(text, {
+        label: 'Deshacer',
+        icon: 'bi bi-arrow-counterclockwise',
+        // El «Deshacer» del aviso es el mismo que el de arriba (así luego se puede rehacer).
+        run: () => {
+          if (this.projectTurn('undo') === step) this.undo();
+        },
+        alive: () => this.projectTurn('undo') === step,
+      });
+  }
+
   undo() {
-    // Lo último fue repartir o añadir fotos que no cabían: se deshace eso entero.
-    const pu = this.projectUndo();
+    this.flushCommit();
+    // Lo último fue un cambio de todo el proyecto (repartir, añadir historias…): se deshace eso entero.
+    const pu = this.projectTurn('undo');
     if (pu) {
-      if (this.commitTimer) clearTimeout(this.commitTimer);
-      this.commitTimer = null;
-      this.pendingCommit.set(false);
-      this.projectUndo.set(null);
-      // Para poder rehacerlo: el proyecto tal como está ahora (repartido).
-      const forward = this.projectBack();
-      pu();
-      this.projectRedo.set(forward);
+      this.projectUndo.update((l) => l.slice(0, -1));
+      this.runProjectStep(pu, 'redo');
       return;
     }
-    this.flushCommit();
-    const u = this.undoStack();
-    if (!u.length) return;
+    // Pasos que no cambian nada (p. ej. un deslizador que ya estaba en su tope) no gastan una pulsación.
+    let u = this.undoStack();
+    while (u.length && u[u.length - 1] === this.committed) u = u.slice(0, -1);
+    this.undoStack.set(u);
+    if (!u.length) {
+      const again = this.projectTurn('undo');
+      if (again) this.undo();
+      return;
+    }
     const prev = u[u.length - 1];
     this.undoStack.set(u.slice(0, -1));
     this.redoStack.update((r) => [...r, this.committed ?? this.snapshot()]);
@@ -1704,18 +1782,20 @@ export class EditorStore {
   }
 
   redo() {
-    const pr = this.projectRedo();
-    if (pr && !this.redoStack().length) {
-      const back = this.projectBack();
-      this.projectRedo.set(null);
-      pr();
-      this.projectUndo.set(back);
-      this.projectUndoAt = Date.now();
+    this.flushCommit();
+    const pr = this.projectTurn('redo');
+    if (pr) {
+      this.projectRedo.update((l) => l.slice(0, -1));
+      this.runProjectStep(pr, 'undo');
       return;
     }
-    this.flushCommit();
-    const r = this.redoStack();
-    if (!r.length) return;
+    let r = this.redoStack();
+    while (r.length && r[r.length - 1] === this.committed) r = r.slice(0, -1);
+    this.redoStack.set(r);
+    if (!r.length) {
+      if (this.projectTurn('redo')) this.redo();
+      return;
+    }
     const next = r[r.length - 1];
     this.redoStack.set(r.slice(0, -1));
     this.undoStack.update((u) => [...u, this.committed ?? this.snapshot()]);
@@ -1753,7 +1833,8 @@ export class EditorStore {
     }
     this.media.set(items);
     // El número de diapositivas también vuelve atrás con deshacer.
-    if (typeof s.slides === 'number' && s.slides !== this.format().slides) this.format.set(normalizeFormat({ ...this.format(), slides: s.slides }));
+    if (s.fmt && JSON.stringify(s.fmt) !== JSON.stringify(this.format())) this.format.set(normalizeFormat({ ...this.format(), ...s.fmt }));
+    else if (typeof s.slides === 'number' && s.slides !== this.format().slides) this.format.set(normalizeFormat({ ...this.format(), slides: s.slides }));
     this.layout.set(s.layout);
     this.presetId.set(s.presetId);
     this.creative.set(s.creative ?? null);
@@ -1781,7 +1862,8 @@ export class EditorStore {
     if (this.texts().length) this.ensureFonts();
     if (!items.some((m) => m.id === this.selectedId())) {
       this.selectedId.set(null);
-      if (this.tab() === 'cell') this.tab.set('layouts');
+      // Con una capa suelta o un texto aún elegidos, el panel sigue en «Selección».
+      if (this.tab() === 'cell' && !this.selectedStickerId() && !this.selectedTextId()) this.tab.set('layouts');
     }
     this.version.update((v) => v + 1);
     // La base es la foto real tras restaurar (puede diferir del texto guardado en detalles),
@@ -1850,10 +1932,18 @@ export class EditorStore {
       this.current.set(0);
       this.restore(jsons[0]);
     } else {
-      const back = this.projectBack();
+      this.flushCommit();
+      const n = this.stories().length;
       this.stories.update((s) => [...s, ...jsons]);
       this.touch();
-      this.offerProjectUndo(back, jsons.length > 1 ? `Añadidas en ${jsons.length} historias nuevas.` : 'Añadidas en una historia nueva.');
+      // Deshacer quita solo las historias nuevas: lo que se cambie después en las otras se queda.
+      const post = this.isPost();
+      this.pushProjectStep(
+        this.dropStories(n),
+        jsons.length > 1
+          ? post ? `Añadidas en ${jsons.length} posts nuevos.` : `Añadidas en ${jsons.length} historias nuevas.`
+          : post ? 'Añadidas en un post nuevo.' : 'Añadidas en una historia nueva.',
+      );
     }
     this.organizerOpen.set(true);
     this.analyze(added);
@@ -1906,19 +1996,45 @@ export class EditorStore {
     };
   }
 
-  /** Deja listo «Deshacer» (botón, Ctrl+Z y el aviso) para volver al proyecto de antes. */
-  private offerProjectUndo(back: () => void, text: string) {
-    this.projectUndo.set(back);
-    this.projectUndoAt = Date.now();
-    this.notify(text, {
-      label: 'Deshacer',
-      icon: 'bi bi-arrow-counterclockwise',
-      // El «Deshacer» del aviso es el mismo que el de arriba (así luego se puede rehacer).
-      run: () => {
-        if (this.projectUndo() === back) this.undo();
-      },
-      alive: () => this.projectUndo() === back,
-    });
+  /**
+   * Devuelve una función que quita las historias desde la posición `from` hasta el final
+   * (y que, a su vez, al deshacerse las vuelve a poner tal como estaban).
+   */
+  private dropStories(from: number): () => () => void {
+    return () => {
+      this.pause();
+      this.syncCurrent();
+      this.storyHistory.set(this.current(), { undo: this.undoStack(), redo: this.redoStack() });
+      const all = this.stories();
+      const tail = all.slice(from);
+      const hist = tail.map((_, k) => this.storyHistory.get(from + k));
+      this.stories.set(all.slice(0, from));
+      tail.forEach((_, k) => this.storyHistory.delete(from + k));
+      if (this.current() >= from) this.openStoryAt(from - 1);
+      this.touch();
+      this.saveSoon();
+      // Lo contrario: volver a ponerlas tal como estaban.
+      return () => {
+        this.syncCurrent();
+        this.stories.update((s) => [...s.slice(0, from), ...tail]);
+        hist.forEach((h, k) => (h ? this.storyHistory.set(from + k, h) : undefined));
+        this.touch();
+        this.saveSoon();
+        return this.dropStories(from);
+      };
+    };
+  }
+
+  /** Abre la historia `i` con su deshacer (sin guardar antes la abierta). */
+  private openStoryAt(i: number) {
+    this.current.set(i);
+    this.selectedId.set(null);
+    this.restore(this.stories()[i]);
+    const h = this.storyHistory.get(i);
+    this.undoStack.set(h?.undo ?? []);
+    this.redoStack.set(h?.redo ?? []);
+    this.committed = this.snapshot();
+    this.seek(0);
   }
 
   /** Guarda el estado de la historia actual en la lista. */
@@ -2025,12 +2141,34 @@ export class EditorStore {
 
   moveStory(i: number, dir: -1 | 1) {
     const j = i + dir;
-    const list = [...this.stories()];
-    if (j < 0 || j >= list.length) return;
+    if (j < 0 || j >= this.stories().length) return;
+    this.flushCommit();
+    this.swapStories(i, j);
+    // Mover es un paso propio: deshacer lo devuelve a su sitio (sin tocar lo demás).
+    this.pushProjectStep(this.swapper(i, j));
+  }
+
+  private swapper(i: number, j: number): () => () => void {
+    return () => {
+      this.flushCommit();
+      this.swapStories(i, j);
+      return this.swapper(i, j);
+    };
+  }
+
+  /** Cambia dos historias de sitio, cada una con su deshacer. */
+  private swapStories(i: number, j: number) {
     this.syncCurrent();
+    this.storyHistory.set(this.current(), { undo: this.undoStack(), redo: this.redoStack() });
     const l = [...this.stories()];
     [l[i], l[j]] = [l[j], l[i]];
     this.stories.set(l);
+    const hi = this.storyHistory.get(i);
+    const hj = this.storyHistory.get(j);
+    if (hj) this.storyHistory.set(i, hj);
+    else this.storyHistory.delete(i);
+    if (hi) this.storyHistory.set(j, hi);
+    else this.storyHistory.delete(j);
     const cur = this.current();
     if (cur === i) this.current.set(j);
     else if (cur === j) this.current.set(i);
@@ -2039,23 +2177,24 @@ export class EditorStore {
 
   deleteStory(i: number) {
     if (this.stories().length <= 1) return this.clearAll();
+    this.pause();
+    this.flushCommit();
+    const back = this.projectBack();
     this.syncCurrent();
+    this.storyHistory.set(this.current(), { undo: this.undoStack(), redo: this.redoStack() });
     const l = this.stories().filter((_, k) => k !== i);
+    const hist = new Map<number, { undo: string[]; redo: string[] }>();
+    this.storyHistory.forEach((h, k) => {
+      if (k !== i) hist.set(k > i ? k - 1 : k, h);
+    });
     const cur = this.current();
     this.stories.set(l);
-    if (i === cur) {
-      const next = Math.max(0, i - 1);
-      this.current.set(next);
-      this.selectedId.set(null);
-      this.restore(l[next]);
-      this.undoStack.set([]);
-      this.storyHistory.clear();
-      this.redoStack.set([]);
-      this.committed = this.snapshot();
-    } else if (i < cur) {
-      this.current.set(cur - 1);
-    }
+    this.storyHistory = hist;
+    if (i === cur) this.openStoryAt(Math.max(0, i - 1));
+    else if (i < cur) this.current.set(cur - 1);
     this.touch();
+    this.saveSoon();
+    this.pushProjectStep(back, this.isPost() ? 'Post borrado.' : 'Historia borrada.');
   }
 
   /**
@@ -2084,6 +2223,7 @@ export class EditorStore {
     // Para poder volver atrás: todo el proyecto como estaba (con su deshacer). Si ya había
     // un «deshacer» de proyecto (al añadir fotos que no cabían), ese lleva más atrás aún.
     // Cada cambio de proyecto es un paso: deshacer vuelve solo al anterior.
+    this.flushCommit();
     const back = this.projectBack();
     this.stories.set(jsons);
     const cur = Math.min(this.current(), jsons.length - 1);
@@ -2098,7 +2238,7 @@ export class EditorStore {
     this.saveSoon();
     // También con el botón de deshacer (y Ctrl+Z), no solo desde el aviso.
     const removed = old.reduce((n, j) => n + JSON.parse(j).media.length, 0) - jsons.reduce((n, j) => n + JSON.parse(j).media.length, 0);
-    this.offerProjectUndo(
+    this.pushProjectStep(
       back,
       removed > 0
         ? removed === 1 ? 'Quitada 1 foto.' : `Quitadas ${removed} fotos.`
@@ -2134,9 +2274,14 @@ export class EditorStore {
   removeMedia(id: string) {
     const m = this.media().find((x) => x.id === id);
     if (!m) return;
+    if (this.media().length === 1) {
+      // La última foto de la única historia: no se tira el proyecto sin preguntar.
+      if (this.stories().length > 1) return this.deleteStory(this.current());
+      this.notify(this.isPost() ? 'Es la única foto del post: para empezar otro, vuelve al inicio.' : 'Es la única foto de la historia: para empezar otra, vuelve al inicio.');
+      return;
+    }
     // Quitar un marco del collage lo borra (con su foto, que si no es de otra celda pasa a oculta).
     if (m.frameOf) this.stickers.update((l) => l.filter((x) => x.id !== m.frameOf));
-    if (this.media().length === 1) return this.stories().length > 1 ? this.deleteStory(this.current()) : this.clearAll();
     this.pause();
     if (m.el instanceof HTMLVideoElement) m.el.pause();
     this.media.update((list) => list.filter((x) => x.id !== id));
@@ -2167,8 +2312,8 @@ export class EditorStore {
     this.current.set(0);
     this.undoStack.set([]);
     this.storyHistory.clear();
-    this.projectUndo.set(null);
-    this.projectRedo.set(null);
+    this.projectUndo.set([]);
+    this.projectRedo.set([]);
     this.redoStack.set([]);
     this.committed = null;
     if (this.saveTimer) clearTimeout(this.saveTimer);
@@ -2217,7 +2362,8 @@ export class EditorStore {
   private relayout() {
     const c = this.creative();
     if (c && creativeSupports(c.kind, this.media().length, this.slides())) return this.touch();
-    this.applyPreset(this.presets()[0]);
+    const list = this.presets();
+    this.applyPreset(this.scenes().length ? (list[Math.min(list.length - 1, this.editingScene())] ?? list[0]) : list[0]);
   }
 
   applyCreative(kind: CreativeKind) {
@@ -2262,6 +2408,11 @@ export class EditorStore {
   setStyle(patch: Partial<StyleSettings>) {
     this.style.update((s) => ({ ...s, ...patch }));
     this.touch();
+    // Marcos con letra propia (vídeo retro, carrete…): al llegar la fuente se vuelve a pintar.
+    if (patch.frame && typeof document !== 'undefined' && document.fonts) {
+      const f = '700 16px "Space Mono"';
+      if (!document.fonts.check(f)) document.fonts.load(f).then(() => this.version.update((v) => v + 1)).catch(() => undefined);
+    }
   }
 
   setStory(patch: Partial<StorySettings>) {
@@ -2512,10 +2663,20 @@ export class EditorStore {
     this.touch();
   }
 
+  /** Las franjas de sonido de un vídeo silenciado, para devolvérselas al activarlo otra vez. */
+  private mutedRanges = new Map<string, [number, number][]>();
+
   setSoundOn(id: string, on: boolean) {
     const m = this.find(id);
     if (!m) return;
-    m.audioRanges = on ? [[0, MAX_STORY_SECONDS]] : [];
+    if (on) {
+      const kept = this.mutedRanges.get(id);
+      m.audioRanges = kept?.length ? kept.map((r) => [...r] as [number, number]) : [[0, MAX_STORY_SECONDS]];
+      this.mutedRanges.delete(id);
+    } else {
+      if (m.audioRanges.length) this.mutedRanges.set(id, m.audioRanges.map((r) => [...r] as [number, number]));
+      m.audioRanges = [];
+    }
     this.touch();
   }
 
@@ -2573,7 +2734,11 @@ export class EditorStore {
 
   private setClock(t: number, ui = true) {
     this.clock = t;
-    if (ui) this.time.set(t);
+    if (ui) {
+      this.time.set(t);
+      // Mientras se reproduce, el panel marca la escena que se ve.
+      if (this.playing()) this.followScene();
+    }
   }
 
   play() {
@@ -2602,10 +2767,10 @@ export class EditorStore {
     this.followScene();
   }
 
-  /** En pausa, la escena que se edita es la que se ve en ese instante (y sus barras, las suyas). */
+  /** La escena que se edita es la que se ve en ese instante (y sus barras, las suyas). */
   private followScene() {
     const sc = this.scenes();
-    if (this.playing() || this.restoring || sc.length < 2) return;
+    if (this.restoring || sc.length < 2) return;
     let i = 0;
     sc.forEach((s, j) => {
       if (s.start <= this.clock + 1e-6) i = j;

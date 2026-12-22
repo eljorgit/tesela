@@ -197,6 +197,11 @@ export class ExportDialog {
       this.madeWith = this.settingsKey() + this.store.projectKey();
       track(this.store.isVideo() ? 'export-done-video' : 'export-done-image');
       if (this.store.slides() > 1) track('export-done-carousel');
+      // Con el teclado, el foco va derecho a descargar (el botón de exportar ya no está).
+      setTimeout(() => {
+        const dl = document.querySelector<HTMLElement>('[data-track="download-all"] button, a[data-track="download-one"], a.dl[data-track="download"]');
+        dl?.focus();
+      }, 60);
     } catch (e) {
       if (!(e instanceof ExportCancelled)) track('export-error');
       if (!(e instanceof ExportCancelled)) {
@@ -263,7 +268,7 @@ export class ExportDialog {
       imgs.forEach((blob, i) =>
         results.push({
           blob,
-          name: n > 1 ? `${base}-portada-${i + 1}.jpg` : `${base}-portada.jpg`,
+          name: n > 1 ? `${base}-${tr('portada')}-${i + 1}.jpg` : `${base}-${tr('portada')}.jpg`,
           info: `${out.res.w}×${out.res.h} · JPG · ${fmtBytes(blob.size)}`,
           warnings: [],
         }),
