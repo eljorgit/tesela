@@ -41,7 +41,15 @@ export class Editor {
     this.store.selectedId();
     this.store.selectedStickerId();
     this.store.selectedTextId();
-    untracked(() => setTimeout(() => this.host?.nativeElement.querySelector('.panel')?.scrollTo({ top: 0 })));
+    const text = this.store.selectedTextId();
+    untracked(() =>
+      setTimeout(() => {
+        const panel = this.host?.nativeElement.querySelector('.panel') as HTMLElement | null;
+        panel?.scrollTo({ top: 0 });
+        // Con un texto elegido, su campo para escribir tiene que quedar a la vista (en el móvil, debajo de las capas).
+        if (text) (panel?.querySelector('.text-input') as HTMLElement | null)?.scrollIntoView({ block: 'nearest' });
+      }),
+    );
   });
   readonly pick = openPicker;
   /** Ancho del panel lateral en escritorio, como fracción de la pantalla (se recuerda). */
@@ -135,6 +143,25 @@ export class Editor {
     const t = e.target as HTMLElement;
     if (t?.closest('input, textarea, [contenteditable]')) return;
     if (this.store.previewing()) return;
+    // Flechas con una capa o un texto elegidos (y el foco fuera de los controles): se mueve un poco.
+    if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key.startsWith('Arrow') && !t?.closest('button, a, select, [role=slider], [role=radio], [role=tab], [role=option], [role=application], [role=separator], [tabindex]')) {
+      const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key] as [number, number] | undefined;
+      const sid = this.store.selectedStickerId();
+      const tid = this.store.selectedTextId();
+      if (d && (sid || tid)) {
+        e.preventDefault();
+        const k = (e.shiftKey ? 0.05 : 0.01);
+        const c = (v: number) => Math.min(1, Math.max(0, Math.round(v * 1000) / 1000));
+        if (sid) {
+          const s = this.store.stickers().find((x) => x.id === sid);
+          if (s) this.store.updateSticker(sid, { x: c(s.x + (d[0] * k) / this.store.slides()), y: c(s.y + d[1] * k) });
+        } else if (tid) {
+          const tx = this.store.texts().find((x) => x.id === tid);
+          if (tx) this.store.updateText(tid, { x: c(tx.x + (d[0] * k) / this.store.slides()), y: c(tx.y + d[1] * k) });
+        }
+        return;
+      }
+    }
     if (!(e.ctrlKey || e.metaKey)) return;
     const k = e.key.toLowerCase();
     const local = this.store.localUndo;

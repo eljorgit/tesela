@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Button } from 'primeng/button';
 import { Dialog } from 'primeng/dialog';
@@ -83,7 +83,7 @@ interface Row {
               <span data-no-tr>{{ tr('Quedaría: {}').replace('{}', shownPreview().join(' · ')) }}</span>
             }
           </span>
-          <p-button label="Aplicar" size="small" (onClick)="applyAuto()" />
+          <p-button label="Aplicar" size="small" [loading]="waitingAuto()" (onClick)="applyAuto()" />
         </div>
         }
       </div>
@@ -538,8 +538,16 @@ export class Organizer {
     else this.per.set(v);
   }
 
+  /** «Aplicar» pulsado mientras aún se miran las parecidas: se aplica en cuanto se sepa. */
+  readonly waitingAuto = signal(false);
+
   applyAuto() {
     const n = this.rows().length;
+    if (this.bySimilar() && !this.analyzed() && n > 1) {
+      this.waitingAuto.set(true);
+      return;
+    }
+    this.waitingAuto.set(false);
     if (this.bySimilar() && this.analyzed()) {
       const k = this.mode() === 'count' ? Math.min(this.parts(), n) : Math.ceil(n / this.per());
       const cap = this.mode() === 'count' ? this.store.maxMedia() : this.per();
@@ -556,6 +564,9 @@ export class Organizer {
   private palette = ['#f4f4f5', '#ffb703', '#06d6a0', '#4cc9f0', '#ff4d6d', '#c77dff', '#f4a261', '#90be6d', '#e9c46a', '#a0c4ff'];
 
   constructor() {
+    effect(() => {
+      if (this.waitingAuto() && this.analyzed()) untracked(() => this.applyAuto());
+    });
     // Si se abre con un archivo preseleccionado (desde la pestaña Celda).
     effect(() => {
       if (this.store.organizerOpen() && this.store.organizerPreselect()) {

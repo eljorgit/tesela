@@ -230,6 +230,8 @@ export type TextAlign = 'left' | 'center' | 'right';
 
 export interface TextItem {
   id: string;
+  /** Puesto en el orden de las capas (más alto = más delante), junto con las pegatinas. */
+  z?: number;
   text: string;
   /** Centro, en fracción del lienzo completo (0..1); en un carrusel puede cruzar diapositivas. */
   x: number;
@@ -297,8 +299,10 @@ export function sourceEl(m: MediaItem): HTMLImageElement | HTMLVideoElement {
 
 export interface Sticker {
   id: string;
-  /** Va encima de los textos y emojis (si no, debajo). */
+  /** Va encima de los textos y emojis (si no, debajo). De antes de `z`. */
   overText?: boolean;
+  /** Puesto en el orden de las capas (más alto = más delante), junto con los textos. */
+  z?: number;
   /** Foto que se pinta (puede ser la de una celda o una añadida solo para esto). */
   mediaId: string;
   /** Centro, en fracción del lienzo completo (puede cruzar diapositivas). */

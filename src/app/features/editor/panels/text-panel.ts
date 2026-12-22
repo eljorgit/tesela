@@ -166,6 +166,13 @@ function splitEmojis(s: string): string[] {
           <button class="chip" [class.active]="s.shadow" [attr.aria-pressed]="s.shadow" (click)="store.updateSticker(s.id, { shadow: !s.shadow })"><i class="bi bi-shadows"></i> Sombra</button>
         }
         <button class="chip" (click)="centerSticker(s.id)"><i class="bi bi-align-center"></i> Centrar</button>
+        <!-- Para moverla sin arrastrar (teclado, o con precisión) -->
+        <span class="nudge" role="group" aria-label="Mover la capa">
+          <button class="chip" (click)="nudgeSticker(s.id, -1, 0)" aria-label="Mover a la izquierda" title="Mover a la izquierda"><i class="bi bi-arrow-left"></i></button>
+          <button class="chip" (click)="nudgeSticker(s.id, 0, -1)" aria-label="Mover arriba" title="Mover arriba"><i class="bi bi-arrow-up"></i></button>
+          <button class="chip" (click)="nudgeSticker(s.id, 0, 1)" aria-label="Mover abajo" title="Mover abajo"><i class="bi bi-arrow-down"></i></button>
+          <button class="chip" (click)="nudgeSticker(s.id, 1, 0)" aria-label="Mover a la derecha" title="Mover a la derecha"><i class="bi bi-arrow-right"></i></button>
+        </span>
       </div>
       @if (s.kind === 'holder') {
         <p class="hint">Arrástralo por donde quieras, incluso entre diapositivas de un carrusel. Pellízcalo para cambiar el tamaño o girarlo.</p>
@@ -237,6 +244,7 @@ function splitEmojis(s: string): string[] {
           (input)="onEmojiInput($event)"
           (compositionstart)="composing = true"
           (compositionend)="composing = false; onEmojiInput($event)"
+          [attr.aria-describedby]="emojiWord() ? 'emoji-word' : null"
         />
         @if (shortcut.length) {
           <span class="kbd-hint" aria-hidden="true">
@@ -249,6 +257,9 @@ function splitEmojis(s: string): string[] {
           </span>
         }
         </div>
+        @if (emojiWord()) {
+          <p class="hint warn" id="emoji-word" role="status">Aquí solo van emojis (o elige uno de la lista). Para escribir palabras, usa «Texto».</p>
+        }
         @if (!shortcut.length) {
           <p class="hint">{{ keyboardHint }}</p>
         }
@@ -452,6 +463,8 @@ export class TextPanel {
     if (this.composing || (e as InputEvent).isComposing) return;
     const el = e.target as HTMLInputElement;
     const found = splitEmojis(el.value);
+    // Una palabra no es un emoji: se dice, en vez de no hacer nada.
+    this.emojiWord.set(!found.length && /\p{L}|\p{N}/u.test(el.value));
     if (!found.length) return;
     for (const em of found) this.store.addEmoji(em);
     el.value = '';
@@ -459,6 +472,7 @@ export class TextPanel {
     this.emojiOpen.set(false);
   }
   readonly emojiOpen = signal(false);
+  readonly emojiWord = signal(false);
   readonly allFonts = signal(false);
   /** Una cosa u otra: al elegir un texto o una foto, se cierra la sección de emojis. */
   private readonly closeEmojiOnSelect = effect(() => {
@@ -587,6 +601,8 @@ export class TextPanel {
   toggleDeco(k: 'deco' | 'holder') {
     this.emojiOpen.set(false);
     this.decoOpen.set(this.decoOpen() === k ? null : k);
+    // Con el panel bajado (p. ej. escribiendo un texto), la lista se abre arriba: se lleva a la vista.
+    if (this.decoOpen()) setTimeout(() => (document.querySelector('app-text-panel .deco-grid, app-text-panel .holder-grid') as HTMLElement | null)?.scrollIntoView({ block: 'nearest' }));
   }
 
   closePanels() {
@@ -637,6 +653,13 @@ export class TextPanel {
     const input = e.target as HTMLInputElement;
     if (input.files?.length) this.store.addStickerFiles(input.files);
     input.value = '';
+  }
+
+  nudgeSticker(id: string, dx: number, dy: number) {
+    const s = this.store.stickers().find((x) => x.id === id);
+    if (!s) return;
+    const c = (v: number) => Math.min(1, Math.max(0, Math.round(v * 1000) / 1000));
+    this.store.updateSticker(id, { x: c(s.x + (dx * 0.02) / this.store.slides()), y: c(s.y + dy * 0.02) });
   }
 
   centerSticker(id: string) {

@@ -43,7 +43,7 @@ const TH = 64;
     }
 
     <div class="label">Encuadre inteligente</div>
-    <div class="tools">
+    <div class="tools wide-one">
       <!-- Se puede pulsar aunque aún se esté preparando: cada foto se encuadra en cuanto está lista. -->
       <button class="tool row" (click)="store.reframeAll()" [attr.aria-busy]="!!store.smartBusy()">
         <i [class]="store.smartBusy() ? 'bi bi-arrow-repeat spin' : 'bi bi-magic'"></i>
@@ -120,19 +120,20 @@ const TH = 64;
         </button>
       }
     </div>
-    @if (!store.creative()) {
-      <label class="switch-row">
-        <input type="checkbox" [checked]="store.freeDividers()" (change)="store.setFreeDividers($any($event.target).checked)" />
-        <span>Mover cada celda por separado</span>
-      </label>
-      <p class="hint">
-        @if (store.freeDividers()) {
+    <!-- Siempre en su sitio (sin uso con un creativo): así la lista de abajo no salta al elegir uno. -->
+    <label class="switch-row" [class.off]="!!store.creative()">
+      <input type="checkbox" [checked]="store.freeDividers()" [disabled]="!!store.creative()" (change)="store.setFreeDividers($any($event.target).checked)" />
+      <span>Mover cada celda por separado</span>
+    </label>
+    <p class="hint">
+      @if (store.creative()) {
+        Con un diseño creativo, sus líneas no se mueven.
+      } @else if (store.freeDividers()) {
           Cada línea se parte en tramos: arrastra el de una celda para hacerla más alta o más ancha sin mover las demás (tipo viñetas de cómic).
         } @else {
           Al arrastrar una línea se mueve entera, y la rejilla sigue alineada.
-        }
-      </p>
-    }
+      }
+    </p>
 
     @if (creatives().length) {
       <div class="label">Creativos</div>
@@ -270,7 +271,7 @@ export class LayoutPanel {
   presetLabel(p: { rects: { x: number; y: number; w: number; h: number }[] }, i: number) {
     const rows = new Set(p.rects.map((r) => Math.round(r.y))).size;
     const cols = new Set(p.rects.map((r) => Math.round(r.x))).size;
-    return `${tr('Diseño')} ${i + 1} · ${p.rects.length} ${tr('huecos')} · ${rows} ${tr(rows === 1 ? 'fila' : 'filas')} · ${cols} ${tr(cols === 1 ? 'columna' : 'columnas')}`;
+    return `${tr('Diseño')} ${i + 1} · ${p.rects.length} ${tr(p.rects.length === 1 ? 'hueco' : 'huecos')} · ${rows} ${tr(rows === 1 ? 'fila' : 'filas')} · ${cols} ${tr(cols === 1 ? 'columna' : 'columnas')}`;
   }
 
   readonly creatives = computed(() => {
@@ -280,9 +281,12 @@ export class LayoutPanel {
       .map((c) => {
         const cur = this.store.creative();
         const seed = cur?.kind === c.kind ? cur.seed : 1;
-        const cells = creativeCells({ kind: c.kind, seed }, n, { x: 3, y: 3, w: this.box().w - 6, h: this.box().h - 6 }, 4, S);
+        const box = { x: 3, y: 3, w: this.box().w - 6, h: this.box().h - 6 };
+        const cells = creativeCells({ kind: c.kind, seed }, n, box, 4, S);
         // Lo que manda es la foto más pequeña: cuanto más grande, mejor se ve el diseño.
-        const minSide = Math.min(...cells.map((g) => Math.min(g.w, g.h)));
+        // (Con la primera variación siempre: así la tarjeta no cambia de sitio al pedir otra.)
+        const first = seed === 1 ? cells : creativeCells({ kind: c.kind, seed: 1 }, n, box, 4, S);
+        const minSide = Math.min(...first.map((g) => Math.min(g.w, g.h)));
         return { ...c, minSide, polys: cells.map((g) => polyToSvg(g.poly ?? [[g.x, g.y], [g.x + g.w, g.y], [g.x + g.w, g.y + g.h], [g.x, g.y + g.h]])) };
       })
       .sort((a, b) => b.minSide - a.minSide);

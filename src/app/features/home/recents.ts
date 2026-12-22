@@ -46,11 +46,11 @@ import { ProjectSummary } from '../../core/persistence';
                 <span class="sub">{{ summary(p) }}</span>
                 <span class="actions">
                   @if (confirm() === p.id) {
-                    <button class="danger" (click)="remove(p.id)">Borrar</button>
-                    <button (click)="confirm.set(null)">Cancelar</button>
+                    <button class="danger" [attr.data-confirm]="p.id" (click)="remove(p.id)" [attr.aria-label]="'Borrar: ' + title(p)">Borrar</button>
+                    <button (click)="cancelDelete(p.id)">Cancelar</button>
                   } @else {
-                    <button (click)="startEdit(p.id)" [attr.data-rename]="p.id" aria-label="Cambiar el nombre"><i class="bi bi-pencil"></i></button>
-                    <button (click)="confirm.set(p.id)" aria-label="Borrar"><i class="bi bi-trash3"></i></button>
+                    <button (click)="startEdit(p.id)" [attr.data-rename]="p.id" [attr.aria-label]="'Cambiar el nombre: ' + title(p)"><i class="bi bi-pencil"></i></button>
+                    <button (click)="askDelete(p.id)" [attr.data-del]="p.id" [attr.aria-label]="'Borrar: ' + title(p)"><i class="bi bi-trash3"></i></button>
                   }
                 </span>
               </div>
@@ -226,8 +226,28 @@ export class Recents {
     setTimeout(() => (this.host.nativeElement.querySelector(`[data-rename="${CSS.escape(id)}"]`) as HTMLElement | null)?.focus());
   }
 
-  remove(id: string) {
+  /** Al pedir borrar, el foco pasa a «Borrar» (y al cancelar, vuelve a la papelera). */
+  askDelete(id: string) {
+    this.confirm.set(id);
+    setTimeout(() => (this.host.nativeElement.querySelector(`[data-confirm="${CSS.escape(id)}"]`) as HTMLElement | null)?.focus());
+  }
+
+  cancelDelete(id: string) {
     this.confirm.set(null);
-    this.store.deleteProject(id);
+    setTimeout(() => (this.host.nativeElement.querySelector(`[data-del="${CSS.escape(id)}"]`) as HTMLElement | null)?.focus());
+  }
+
+  async remove(id: string) {
+    // Tras borrar, el foco va a la papelera del proyecto de al lado (o al de antes).
+    const all = [...this.host.nativeElement.querySelectorAll('[data-del], [data-confirm]')].map((e) => (e as HTMLElement).dataset['del'] ?? (e as HTMLElement).dataset['confirm']);
+    const i = all.indexOf(id);
+    const next = all[i + 1] ?? all[i - 1];
+    this.confirm.set(null);
+    await this.store.deleteProject(id);
+    setTimeout(() => {
+      const el = next ? (this.host.nativeElement.querySelector(`[data-del="${CSS.escape(next)}"]`) as HTMLElement | null) : null;
+      if (el) el.focus();
+      else (document.querySelector('[data-track="open-recent"] button, [data-track="start-choose-files"] button') as HTMLElement | null)?.focus();
+    }, 50);
   }
 }

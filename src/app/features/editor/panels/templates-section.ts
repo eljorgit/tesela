@@ -33,11 +33,12 @@ const TH = 64;
           [value]="name()"
           (input)="name.set($any($event.target).value)"
           (keydown.enter)="save()"
+          (keydown.escape)="cancelNaming()"
           placeholder="Nombre de la plantilla"
           maxlength="40"
         />
         <p-button label="Guardar" size="small" (onClick)="save()" />
-        <p-button icon="bi bi-x-lg" [text]="true" severity="secondary" size="small" (onClick)="naming.set(false)" ariaLabel="Cancelar" />
+        <p-button icon="bi bi-x-lg" [text]="true" severity="secondary" size="small" (onClick)="cancelNaming()" ariaLabel="Cancelar" />
       </div>
     }
 
@@ -62,7 +63,7 @@ const TH = 64;
           </div>
         }
       </div>
-      <p class="hint">Las plantillas guardan el diseño, no las fotos. Solo se aplican con el mismo número de fotos.</p>
+      <p class="hint">Las plantillas guardan el diseño, no las fotos. Solo se aplican con el mismo número de fotos y el mismo formato.</p>
     } @else if (!naming()) {
       <p class="hint">Guarda un diseño que te guste (huecos, barras, formas, fondo…) para usarlo con otras fotos.</p>
     }
@@ -140,6 +141,10 @@ const TH = 64;
       width: 100%;
       polygon {
         fill: #d4d4d8;
+        /* Sin separación, las celdas se tocan: una línea oscura deja ver cada una. */
+        stroke: #52525b;
+        stroke-width: 1;
+        stroke-linejoin: round;
       }
       &:disabled {
         cursor: default;
@@ -243,8 +248,21 @@ export class TemplatesSection {
   }
 
   save() {
+    const before = new Set(this.store.templates().map((t) => t.id));
     this.store.saveTemplate(this.name());
     this.naming.set(false);
+    // El foco no se pierde: va a la tarjeta de la plantilla nueva (o al botón de guardar).
+    const fresh = this.store.templates().findIndex((t) => !before.has(t.id));
+    setTimeout(() => {
+      const cards = document.querySelectorAll<HTMLElement>('app-templates-section .tpl-main, .tpl-list .tpl-main');
+      const el = (fresh >= 0 ? cards[fresh] : null) ?? (document.querySelector('.label.between .link.add') as HTMLElement | null);
+      el?.focus();
+    });
+  }
+
+  cancelNaming() {
+    this.naming.set(false);
+    setTimeout(() => (document.querySelector('.label.between .link.add') as HTMLElement | null)?.focus());
   }
 
   async openShare(t: Template) {

@@ -187,8 +187,5 @@
     flex: none;
     white-space: nowrap;
     color: var(--muted);
-    &::before {
-      content: '· ';
-    }
   }
 }

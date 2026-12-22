@@ -136,7 +136,7 @@
           </div>
         }
         <div class="result-actions">
-          <a class="p-button p-component download" [href]="r.url" [download]="r.name">
+          <a class="p-button p-component download" data-track="download-one" [href]="r.url" [download]="r.name">
             <i class="bi bi-download"></i>&nbsp; Descargar
           </a>
           <p-button label="A otro dispositivo" icon="bi bi-qr-code" severity="secondary" [outlined]="true" (onClick)="offerOpen.set(true)" />

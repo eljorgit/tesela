@@ -23,10 +23,10 @@ import { EditorStore } from '../../../core/editor-store';
           </button>
           @if (s.index === store.current() && store.storyList().length > 1) {
             <div class="acts">
-              <button (click)="store.moveStory(s.index, -1)" [disabled]="s.index === 0" aria-label="Mover a la izquierda">
+              <button data-move="-1" (click)="move(s.index, -1)" [disabled]="s.index === 0" aria-label="Mover a la izquierda">
                 <i class="bi bi-chevron-left"></i>
               </button>
-              <button (click)="store.moveStory(s.index, 1)" [disabled]="s.index === store.storyList().length - 1" aria-label="Mover a la derecha">
+              <button data-move="1" (click)="move(s.index, 1)" [disabled]="s.index === store.storyList().length - 1" aria-label="Mover a la derecha">
                 <i class="bi bi-chevron-right"></i>
               </button>
             </div>
@@ -101,7 +101,12 @@ import { EditorStore } from '../../../core/editor-store';
       background: none;
       border: none;
       color: var(--muted);
-      padding: 2px 4px;
+      padding: 0;
+      min-width: 24px;
+      min-height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       cursor: pointer;
     }
     .acts button:disabled {
@@ -130,4 +135,15 @@ import { EditorStore } from '../../../core/editor-store';
 })
 export class StoryStrip {
   readonly store = inject(EditorStore);
+
+  /** Mueve la historia y deja el foco en la misma flecha (o en la otra, si ya no se puede seguir). */
+  move(i: number, dir: -1 | 1) {
+    this.store.moveStory(i, dir);
+    setTimeout(() => {
+      const box = document.querySelector('app-story-strip .story.active');
+      const same = box?.querySelector<HTMLButtonElement>(`[data-move="${dir}"]`);
+      const other = box?.querySelector<HTMLButtonElement>(`[data-move="${-dir}"]`);
+      (same && !same.disabled ? same : other)?.focus();
+    });
+  }
 }

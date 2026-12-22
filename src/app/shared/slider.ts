@@ -35,7 +35,7 @@ import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
         [attr.aria-valuemin]="round(min())"
         [attr.aria-valuemax]="round(max())"
         [attr.aria-valuenow]="round(values()[$index])"
-        [attr.aria-valuetext]="valueText() ? valueText()!(values()[$index]) : null"
+        [attr.aria-valuetext]="valueText() ? valueText()!(values()[$index]) : '' + round(values()[$index])"
         [attr.aria-label]="name() + (thumbs().length > 1 ? ($index ? ' (' + endWord() + ')' : ' (' + startWord() + ')') : '')"
         (keydown)="onKey($event, $index)"
         (focus)="active.set($index)"
