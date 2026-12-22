@@ -36,6 +36,7 @@ import { warmTouchCutout } from '../../../core/cutout';
         <div class="label"><i class="bi bi-scissors"></i> Recortar vídeo · {{ fmt(m.trimStart) }} – {{ fmt(m.trimEnd) }} ({{ fmt(m.trimEnd - m.trimStart) }})</div>
         <div class="trim">
         <app-slider
+          label="Recortar vídeo"
           [range]="true"
           [min]="0"
           [max]="m.duration"
@@ -99,6 +100,7 @@ import { warmTouchCutout } from '../../../core/cutout';
         @for (h of m.holds; track $index; let i = $index) {
           <div class="range-row">
             <app-slider
+              [label]="'Pausa ' + (i + 1)"
               [range]="true"
               [min]="0"
               [max]="dur()"

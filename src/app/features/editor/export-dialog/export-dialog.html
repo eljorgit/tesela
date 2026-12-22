@@ -38,8 +38,9 @@
     }
 
     <div class="field">
-      <label>Resolución</label>
+      <label id="exp-res">Resolución</label>
       <p-select
+        ariaLabelledBy="exp-res"
         [options]="resOptions()"
         optionLabel="label"
         optionValue="value"
@@ -78,8 +79,8 @@
       </p>
     } @else {
       <div class="field">
-        <label>Formato</label>
-        <app-chips [options]="formatOptions" [value]="imageFormat()" (valueChange)="imageFormat.set($event)" [disabled]="busy()" />
+        <label id="exp-fmt">Formato</label>
+        <app-chips labelledBy="exp-fmt" [options]="formatOptions" [value]="imageFormat()" (valueChange)="imageFormat.set($event)" [disabled]="busy()" />
       </div>
     }
 

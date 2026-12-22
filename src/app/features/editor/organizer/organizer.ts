@@ -56,7 +56,7 @@ interface Row {
           <i [class]="autoOpen() ? 'bi bi-chevron-up' : 'bi bi-chevron-down'"></i>
         </button>
         @if (autoOpen()) {
-        <div class="modes" role="radiogroup">
+        <div class="modes" role="radiogroup" aria-label="Cómo repartir">
           <button role="radio" [attr.aria-checked]="mode() === 'count'" [class.on]="mode() === 'count'" (click)="mode.set('count')">
             {{ store.isPost() ? 'Cuántos posts' : 'Cuántas historias' }}
           </button>

@@ -167,8 +167,17 @@ export class EditorStore {
     this.touch();
   }
 
+  /** Borra una plantilla, con «Deshacer» en el aviso por si fue sin querer. */
   deleteTemplate(id: string) {
-    this.setTemplates(this.templates().filter((t) => t.id !== id));
+    const before = this.templates();
+    const t = before.find((x) => x.id === id);
+    this.setTemplates(before.filter((x) => x.id !== id));
+    if (t)
+      this.notify(tr('Plantilla «{}» borrada.').replace('{}', t.name), {
+        label: 'Deshacer',
+        icon: 'bi bi-arrow-counterclockwise',
+        run: () => this.setTemplates(before),
+      });
   }
 
   renameTemplate(id: string, name: string) {
@@ -184,8 +193,14 @@ export class EditorStore {
       this.notify(tr('El enlace de la plantilla está incompleto o dañado. Pide que te lo vuelvan a enviar.'));
       return;
     }
-    const exists = this.templates().some((x) => JSON.stringify(x.layout) === JSON.stringify(t.layout) && x.name === t.name);
-    if (!exists) this.setTemplates([{ ...t, id: `t${Date.now().toString(36)}`, createdAt: Date.now() }, ...this.templates()]);
+    const exists = this.templates().some(
+      (x) => x.name === t.name && x.count === t.count && JSON.stringify(x.format ?? null) === JSON.stringify(t.format ?? null),
+    );
+    if (exists) {
+      this.notify(tr('Ya tenías la plantilla «{}».').replace('{}', t.name));
+      return;
+    }
+    this.setTemplates([{ ...t, id: `t${Date.now().toString(36)}`, createdAt: Date.now() }, ...this.templates()]);
     this.notify(`Plantilla «${t.name}» añadida a tus plantillas (para ${t.count} foto${t.count === 1 ? '' : 's'}).`);
   }
 
@@ -1343,7 +1358,8 @@ export class EditorStore {
   /** Deshacer de todo el proyecto (p. ej. el reparto en historias): se usa cuando no queda deshacer de la historia. */
   private readonly projectUndo = signal<(() => void) | null>(null);
   private projectUndoAt = 0;
-  readonly canRedo = computed(() => this.redoStack().length > 0);
+  private readonly projectRedo = signal<(() => void) | null>(null);
+  readonly canRedo = computed(() => this.redoStack().length > 0 || !!this.projectRedo());
   private readonly pendingCommit = signal(false);
   private committed: string | null = null;
   private commitTimer: ReturnType<typeof setTimeout> | null = null;
@@ -1389,6 +1405,11 @@ export class EditorStore {
 
   private scheduleCommit() {
     if (this.restoring) return;
+    // Sin fotos no hay proyecto que deshacer (p. ej. elegir «Post» en la portada): la base se toma al cargar.
+    if (!this.media().length) {
+      this.committed = null;
+      return;
+    }
     if (this.committed === null) {
       // Primer estado tras cargar: es la base, no un paso.
       this.committed = this.snapshot();
@@ -1405,10 +1426,12 @@ export class EditorStore {
     this.commitTimer = null;
     this.pendingCommit.set(false);
     const now = this.snapshot();
-    if (this.committed !== null && now !== this.committed) {
+    const baseEmpty = this.committed !== null && !(JSON.parse(this.committed).media ?? []).length;
+    if (this.committed !== null && now !== this.committed && !baseEmpty) {
       this.undoStack.update((u) => [...u.slice(-99), this.committed!]);
       // Los ajustes automáticos de justo después de repartir (encuadre, carga) no cuentan como un paso del usuario.
       if (Date.now() - this.projectUndoAt > 4000) this.projectUndo.set(null);
+      this.projectRedo.set(null);
       this.redoStack.set([]);
     }
     this.committed = now;
@@ -1649,7 +1672,10 @@ export class EditorStore {
       this.commitTimer = null;
       this.pendingCommit.set(false);
       this.projectUndo.set(null);
+      // Para poder rehacerlo: el proyecto tal como está ahora (repartido).
+      const forward = this.projectBack();
       pu();
+      this.projectRedo.set(forward);
       return;
     }
     this.flushCommit();
@@ -1662,6 +1688,15 @@ export class EditorStore {
   }
 
   redo() {
+    const pr = this.projectRedo();
+    if (pr && !this.redoStack().length) {
+      const back = this.projectBack();
+      this.projectRedo.set(null);
+      pr();
+      this.projectUndo.set(back);
+      this.projectUndoAt = Date.now();
+      return;
+    }
     this.flushCommit();
     const r = this.redoStack();
     if (!r.length) return;
@@ -2112,6 +2147,7 @@ export class EditorStore {
     this.undoStack.set([]);
     this.storyHistory.clear();
     this.projectUndo.set(null);
+    this.projectRedo.set(null);
     this.redoStack.set([]);
     this.committed = null;
     if (this.saveTimer) clearTimeout(this.saveTimer);
@@ -2301,10 +2337,14 @@ export class EditorStore {
     if (list[0]) this.seek(list[0].t);
   }
 
+  /** «Rellenar»: la foto cubre la celda, sin zoom ni desplazamiento. Se mantiene el giro de 90° y se quita el encuadre automático. */
   resetTransform(id: string) {
     const m = this.find(id);
     if (!m) return;
-    this.applyTransform(m, { ...DEFAULT_TRANSFORM });
+    const q = Math.round(this.currentTransform(m).rotation / (Math.PI / 2));
+    const quarter = q % 4 === 0 ? 0 : ((q % 4) * Math.PI) / 2;
+    m.smart = false;
+    this.applyTransform(m, { ...DEFAULT_TRANSFORM, rotation: quarter });
   }
 
   rotate90(id: string) {
@@ -2527,6 +2567,7 @@ export class EditorStore {
     this.playing.set(false);
     for (const v of this.videos()) (v.el as HTMLVideoElement).pause();
     this.time.set(this.clock);
+    this.followScene();
   }
 
   toggle() {
@@ -2537,6 +2578,25 @@ export class EditorStore {
     this.setClock(Math.max(0, Math.min(t, this.duration())));
     this.lastTick = performance.now();
     this.syncVideos(true);
+    this.followScene();
+  }
+
+  /** En pausa, la escena que se edita es la que se ve en ese instante (y sus barras, las suyas). */
+  private followScene() {
+    const sc = this.scenes();
+    if (this.playing() || this.restoring || sc.length < 2) return;
+    let i = 0;
+    sc.forEach((s, j) => {
+      if (s.start <= this.clock + 1e-6) i = j;
+    });
+    if (i === this.editingScene()) return;
+    this.syncScene();
+    const seg = this.scenes()[i];
+    this.editingScene.set(i);
+    this.layout.set(seg.layout);
+    this.creative.set(seg.creative);
+    this.presetId.set(seg.presetId);
+    this.version.update((v) => v + 1);
   }
 
   /** Muestra un instante concreto de un vídeo (al recortar). */

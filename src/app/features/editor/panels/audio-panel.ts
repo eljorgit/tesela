@@ -86,6 +86,7 @@ import { MAX_STORY_SECONDS, MediaItem } from '../../../core/models';
               @for (r of v.m.audioRanges; track $index; let i = $index) {
                 <div class="range-row">
                   <app-slider
+                    [label]="'Sonido del vídeo ' + (v.index + 1) + ', franja ' + (i + 1)"
                     [range]="true"
                     [min]="0"
                     [max]="dur()"

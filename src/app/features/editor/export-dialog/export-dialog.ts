@@ -119,7 +119,7 @@ export class ExportDialog {
   /** Con qué proyecto y ajustes se hizo el resultado que se enseña («Listo»). */
   private madeWith = '';
   private settingsKey() {
-    return JSON.stringify([this.imageFormat(), this.resChoice(), this.fps(), this.scope()]);
+    return JSON.stringify([this.imageFormat(), this.resChoice(), this.fps(), this.scope(), this.store.story().cover ?? null]);
   }
   /** Si cambian el formato, la resolución, los fps o qué se exporta, el «Listo» anterior ya no vale. */
   private readonly staleOnSettings = effect(() => {

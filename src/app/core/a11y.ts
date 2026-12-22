@@ -1,3 +1,4 @@
+import { tr } from './i18n';
 /**
  * Arreglos de accesibilidad para piezas de PrimeNG que no se pueden configurar desde fuera:
  *  - el botón × de los diálogos sin nombre,
@@ -11,6 +12,25 @@ const FIXES: [string, string][] = [
 
 function fix(root: ParentNode) {
   for (const [sel, label] of FIXES) root.querySelectorAll(sel).forEach((el) => el.setAttribute('aria-label', label));
+  // Botones «Restablecer» de cada fila: llevan el nombre del ajuste («Restablecer: Zoom»).
+  root.querySelectorAll<HTMLElement>('button.reset').forEach((b) => {
+    const row = b.closest('.slider-row, .row');
+    const name = row?.querySelector(':scope > span, :scope > label')?.textContent?.trim();
+    if (!name) return;
+    const label = `${tr('Restablecer')}: ${name}`;
+    if (b.getAttribute('aria-label') !== label) {
+      b.setAttribute('aria-label', label);
+      b.setAttribute('data-no-tr', '');
+    }
+  });
+  // Grupos de opciones sin nombre: toman el del título que tienen justo encima («Forma», «Fondo»…).
+  root.querySelectorAll<HTMLElement>('[role="radiogroup"]:not([aria-label]):not([aria-labelledby])').forEach((g) => {
+    const host = g.parentElement?.tagName === 'APP-CHIPS' ? g.parentElement : g;
+    let prev = host.previousElementSibling as HTMLElement | null;
+    while (prev && !prev.matches('.label, .sub-label, label') && !prev.textContent?.trim()) prev = prev.previousElementSibling as HTMLElement | null;
+    const name = prev?.matches('.label, .sub-label, label') ? prev.textContent?.trim() : '';
+    if (name) g.setAttribute('aria-label', name);
+  });
   // Ventanitas (popover) sin nombre: toman el del grupo que llevan dentro (p. ej. «Elegir color»).
   root.querySelectorAll('.p-popover:not([aria-label])').forEach((el) => {
     const named = el.querySelector('[role="group"][aria-label]');

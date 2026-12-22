@@ -11,7 +11,7 @@ export interface ChipOption {
   selector: 'app-chips',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="chips" role="radiogroup" (keydown)="onKey($event)">
+    <div class="chips" role="radiogroup" [attr.aria-labelledby]="labelledBy() || null" (keydown)="onKey($event)">
       @for (o of options(); track $index; let i = $index) {
         <button
           type="button"
@@ -85,5 +85,7 @@ export class ChipSelect {
   readonly options = input.required<readonly ChipOption[]>();
   readonly value = input<unknown>();
   readonly disabled = input(false);
+  /** Id de la etiqueta que nombra el grupo. */
+  readonly labelledBy = input('');
   readonly valueChange = output<any>();
 }

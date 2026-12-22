@@ -60,6 +60,7 @@ import { removeBackground } from '../../../core/cutout';
           (pointermove)="moveP($event)"
           (pointerup)="up($event)"
           (pointercancel)="stroke.set([])"
+          (pointerleave)="cursor.set(null)"
         >
           <img [src]="trial()?.img?.src ?? $any(m.el).src" alt="" [class.cut]="!!trial()" [style.visibility]="mode() === 'cut' ? 'visible' : 'hidden'" />
           <canvas #editCv class="edit" [style.display]="mode() === 'cut' ? 'none' : 'block'"></canvas>
@@ -467,8 +468,10 @@ export class CutoutPicker {
       if (this.mode() === 'cut') this.mode.set('erase');
     } else {
       this.edited.set(false);
+      // Se sigue con la misma herramienta (Borrar o Recuperar), sobre el recorte de ese paso.
       if (this.mode() !== 'cut') {
-        this.mode.set('cut');
+        if (st.trial) this.startEdit();
+        else this.mode.set('cut');
       }
     }
   }
@@ -568,7 +571,7 @@ export class CutoutPicker {
       // Si el recorte sale casi vacío, se dice (en vez de dejar la foto como estaba sin explicación).
       const cover = coverage(r.img);
       // Casi vacío, o casi entera (no ha distinguido nada): se dice en vez de dejarlo igual sin explicación.
-      if (cover < 0.005 || (!point && !lasso && cover > 0.97)) {
+      if (cover < (!point && !lasso ? 0.03 : 0.005) || (!point && !lasso && cover > 0.97)) {
         const msg = tr(
           !point && !lasso
             ? 'No se ve a ninguna persona. Toca lo que quieres recortar o rodéalo con el dedo.'
@@ -599,6 +602,7 @@ export class CutoutPicker {
   /** Al abrir de nuevo, se empieza mostrando la foto original. */
   reset() {
     this.status.set('');
+    this.cursor.set(null);
     this.done_.set(false);
     this.dot.set(null);
     this.stroke.set([]);

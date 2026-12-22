@@ -36,7 +36,7 @@ import { ProjectSummary } from '../../core/persistence';
                     [attr.placeholder]="date(p.updatedAt)"
                     maxlength="60"
                     (keydown.enter)="saveName(p.id, n.value)"
-                    (keydown.escape)="editing.set(null)"
+                    (keydown.escape)="$event.stopPropagation(); $event.preventDefault(); cancelEdit(p.id)"
                     (blur)="saveName(p.id, n.value)"
                     autofocus
                   />
@@ -49,7 +49,7 @@ import { ProjectSummary } from '../../core/persistence';
                     <button class="danger" (click)="remove(p.id)">Borrar</button>
                     <button (click)="confirm.set(null)">Cancelar</button>
                   } @else {
-                    <button (click)="startEdit(p.id)" aria-label="Cambiar el nombre"><i class="bi bi-pencil"></i></button>
+                    <button (click)="startEdit(p.id)" [attr.data-rename]="p.id" aria-label="Cambiar el nombre"><i class="bi bi-pencil"></i></button>
                     <button (click)="confirm.set(p.id)" aria-label="Borrar"><i class="bi bi-trash3"></i></button>
                   }
                 </span>
@@ -212,6 +212,18 @@ export class Recents {
     if (this.editing() !== id) return;
     this.editing.set(null);
     this.store.renameProject(id, name);
+    this.focusRename(id);
+  }
+
+  /** Escape solo cancela el cambio de nombre (no cierra Recientes). */
+  cancelEdit(id: string) {
+    this.editing.set(null);
+    this.focusRename(id);
+  }
+
+  /** El foco vuelve al botón del lápiz de ese proyecto, para seguir por donde se iba. */
+  private focusRename(id: string) {
+    setTimeout(() => (this.host.nativeElement.querySelector(`[data-rename="${CSS.escape(id)}"]`) as HTMLElement | null)?.focus());
   }
 
   remove(id: string) {

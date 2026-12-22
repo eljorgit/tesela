@@ -183,10 +183,20 @@ export class ColorField {
     this.valueChange.emit(c);
   }
 
-  readonly hsl = computed(() => toHsl(this.value()));
+  /** El tono elegido se recuerda aunque el color sea gris (en un gris el tono no se puede leer del color). */
+  private readonly keptHue = signal<number | null>(null);
+  readonly hsl = computed(() => {
+    const h = toHsl(this.value());
+    const k = this.keptHue();
+    return (h[1] === 0 || h[2] === 0 || h[2] === 100) && k !== null ? ([k, h[1], h[2]] as [number, number, number]) : h;
+  });
   setHsl(i: number, v: number) {
     const h = [...this.hsl()] as [number, number, number];
     h[i] = Math.round(v);
+    this.keptHue.set(h[0]);
+    // Si es gris y se toca el tono, se le da algo de color para que el cambio se vea.
+    if (i === 0 && h[1] === 0) h[1] = 60;
+    if (i === 0 && (h[2] === 0 || h[2] === 100)) h[2] = 50;
     this.set(fromHsl(h[0], h[1], h[2]));
   }
 
