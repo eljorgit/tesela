@@ -27,7 +27,7 @@ const TH = 64;
 
     @if (naming()) {
       <div class="name-row">
-        <input
+        <input data-tpl-name
           pInputText
           #nameInput
           [value]="name()"
@@ -234,6 +234,12 @@ export class TemplatesSection {
   startNaming() {
     this.name.set(tr('Mi diseño {}').replace('{}', String(this.store.templates().length + 1)));
     this.naming.set(true);
+    // El foco va al nombre (también con teclado), con el texto elegido para escribir encima.
+    setTimeout(() => {
+      const el = document.querySelector('[data-tpl-name]') as HTMLInputElement | null;
+      el?.focus();
+      el?.select();
+    });
   }
 
   save() {

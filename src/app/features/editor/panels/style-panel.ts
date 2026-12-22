@@ -82,7 +82,7 @@ const DEFAULT_GRADIENT: Gradient = { from: '#ff4d6d', to: '#4361ee', angle: 180 
     }
 
     <div class="label">Fondo</div>
-    <app-chips [options]="backgrounds" [value]="store.style().background" (valueChange)="setBg($event)" />
+    <app-chips label="Fondo" [options]="backgrounds" [value]="store.style().background" (valueChange)="setBg($event)" />
 
     @if (store.style().background === 'color') {
       <div class="row">

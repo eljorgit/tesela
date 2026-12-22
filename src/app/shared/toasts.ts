@@ -17,7 +17,7 @@ interface Toast {
       <div class="toast" [class.sticky]="!!t.action" (click)="!t.action && dismiss(t.id)">
         <span class="text">{{ t.text }}</span>
         @if (t.action; as a) {
-          <button class="act" (click)="$event.stopPropagation(); a.run()">
+          <button class="act" (click)="$event.stopPropagation(); a.run(); dismiss(t.id)">
             @if (a.icon) {
               <i [class]="a.icon"></i>
             }

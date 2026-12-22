@@ -1120,10 +1120,10 @@ export class EditorStore {
       this.saveSoon();
       if (opts.force) {
         const parts: string[] = [];
-        if (found.face) parts.push(`${found.face} con caras`);
-        if (found.object) parts.push(`${found.object} con objetos`);
-        if (found.salient) parts.push(`${found.salient} por lo que destaca`);
-        this.notify(`Encuadre inteligente: ${parts.join(', ') || 'nada que encuadrar'}.`);
+        if (found.face) parts.push(tr('{} con caras').replace('{}', String(found.face)));
+        if (found.object) parts.push(tr('{} con objetos').replace('{}', String(found.object)));
+        if (found.salient) parts.push(tr('{} por lo que destaca').replace('{}', String(found.salient)));
+        this.notify(tr('Encuadre inteligente: {}.').replace('{}', parts.join(', ') || tr('nada que encuadrar')));
       }
     });
     return this.smartChain;
@@ -1377,6 +1377,7 @@ export class EditorStore {
       creative: this.creative(),
       style: this.style(),
       story: this.story(),
+      slides: this.format().slides,
       media: this.media().map((m) => ({
         id: m.id,
         transform: m.transform,
@@ -1546,6 +1547,21 @@ export class EditorStore {
     this.syncCurrent();
     return JSON.stringify({ v: 2, current: this.current(), stories: this.stories(), format: this.format() });
   }
+
+  /** Al cerrar o recargar la página: se guarda ya lo pendiente (sin esperar al temporizador). */
+  private readonly flushOnLeave = (() => {
+    if (typeof window === 'undefined') return null;
+    const go = () => {
+      if (!this.media().length) return;
+      this.flushCommit();
+      if (this.saveTimer) clearTimeout(this.saveTimer);
+      this.saveTimer = null;
+      this.persist().catch(() => undefined);
+    };
+    window.addEventListener('pagehide', go);
+    document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && go());
+    return go;
+  })();
 
   private saveSoon() {
     if (this.saveTimer) clearTimeout(this.saveTimer);
@@ -1736,6 +1752,8 @@ export class EditorStore {
       items.push(item);
     }
     this.media.set(items);
+    // El número de diapositivas también vuelve atrás con deshacer.
+    if (typeof s.slides === 'number' && s.slides !== this.format().slides) this.format.set(normalizeFormat({ ...this.format(), slides: s.slides }));
     this.layout.set(s.layout);
     this.presetId.set(s.presetId);
     this.creative.set(s.creative ?? null);
@@ -1895,9 +1913,9 @@ export class EditorStore {
     this.notify(text, {
       label: 'Deshacer',
       icon: 'bi bi-arrow-counterclockwise',
+      // El «Deshacer» del aviso es el mismo que el de arriba (así luego se puede rehacer).
       run: () => {
-        if (this.projectUndo() === back) this.projectUndo.set(null);
-        back();
+        if (this.projectUndo() === back) this.undo();
       },
       alive: () => this.projectUndo() === back,
     });
@@ -2065,7 +2083,8 @@ export class EditorStore {
     if (!changed) return;
     // Para poder volver atrás: todo el proyecto como estaba (con su deshacer). Si ya había
     // un «deshacer» de proyecto (al añadir fotos que no cabían), ese lleva más atrás aún.
-    const back = this.projectUndo() ?? this.projectBack();
+    // Cada cambio de proyecto es un paso: deshacer vuelve solo al anterior.
+    const back = this.projectBack();
     this.stories.set(jsons);
     const cur = Math.min(this.current(), jsons.length - 1);
     this.current.set(cur);
@@ -2083,7 +2102,9 @@ export class EditorStore {
       back,
       removed > 0
         ? removed === 1 ? 'Quitada 1 foto.' : `Quitadas ${removed} fotos.`
-        : jsons.length > 1 && jsons.length !== old.length ? `Repartido en ${jsons.length} historias.` : 'Historias reorganizadas.',
+        : jsons.length > 1 && jsons.length !== old.length
+          ? this.isPost() ? `Repartido en ${jsons.length} posts.` : `Repartido en ${jsons.length} historias.`
+          : this.isPost() ? 'Posts reorganizados.' : 'Historias reorganizadas.',
     );
   }
 

@@ -916,7 +916,11 @@
   grid-template-columns: repeat(5, minmax(0, 1fr));
   .tool span {
     font-size: 11px;
-    white-space: nowrap;
+    /* Etiquetas largas («Another photo») pasan a dos líneas en vez de salirse del botón */
+    white-space: normal;
+    text-align: center;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
   }
 }
 .deco-tabs {

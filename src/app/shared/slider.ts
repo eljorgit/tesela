@@ -32,8 +32,8 @@ import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
         [style.left.%]="p"
         role="slider"
         tabindex="0"
-        [attr.aria-valuemin]="min()"
-        [attr.aria-valuemax]="max()"
+        [attr.aria-valuemin]="round(min())"
+        [attr.aria-valuemax]="round(max())"
         [attr.aria-valuenow]="round(values()[$index])"
         [attr.aria-valuetext]="valueText() ? valueText()!(values()[$index]) : null"
         [attr.aria-label]="name() + (thumbs().length > 1 ? ($index ? ' (' + endWord() + ')' : ' (' + startWord() + ')') : '')"
@@ -232,6 +232,9 @@ export class AppSlider implements ControlValueAccessor {
   onDown(e: PointerEvent) {
     if (this.disabled() || (e.pointerType === 'mouse' && e.button !== 0)) return;
     const thumb = this.nearest(e.clientX);
+    // Al pulsar en la barra, el foco pasa a ese tirador (y luego funcionan las flechas).
+    const th = (e.currentTarget as HTMLElement).querySelectorAll<HTMLElement>('[role="slider"]')[thumb];
+    if (th && document.activeElement !== th) setTimeout(() => th.focus({ preventScroll: true }));
     const touch = e.pointerType !== 'mouse';
     this.g = { id: e.pointerId, x0: e.clientX, y0: e.clientY, v0: this.values()[thumb], thumb, touch, dragging: !touch };
     if (!touch) {

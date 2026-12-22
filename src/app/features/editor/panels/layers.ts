@@ -1,3 +1,4 @@
+import { tr } from '../../../core/i18n';
 import { Component, computed, inject, signal } from '@angular/core';
 import { EditorStore } from '../../../core/editor-store';
 import { holderDef, holderThumb, stickerDef, thumbUrl } from '../../../core/decor';
@@ -48,7 +49,7 @@ type Drag =
           }
           <!-- El nombre es el botón de la fila (el ojo va aparte: no se anidan controles). -->
           <span class="name" tabindex="0" role="button" [attr.aria-pressed]="isActive(r)" (keydown)="rowKey($event)" [attr.data-no-tr]="r.kind === 'text' ? '' : null">{{ r.name }}</span>
-          <button class="eye" (click)="$event.stopPropagation(); toggle(r)" [attr.aria-label]="r.hidden ? 'Mostrar' : 'Ocultar'" [title]="r.hidden ? 'Mostrar' : 'Ocultar'">
+          <button class="eye" (click)="$event.stopPropagation(); toggle(r)" [attr.aria-label]="tr(r.hidden ? 'Mostrar' : 'Ocultar') + ': ' + r.name" data-no-tr [title]="tr(r.hidden ? 'Mostrar' : 'Ocultar')">
             <i [class]="r.hidden ? 'bi bi-eye-slash' : 'bi bi-eye'"></i>
           </button>
         </div>
@@ -70,7 +71,7 @@ type Drag =
       >
         <span class="grip"><i [class]="openCells() ? 'bi bi-chevron-down' : 'bi bi-chevron-right'"></i></span>
         <span class="th"><i class="bi bi-grid-1x2"></i></span>
-        <span class="name">Collage · {{ store.media().length }}{{ store.parked().length ? ' (+' + store.parked().length + ' ocultas)' : '' }}</span>
+        <span class="name">Collage · {{ store.media().length }}{{ store.parked().length ? ' (+' + store.parked().length + (store.parked().length === 1 ? ' oculta)' : ' ocultas)') : '' }}</span>
       </div>
       @if (openCells()) {
         @for (m of store.media(); track m.id; let i = $index) {
@@ -85,7 +86,7 @@ type Drag =
             <span class="th" [class.photo]="!m.frameOf"><img draggable="false" [src]="m.thumb" alt="" /></span>
             <span class="name" tabindex="0" role="button" [attr.aria-pressed]="store.selectedId() === m.id" (keydown)="rowKey($event)">{{ m.frameOf ? m.name : (m.kind === 'video' ? 'Vídeo ' : 'Foto ') + (i + 1) }}</span>
             @if (store.media().length > 1) {
-              <button class="eye" (click)="$event.stopPropagation(); store.hideCell(m.id)" aria-label="Ocultar" title="Ocultar (el collage pasa a tener una menos)"><i class="bi bi-eye"></i></button>
+              <button class="eye" (click)="$event.stopPropagation(); store.hideCell(m.id)" [attr.aria-label]="tr('Ocultar') + ': ' + (m.frameOf ? m.name : tr(m.kind === 'video' ? 'Vídeo' : 'Foto') + ' ' + (i + 1))" data-no-tr title="Ocultar (el collage pasa a tener una menos)"><i class="bi bi-eye"></i></button>
             }
           </div>
         }
@@ -94,7 +95,7 @@ type Drag =
             <span class="grip"></span>
             <span class="th photo"><img draggable="false" [src]="p.thumb" alt="" /></span>
             <span class="name">Oculta</span>
-            <button class="eye" (click)="$event.stopPropagation(); store.showCell(p.id)" aria-label="Mostrar" title="Mostrar"><i class="bi bi-eye-slash"></i></button>
+            <button class="eye" (click)="$event.stopPropagation(); store.showCell(p.id)" [attr.aria-label]="tr('Mostrar') + ': ' + tr('Oculta') + ' ' + ($index + 1)" data-no-tr title="Mostrar"><i class="bi bi-eye-slash"></i></button>
           </div>
         }
       }
@@ -378,6 +379,7 @@ type Drag =
   `,
 })
 export class Layers {
+  readonly tr = tr;
   readonly store = inject(EditorStore);
   readonly openCells = signal(true);
   readonly drag = signal<Drag | null>(null);

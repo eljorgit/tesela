@@ -56,11 +56,11 @@ interface Row {
           <i [class]="autoOpen() ? 'bi bi-chevron-up' : 'bi bi-chevron-down'"></i>
         </button>
         @if (autoOpen()) {
-        <div class="modes" role="radiogroup" aria-label="Cómo repartir">
-          <button role="radio" [attr.aria-checked]="mode() === 'count'" [class.on]="mode() === 'count'" (click)="mode.set('count')">
+        <div class="modes" role="radiogroup" aria-label="Cómo repartir" (keydown)="modeKey($event)">
+          <button role="radio" [attr.aria-checked]="mode() === 'count'" [attr.tabindex]="mode() === 'count' ? 0 : -1" [class.on]="mode() === 'count'" (click)="mode.set('count')">
             {{ store.isPost() ? 'Cuántos posts' : 'Cuántas historias' }}
           </button>
-          <button role="radio" [attr.aria-checked]="mode() === 'per'" [class.on]="mode() === 'per'" (click)="mode.set('per')">
+          <button role="radio" [attr.aria-checked]="mode() === 'per'" [attr.tabindex]="mode() === 'per' ? 0 : -1" [class.on]="mode() === 'per'" (click)="mode.set('per')">
             Fotos en cada {{ store.unit() }}
           </button>
         </div>
@@ -152,6 +152,9 @@ interface Row {
     </p-dialog>
   `,
   styles: `
+    .dup-box.muted {
+      justify-content: flex-start;
+    }
     .dup-box {
       display: flex;
       align-items: center;
@@ -496,7 +499,18 @@ export class Organizer {
     }
   }
 
+  /** Flechas en «Cuántas / Fotos en cada»: cambian de opción, como un grupo de opciones. */
+  modeKey(e: KeyboardEvent) {
+    if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
+    e.preventDefault();
+    this.mode.set(this.mode() === 'count' ? 'per' : 'count');
+    const btns = (e.currentTarget as HTMLElement).querySelectorAll('button');
+    setTimeout(() => (btns[this.mode() === 'count' ? 0 : 1] as HTMLElement).focus());
+  }
+
   removeDuplicates() {
+    // El foco va al primer botón del reparto (el de «Quitar repetidas» desaparece).
+    setTimeout(() => (document.querySelector('app-organizer .auto-title, app-organizer .modes button') as HTMLElement | null)?.focus(), 30);
     const extra = this.dupExtra();
     this.rows.update((rows) => rows.filter((r) => !extra.has(r.item.id)));
     this.removedDup.set(extra.size);

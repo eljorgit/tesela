@@ -18,7 +18,10 @@ function fix(root: ParentNode) {
     const name = row?.querySelector(':scope > span, :scope > label')?.textContent?.trim();
     if (!name) return;
     const label = `${tr('Restablecer')}: ${name}`;
-    if (b.getAttribute('aria-label') !== label) {
+    const cur = b.getAttribute('aria-label') ?? '';
+    // Solo los que de verdad restablecen (no, p. ej., el de intercambiar colores).
+    if (cur !== 'Restablecer' && cur !== 'Reset' && !cur.startsWith(tr('Restablecer') + ':')) return;
+    if (cur !== label) {
       b.setAttribute('aria-label', label);
       b.setAttribute('data-no-tr', '');
     }

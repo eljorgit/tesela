@@ -79,7 +79,7 @@ import { warmTouchCutout } from '../../../core/cutout';
         </div>
 
         <div class="sub">Si dura menos que {{ store.isPost() ? 'el post' : 'la historia' }}</div>
-        <app-chips [options]="fillOptions" [value]="m.fill" (valueChange)="store.setFill(m.id, $event)" />
+        <app-chips label="Si el vídeo dura menos" [options]="fillOptions" [value]="m.fill" (valueChange)="store.setFill(m.id, $event)" />
         @if (m.fill === 'stretch') {
           <p class="hint">Velocidad {{ rate().toFixed(2) }}× para ocupar todo el tiempo{{ rate() < 1 ? ' (más lento)' : rate() > 1 ? ' (más rápido)' : '' }}. El sonido cambia de tono.</p>
         }
@@ -149,7 +149,7 @@ import { warmTouchCutout } from '../../../core/cutout';
           </button>
         </div>
         @if (m.keyframes.length > 1) {
-          <app-chips [options]="easeOptions" [value]="m.ease" (valueChange)="store.setEase(m.id, $event)" />
+          <app-chips label="Movimiento" [options]="easeOptions" [value]="m.ease" (valueChange)="store.setEase(m.id, $event)" />
         }
         <p class="hint">
           @if (m.keyframes.length) {
@@ -164,7 +164,7 @@ import { warmTouchCutout } from '../../../core/cutout';
 
       @if (m.kind === 'image') {
         <div class="label">Fondo de la foto</div>
-        <app-chips [options]="cutOptions" [value]="!!m.bgRemoved" (valueChange)="setCut(m.id, $event)" [disabled]="!!store.cutting()" />
+        <app-chips label="Fondo de la foto" [options]="cutOptions" [value]="!!m.bgRemoved" (valueChange)="setCut(m.id, $event)" [disabled]="!!store.cutting()" />
         <div class="chips" style="margin-top: 8px">
           @if (m.bgRemoved) {
             <button class="chip" (click)="openCut(m.id)"><i class="bi bi-hand-index"></i> Elegir qué recortar</button>
@@ -196,7 +196,7 @@ import { warmTouchCutout } from '../../../core/cutout';
       @if (m.smart === true) {
         <p class="hint">
           @if (store.smartBusy()) {
-            <i class="bi bi-arrow-repeat spin"></i> Buscando… {{ store.smartBusy() }}
+            <i class="bi bi-arrow-repeat spin"></i> {{ store.smartBusy() === 'first' ? 'Preparando (solo la primera vez)…' : 'Buscando… ' + store.smartBusy() }}
           } @else {
             {{ smartText() }}
           }

@@ -30,7 +30,7 @@
     @if (store.stories().length > 1) {
       <div class="field">
         <label>Qué exportar</label>
-        <app-chips [options]="scopeOptions()" [value]="scope()" (valueChange)="scope.set($event)" [disabled]="busy()" />
+        <app-chips label="Qué exportar" [options]="scopeOptions()" [value]="scope()" (valueChange)="scope.set($event)" [disabled]="busy()" />
         @if (scope() === 'all') {
           <span class="hint">Se exporta cada {{ store.unit() }} por separado, con el nombre seguido de su número.</span>
         }
@@ -55,7 +55,7 @@
     @if (store.isVideo()) {
       <div class="field">
         <label>Fotogramas</label>
-        <app-chips [options]="fpsOptions" [value]="fps()" (valueChange)="fps.set($event)" [disabled]="busy()" />
+        <app-chips label="Fotogramas por segundo" [options]="fpsOptions" [value]="fps()" (valueChange)="fps.set($event)" [disabled]="busy()" />
       </div>
       <div class="field">
         <label>Portada</label>

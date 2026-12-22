@@ -601,7 +601,9 @@ function smooth(p: number) {
 function drawMedia(ctx: Ctx2D, item: SceneItem, d: Drawable, x: number, y: number, w: number, h: number, time: number, W: number, H: number) {
   const t = transformAt(item, time);
   const follow = item.focusAt ? item.focusAt(time) : null;
-  const base = Math.max(w / d.w, h / d.h) * t.scale * (follow ? FOLLOW_ZOOM : 1);
+  // Girada un cuarto de vuelta, la foto cubre la celda con el ancho y el alto cambiados (sin franjas).
+  const quarter = Math.abs(Math.round(t.rotation / (Math.PI / 2))) % 2 === 1;
+  const base = (quarter ? Math.max(w / d.h, h / d.w) : Math.max(w / d.w, h / d.h)) * t.scale * (follow ? FOLLOW_ZOOM : 1);
   const dw = d.w * base;
   const dh = d.h * base;
   const auto = focusOffset(follow ?? item.focus, w, h, dw, dh);
@@ -882,7 +884,8 @@ export function containScale(cell: { w: number; h: number }, media: { width: num
   const quarter = Math.round(rotation / (Math.PI / 2)) % 2 !== 0;
   const mw = quarter ? media.height : media.width;
   const mh = quarter ? media.width : media.height;
-  const cover = Math.max(cell.w / media.width, cell.h / media.height);
+  // La base de dibujo ya tiene en cuenta el cuarto de vuelta (ver drawMedia).
+  const cover = Math.max(cell.w / mw, cell.h / mh);
   const contain = Math.min(cell.w / mw, cell.h / mh);
   return contain / cover;
 }

@@ -69,7 +69,7 @@ const TH = 64;
           <b>{{ s.start.toFixed(1) }} s</b>
         </div>
         <div class="sub-label">Transición al entrar</div>
-        <app-chips [options]="transitions" [value]="s.transition" (valueChange)="store.updateScene(store.editingScene(), { transition: $event })" />
+        <app-chips label="Transición" [options]="transitions" [value]="s.transition" (valueChange)="store.updateScene(store.editingScene(), { transition: $event })" />
       }
       <div class="sub-label">Qué se ve</div>
       <div class="focus-row">
