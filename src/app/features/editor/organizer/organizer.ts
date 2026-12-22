@@ -565,7 +565,14 @@ export class Organizer {
 
   constructor() {
     effect(() => {
-      if (this.waitingAuto() && this.analyzed()) untracked(() => this.applyAuto());
+      if (this.waitingAuto() && this.analyzed())
+        untracked(() => {
+          this.applyAuto();
+          if (this.doneAfterAuto) {
+            this.doneAfterAuto = false;
+            this.apply();
+          }
+        });
     });
     // Si se abre con un archivo preseleccionado (desde la pestaña Celda).
     effect(() => {
@@ -660,7 +667,14 @@ export class Organizer {
     this.rows.update((rows) => rows.map((r) => ({ ...r, story: map.get(r.story)! })));
   }
 
+  /** «Listo» pulsado mientras «Aplicar» espera: se termina de repartir y luego se cierra. */
+  private doneAfterAuto = false;
+
   apply() {
+    if (this.waitingAuto()) {
+      this.doneAfterAuto = true;
+      return;
+    }
     const groups: string[][] = this.storyIdx().map((s) => this.rows().filter((r) => r.story === s).map((r) => r.item.id));
     this.store.applyOrganization(groups);
     this.close();

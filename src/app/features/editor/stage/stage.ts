@@ -265,6 +265,29 @@ export class Stage implements AfterViewInit, OnDestroy {
   };
   /** Desplazar la vista: rueda pulsada, o Ctrl / espacio + arrastrar (también encima del lienzo). */
   readonly min = Math.min;
+  /** Qué hueco de un marco hay bajo el dedo (si lo hay). */
+  private pickHolderSlot(id: string, e: PointerEvent) {
+    const s = this.store.stickers().find((x) => x.id === id);
+    if (!s || s.kind !== 'holder') return;
+    const hd = holderDef(s.decoId!);
+    const el = e.currentTarget as HTMLElement | null;
+    if (!hd || !el) return;
+    const r = el.getBoundingClientRect();
+    const cx = r.left + r.width / 2;
+    const cy = r.top + r.height / 2;
+    const bw = el.offsetWidth;
+    const bh = el.offsetHeight;
+    const a = -s.rotation;
+    const dx = e.clientX - cx;
+    const dy = e.clientY - cy;
+    const lx = dx * Math.cos(a) - dy * Math.sin(a);
+    const ly = dx * Math.sin(a) + dy * Math.cos(a);
+    const u = (lx / bw + 0.5) * hd.w;
+    const v = (ly / bh + 0.5) * hd.h;
+    const holes = [hd.hole, ...(hd.holes ?? [])];
+    const i = holes.findIndex((h) => u >= h.x && u <= h.x + h.w && v >= h.y && v <= h.y + h.h);
+    if (i >= 0) this.store.holderSlot.set(i);
+  }
   /** Los botones de un vídeo, por encima de la barra de «Enviar mensaje» cuando se ve la interfaz de Instagram. */
   badgeTop(c: { y: number; h: number }) {
     const top = c.y + c.h - 6;
@@ -761,8 +784,15 @@ export class Stage implements AfterViewInit, OnDestroy {
         // Un toque fuera de lo elegido lo suelta (y deja volver a tocar las fotos).
         this.store.selectedTextId.set(null);
         this.store.selectedStickerId.set(null);
-      } else if (g.kind === 'sticker') this.store.selectSticker(g.id);
-      else this.store.selectText(g.id);
+      } else if (g.kind === 'sticker') {
+        this.store.selectSticker(g.id);
+        // En un marco con huecos, tocar un hueco lo elige (para poner ahí la foto siguiente).
+        if (!g.moved) this.pickHolderSlot(g.id, e);
+      } else {
+        // Tocar otra vez el texto elegido lleva a su campo para escribir.
+        if (!g.moved && this.store.selectedTextId() === g.id) this.store.revealText.update((v) => v + 1);
+        this.store.selectText(g.id);
+      }
       this.guides.set({ v: [], h: [] });
       this.tg = null;
     } else {

@@ -265,7 +265,28 @@ export function holderDef(id: string): HolderDef | undefined {
 
 /** Miniatura para los selectores (sin textos con fuente propia: basta para elegir). */
 export function thumbUrl(svg: string) {
-  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(trSvg(svg));
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(fitSvgTexts(trSvg(svg)));
+}
+
+/**
+ * En la miniatura no hay fuentes de la web (sale una de serie, más ancha): un texto que no
+ * cabría se ajusta a lo que queda hasta el borde del dibujo, en vez de cortarse.
+ */
+function fitSvgTexts(svg: string) {
+  const vb = svg.match(/viewBox="([-\d.]+) [-\d.]+ ([\d.]+) [\d.]+"/);
+  if (!vb) return svg;
+  const x0 = +vb[1];
+  const x1 = x0 + +vb[2];
+  return svg.replace(/<text([^>]*)>([^<]*)<\/text>/g, (m, a: string, c: string) => {
+    if (/textLength=/.test(a)) return m;
+    const x = +(attr(a, 'x') ?? 0);
+    const size = +(attr(a, 'font-size') ?? 16);
+    const anchor = attr(a, 'text-anchor') ?? 'start';
+    const room = (anchor === 'middle' ? 2 * Math.min(x - x0, x1 - x) : anchor === 'end' ? x - x0 : x1 - x) - 12;
+    const est = decode(c).length * size * 0.6;
+    if (room <= 0 || est <= room) return m;
+    return `<text${a} textLength="${room.toFixed(0)}" lengthAdjust="spacingAndGlyphs">${c}</text>`;
+  });
 }
 
 /** Los textos de un dibujo, en el idioma de la página. */

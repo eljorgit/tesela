@@ -234,7 +234,7 @@ async function buildJpgs(outDir, fallbackSvgs) {
     `${outDir}/ejemplo-avion.jpg`,
     await scene(W, H, '#e9e5dd', [
       [await framed('ventanilla.webp', [[348.6, 456.2, 508.2, 700.7]], ['dawn'], photos, 540), 0.5, 0.5],
-      [await sticker('hola', 150, -10), 0.24, 0.12],
+      [await sticker('plane', 140, -10), 0.24, 0.12],
       [await sticker('sun', 110), 0.82, 0.88],
     ]),
   );

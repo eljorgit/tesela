@@ -111,6 +111,7 @@ export async function exportImage(
   media: MediaItem[],
   res: Resolution,
   format: 'png' | 'jpeg',
+  time = 0,
 ): Promise<Blob[]> {
   const n = slideCount(scene.format);
   const { c, ctx } = makeCanvas(res.w * n, res.h);
@@ -123,7 +124,8 @@ export async function exportImage(
       drawables.set(m.id, { w: v.videoWidth, h: v.videoHeight, draw: (cx, dx, dy, dw, dh) => cx.drawImage(v, dx, dy, dw, dh) });
     }
   }
-  renderScene(ctx, res.w * n, res.h, scene, drawables, false);
+  // En ese instante (con escenas, la portada es la escena que se ve en él).
+  renderScene(ctx, res.w * n, res.h, scene, drawables, false, time);
   // Un carrusel se corta en una imagen por diapositiva.
   const parts = n === 1 ? [c] : Array.from({ length: n }, (_, i) => {
     const s = makeCanvas(res.w, res.h);
@@ -250,17 +252,47 @@ export interface VideoExportResult {
   warnings: string[];
 }
 
-async function pickVideoCodec(res: Resolution, fps: number, bitrate: number): Promise<VideoCodec | null> {
+/** Lo que ya se sabe que este navegador codifica (comprobarlo otra vez a veces se queda colgado). */
+const codecCache = new Map<string, VideoCodec | null>();
+
+async function pickVideoCodec(res: Resolution, fps: number, bitrate: number, signal?: AbortSignal): Promise<VideoCodec | null> {
+  const key = `${res.w}x${res.h}@${fps}`;
+  if (codecCache.has(key)) return codecCache.get(key)!;
   for (const codec of ['avc', 'hevc'] as VideoCodec[]) {
-    const ok = await canEncodeVideo(codec, {
-      width: res.w,
-      height: res.h,
-      frameRate: fps,
-      quality: new Quality({ bitrate }),
-    }).catch(() => false);
-    if (ok) return codec;
+    // Si el navegador no contesta en unos segundos, se da por no disponible (y Cancelar corta al momento).
+    const ok = await untilAbort(
+      Promise.race([
+        canEncodeVideo(codec, { width: res.w, height: res.h, frameRate: fps, quality: new Quality({ bitrate }) }).catch(() => false),
+        new Promise<boolean>((r) => setTimeout(() => r(false), 8000)),
+      ]),
+      signal,
+    );
+    if (ok) {
+      codecCache.set(key, codec);
+      return codec;
+    }
   }
   return null;
+}
+
+/** Espera una promesa, pero sale en cuanto se cancela la exportación. */
+function untilAbort<T>(p: Promise<T>, signal?: AbortSignal): Promise<T> {
+  if (!signal) return p;
+  if (signal.aborted) return Promise.reject(new ExportCancelled());
+  return new Promise<T>((res, rej) => {
+    const stop = () => rej(new ExportCancelled());
+    signal.addEventListener('abort', stop, { once: true });
+    p.then(
+      (v) => {
+        signal.removeEventListener('abort', stop);
+        res(v);
+      },
+      (e) => {
+        signal.removeEventListener('abort', stop);
+        rej(e);
+      },
+    );
+  });
 }
 
 interface VideoFeed {
@@ -295,11 +327,11 @@ export async function exportVideo(
 
   // 1) Códec: si el dispositivo no puede con la resolución pedida, bajamos un escalón.
   onProgress(0, 'Comprobando el códec…');
-  let codec = await pickVideoCodec(res, fps, bitrate);
+  let codec = await pickVideoCodec(res, fps, bitrate, signal);
   if (!codec) {
     for (const r of RESOLUTIONS.filter((r) => r.w < res.w)) {
       const b = Math.min(bitrate, maxBitrate(r.w, r.h, fps));
-      codec = await pickVideoCodec(r, fps, b);
+      codec = await pickVideoCodec(r, fps, b, signal);
       if (codec) {
         warnings.push(`Tu dispositivo no codifica ${res.label}; se ha exportado en ${r.label}.`);
         res = r;
@@ -313,7 +345,7 @@ export async function exportVideo(
   // 2) Audio mezclado
   onProgress(0, 'Mezclando el audio…');
   const videos = media.filter((m) => m.kind === 'video');
-  const mixed = await mixAudio(videos, duration);
+  const mixed = await untilAbort(mixAudio(videos, duration), signal);
   let audioCodec: 'aac' | 'opus' | null = null;
   if (mixed) {
     // Sin AAC propio (Firefox, algunos Linux…): se usa un codificador AAC incluido en la web, para

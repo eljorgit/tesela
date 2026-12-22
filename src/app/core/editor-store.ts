@@ -157,7 +157,8 @@ export class EditorStore {
       createdAt: Date.now(),
     };
     this.setTemplates([t, ...this.templates()]);
-    this.notify(`Plantilla «${t.name}» guardada.`);
+    // El nombre es del usuario: no se traduce (una plantilla «Rosa» no pasa a «Rose»).
+    this.notify(tr('Plantilla «{}» guardada.').replace('{}', t.name));
   }
 
   applyTemplate(t: Template) {
@@ -715,6 +716,10 @@ export class EditorStore {
     }
   }
   readonly selectedStickerId = signal<string | null>(null);
+  /** Hueco elegido en un marco con varios huecos (desde el panel o tocándolo en el lienzo). */
+  readonly holderSlot = signal(0);
+  /** Pide al panel que muestre el campo del texto elegido (al tocarlo otra vez en el lienzo o en Capas). */
+  readonly revealText = signal(0);
   readonly selectedSticker = computed(() => this.stickers().find((s) => s.id === this.selectedStickerId()) ?? null);
 
   // ---- Pegatinas y marcos con hueco ----
@@ -901,10 +906,8 @@ export class EditorStore {
       const img = new Image();
       img.src = url;
       await img.decode();
-      m.cutout = file;
-      m.cutoutEl = img;
+      this.setCutout(m, file, img);
       m.cutPoint = point ?? null;
-      putFile(m.id + '.cut', file).catch(() => this.warnSave());
       return true;
     } catch (e) {
       this.notify(e instanceof NoPersonError ? tr('No se ha encontrado ninguna persona en esta foto.') : (e as Error).message);
@@ -912,6 +915,19 @@ export class EditorStore {
     } finally {
       this.cutting.set(null);
     }
+  }
+
+  /** Cada recorte (o retoque de su máscara) es una versión: deshacer vuelve a la anterior. */
+  private cutHist = new Map<string, { file: File; img: HTMLImageElement }[]>();
+  private setCutout(m: MediaItem, file: File, img: HTMLImageElement) {
+    const h = this.cutHist.get(m.id) ?? [];
+    if (!h.length && m.cutout && m.cutoutEl) h.push({ file: m.cutout, img: m.cutoutEl as HTMLImageElement });
+    h.push({ file, img });
+    this.cutHist.set(m.id, h);
+    m.cutVer = h.length - 1;
+    m.cutout = file;
+    m.cutoutEl = img;
+    putFile(m.id + '.cut', file).catch(() => this.warnSave());
   }
 
   /** Prueba de recorte (no se aplica): para verlo antes de pulsar «Listo». */
@@ -937,10 +953,8 @@ export class EditorStore {
   async applyCutout(mediaId: string, cut: { file: File; img: HTMLImageElement; point: { x: number; y: number } | null }, target: 'cell' | 'sticker' | 'top') {
     const m = this.registry.get(mediaId);
     if (!m) return;
-    m.cutout = cut.file;
-    m.cutoutEl = cut.img;
+    this.setCutout(m, cut.file, cut.img);
     m.cutPoint = cut.point;
-    putFile(m.id + '.cut', cut.file).catch(() => this.warnSave());
     if (target === 'cell') m.bgRemoved = true;
     else if (target === 'sticker') {
       const sel = this.selectedStickerId();
@@ -1411,6 +1425,7 @@ export class EditorStore {
         smart: m.smart,
         follow: m.follow,
         bgRemoved: !!m.bgRemoved,
+        cutVer: m.cutVer,
         cutPoint: m.cutPoint,
       })),
       texts: this.texts(),
@@ -1827,6 +1842,14 @@ export class EditorStore {
       if (m.focus !== undefined) item.focus = m.focus;
       if (m.smart !== undefined) item.smart = m.smart;
       if (m.follow !== undefined) item.follow = m.follow;
+      // La versión del recorte de ese momento (si se retocó la máscara después).
+      const cv = this.cutHist.get(m.id)?.[m.cutVer ?? -1];
+      if (cv && item.cutVer !== m.cutVer) {
+        item.cutout = cv.file;
+        item.cutoutEl = cv.img;
+        item.cutVer = m.cutVer;
+        putFile(m.id + '.cut', cv.file).catch(() => undefined);
+      }
       if (m.bgRemoved !== undefined) item.bgRemoved = m.bgRemoved && !!item.cutout;
       if (m.cutPoint !== undefined && item.cutPoint === undefined) item.cutPoint = m.cutPoint;
       items.push(item);
@@ -1993,6 +2016,28 @@ export class EditorStore {
       this.committed = this.snapshot();
       this.seek(0);
       this.saveSoon();
+    };
+  }
+
+  /**
+   * Deshacer un reparto vuelve a las historias de antes; las fotos que se añadieron después
+   * (en cualquier historia) no se pierden: se quedan en la historia que se abre, y se avisa.
+   */
+  private keepLater(back: () => void): () => void {
+    return () => {
+      const now = this.allIds();
+      back();
+      const had = new Set(this.allIds());
+      const extra = now.map((id) => this.registry.get(id)).filter((m): m is MediaItem => !!m && !had.has(m.id) && !m.frameOf);
+      if (!extra.length) return;
+      const room = Math.max(0, this.maxMedia() - this.media().length);
+      const put = extra.slice(0, room);
+      if (!put.length) return;
+      this.media.update((l) => [...l, ...put]);
+      this.ensureDefaultAudio();
+      this.relayout();
+      this.committed = this.snapshot();
+      this.notify(put.length === 1 ? 'La foto que añadiste después se queda aquí.' : `Las ${put.length} fotos que añadiste después se quedan aquí.`);
     };
   }
 
@@ -2224,7 +2269,7 @@ export class EditorStore {
     // un «deshacer» de proyecto (al añadir fotos que no cabían), ese lleva más atrás aún.
     // Cada cambio de proyecto es un paso: deshacer vuelve solo al anterior.
     this.flushCommit();
-    const back = this.projectBack();
+    const back = this.keepLater(this.projectBack());
     this.stories.set(jsons);
     const cur = Math.min(this.current(), jsons.length - 1);
     this.current.set(cur);
@@ -2327,6 +2372,9 @@ export class EditorStore {
     // Un proyecto nuevo empieza sin las escenas, la duración ni el estilo del anterior.
     this.scenes.set([]);
     this.style.set(defaultStyle());
+    // Ni el diseño creativo (Ondas, Cristal roto…) ni el diseño elegido pasan a la historia nueva.
+    this.creative.set(null);
+    this.presetId.set('');
     this.editingScene.set(0);
     this.story.set({ durationMode: 'auto', manualDuration: 15, loopVideos: true });
     this.setClock(0);
@@ -2539,23 +2587,15 @@ export class EditorStore {
       return;
     }
     const t = this.currentTransform(m);
-    const rot = (-deg * Math.PI) / 180;
-    if (Math.abs(deg) < 0.3 && Math.abs(t.rotation) < 0.005) {
+    // Se respeta el cuarto de vuelta que ya tenga (Girar 90°): solo se corrige la inclinación.
+    const q = Math.round(t.rotation / (Math.PI / 2));
+    const rot = (q * Math.PI) / 2 + (-deg * Math.PI) / 180;
+    if (Math.abs(rot - t.rotation) < 0.005) {
       this.notify('Ya está derecha.');
       return;
     }
-    // Lo justo para que, girada, siga cubriendo todo el hueco (sin esquinas vacías).
-    const sc = this.editScene();
-    const cell = sceneGeometry(sc).find((c) => sc.items[c.slot]?.id === id);
-    let scale = t.scale;
-    if (cell) {
-      const base = Math.max(cell.w / m.width, cell.h / m.height);
-      const dw = m.width * base;
-      const dh = m.height * base;
-      const c = Math.abs(Math.cos(rot));
-      const s = Math.abs(Math.sin(rot));
-      scale = Math.max(t.scale, (cell.w * c + cell.h * s) / dw, (cell.w * s + cell.h * c) / dh);
-    }
+    // La foto girada sigue cubriendo el hueco sola (ver coverScale): el zoom se queda como estaba.
+    const scale = t.scale;
     this.applyTransform(m, { ...t, rotation: rot, scale });
     this.notify(`Enderezada: ${(-deg).toFixed(1).replace('.', lang() === 'en' ? '.' : ',')}°`);
   }
