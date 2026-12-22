@@ -521,13 +521,14 @@ canvas {
   right: auto;
   left: -30px;
 }
+/* Si tampoco cabe a la izquierda: encima y debajo de la caja, sin tapar el texto ni pisarse */
 .txt.handles-inside .rot,
 .txt.handles-inside .grow {
-  right: 4px;
+  right: 8px;
 }
 .txt.handles-inside .rot {
-  top: 4px;
+  top: -32px;
 }
 .txt.handles-inside .grow {
-  bottom: 4px;
+  bottom: -32px;
 }

@@ -1,4 +1,4 @@
-import { tr } from './i18n';
+import { lang, tr } from './i18n';
 import { Adjust, BASE_H, BASE_W, CellTransform, Ease, Format, Keyframe, StyleSettings, TextItem, baseSize, frameDefaultColor, frameInsets, isNeutral, slideCount, textFontCss } from './models';
 import { CellRect, LayoutNode, computeLayout } from './layout';
 import { focusOffset } from './smart-crop';
@@ -438,7 +438,7 @@ function drawOverlayFrame(ctx: Ctx2D, kind: string, W: number, H: number, u: num
     ctx.shadowColor = color;
     ctx.shadowBlur = fs * 0.5;
     const d = new Date();
-    const mon = ['ENE', 'FEB', 'MAR', 'ABR', 'MAY', 'JUN', 'JUL', 'AGO', 'SEP', 'OCT', 'NOV', 'DIC'][d.getMonth()];
+    const mon = (lang() === 'en' ? ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'] : ['ENE', 'FEB', 'MAR', 'ABR', 'MAY', 'JUN', 'JUL', 'AGO', 'SEP', 'OCT', 'NOV', 'DIC'])[d.getMonth()];
     ctx.fillText(`${mon} ${String(d.getDate()).padStart(2, '0')} ${d.getFullYear()}`, W - u * 0.07, H - u * 0.08);
     ctx.textAlign = 'left';
     ctx.fillText('AM 10:24', u * 0.07, H - u * 0.08);
@@ -658,6 +658,12 @@ function drawCells(ctx: Ctx2D, W: number, H: number, scene: Scene, drawables: Ma
       ctx.beginPath();
       cell.poly.forEach(([px, py], i) => (i ? ctx.lineTo(px * k, py * k) : ctx.moveTo(px * k, py * k)));
       ctx.closePath();
+    } else if (!style.gap && !style.radius) {
+      // Sin separación, las celdas se tocan: se ajustan a píxeles enteros (solapando como mucho 1 px)
+      // para que no asome una línea finita del fondo entre fotos.
+      const x0 = Math.floor(x), y0 = Math.floor(y);
+      ctx.beginPath();
+      ctx.rect(x0, y0, Math.ceil(x + w) - x0, Math.ceil(y + h) - y0);
     } else {
       roundRectPath(ctx, x, y, w, h, style.radius * k);
     }

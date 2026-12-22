@@ -68,8 +68,8 @@ function splitEmojis(s: string): string[] {
           <button class="stk-thumb clear" [class.active]="!slotMedia(s) && s.clear" [attr.aria-pressed]="!slotMedia(s) && s.clear" (click)="store.setHolderClear(s.id)" title="Transparente" aria-label="Transparente">
             <i class="bi bi-transparency"></i>
           </button>
-          @for (m of projectPhotos(); track m.id) {
-            <button class="stk-thumb" [class.active]="slotMedia(s) === m.id" [attr.aria-pressed]="slotMedia(s) === m.id" (click)="store.setHolderMedia(s.id, m.id, curSlot(s))" aria-label="Usar esta foto">
+          @for (m of projectPhotos(); track m.id; let pi = $index) {
+            <button class="stk-thumb" [class.active]="slotMedia(s) === m.id" [attr.aria-pressed]="slotMedia(s) === m.id" (click)="store.setHolderMedia(s.id, m.id, curSlot(s))" [attr.aria-label]="tr(m.kind === 'video' ? 'Usar el vídeo {}' : 'Usar la foto {}').replace('{}', '' + (pi + 1))" data-no-tr>
               <img [src]="m.thumb" alt="" style="object-fit: cover" />
               @if (m.kind === 'video') {
                 <i class="bi bi-camera-video-fill stk-vid"></i>
@@ -167,7 +167,11 @@ function splitEmojis(s: string): string[] {
         }
         <button class="chip" (click)="centerSticker(s.id)"><i class="bi bi-align-center"></i> Centrar</button>
       </div>
-      <p class="hint">Arrástrala por donde quieras, incluso entre diapositivas de un carrusel. Pellízcala para cambiar el tamaño o girarla.</p>
+      @if (s.kind === 'holder') {
+        <p class="hint">Arrástralo por donde quieras, incluso entre diapositivas de un carrusel. Pellízcalo para cambiar el tamaño o girarlo.</p>
+      } @else {
+        <p class="hint">Arrástrala por donde quieras, incluso entre diapositivas de un carrusel. Pellízcala para cambiar el tamaño o girarla.</p>
+      }
     }
 
     } @else {

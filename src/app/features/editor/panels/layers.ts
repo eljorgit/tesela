@@ -168,7 +168,8 @@ type Drag =
       outline: 2px solid #f4f4f5;
     }
     .layer.off .name {
-      opacity: 0.4;
+      color: #a1a1aa;
+      font-style: italic;
     }
     .layer.child {
       margin-left: 26px;

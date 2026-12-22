@@ -168,5 +168,11 @@ export function setLang(l: Lang) {
   const url = new URL(l === 'en' ? 'en/' : './', root);
   history.replaceState(history.state, '', url.pathname + location.search + location.hash);
   translateNode(document.body);
+  // Enlaces a páginas que existen en los dos idiomas (privacidad): al del idioma elegido.
+  document.querySelectorAll<HTMLAnchorElement>('a[href]').forEach((a) => {
+    const h = a.getAttribute('href')!;
+    if (/(^|\/)privacidad\/$/.test(h) && l === 'en') a.setAttribute('href', new URL('en/privacy/', root).pathname);
+    else if (/(^|\/)en\/privacy\/$/.test(h) && l === 'es') a.setAttribute('href', new URL('privacidad/', root).pathname);
+  });
   document.title = l === 'en' ? toEn(document.title) : toEs(document.title);
 }

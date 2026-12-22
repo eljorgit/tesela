@@ -39,6 +39,7 @@ import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
         [attr.aria-label]="name() + (thumbs().length > 1 ? ($index ? ' (' + endWord() + ')' : ' (' + startWord() + ')') : '')"
         (keydown)="onKey($event, $index)"
         (focus)="active.set($index)"
+        (blur)="active() === $index && active.set(-1)"
       ></span>
     }
   `,
@@ -89,6 +90,10 @@ import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
     .thumb.active,
     .thumb:focus-visible {
       transform: scale(1.18);
+    }
+    .thumb:focus-visible {
+      outline: 2px solid #60a5fa;
+      outline-offset: 2px;
     }
   `,
 })
