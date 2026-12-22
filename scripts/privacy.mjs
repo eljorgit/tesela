@@ -61,7 +61,7 @@ const T = {
         'Privacy',
         `<p><b>Your photos and videos never leave your device.</b> tesela runs entirely in your browser: files are opened, edited and exported on your own phone or computer. There are no accounts, no server that receives your files and no cloud copies.</p>
 <ul>
-<li><b>Smart features on your device.</b> Auto-framing, background removal and duplicate detection use AI models that are downloaded from this same website and run in your browser. Your photos are never sent anywhere to be analysed.</li>
+<li><b>Smart features on your device.</b> Auto-framing, background removal and duplicate detection use AI models that are downloaded from this same website and run in your browser. Your photos are never sent anywhere to be analyzed.</li>
 <li><b>Saved in your browser.</b> So you don’t lose your work when reloading, your projects (files and settings) are stored in your browser’s local storage (IndexedDB and localStorage). They only exist on that device and are deleted when you remove them from “Recent” or clear the site’s data.</li>
 <li><b>Sending photos between devices.</b> When you use the QR code, both devices connect directly to each other (WebRTC, end-to-end encrypted). To find each other they use the public PeerJS server, which only sees connection data, not your files. If a network doesn’t allow a direct connection, the encrypted data may go through a relay server, which cannot read it.</li>
 <li><b>Shared templates.</b> A template link or QR only contains the layout (slots, colors, shapes), never your photos.</li>
@@ -124,9 +124,9 @@ function page(t) {
 <main>
 <div class="bar">
 <a class="top" href="${t.root}"><img src="${up}favicon.svg" alt=""> tesela</a>
-<nav class="langs">
-<a href="${up}${T.es.path}" class="${t.lang === 'es' ? 'on' : ''}" lang="es" ${remember('es')}>${FLAG_ES} ES</a>
-<a href="${up}${T.en.path}" class="${t.lang === 'en' ? 'on' : ''}" lang="en" ${remember('en')}>${FLAG_EN} EN</a>
+<nav class="langs" aria-label="${t.lang === 'es' ? 'Idioma' : 'Language'}">
+<a href="${up}${T.es.path}" class="${t.lang === 'es' ? 'on' : ''}" ${t.lang === 'es' ? 'aria-current="page"' : ''} lang="es" aria-label="ES · Español" ${remember('es')}>${FLAG_ES} ES</a>
+<a href="${up}${T.en.path}" class="${t.lang === 'en' ? 'on' : ''}" ${t.lang === 'en' ? 'aria-current="page"' : ''} lang="en" aria-label="EN · English" ${remember('en')}>${FLAG_EN} EN</a>
 </nav>
 </div>
 <h1>${esc(t.title)}</h1>

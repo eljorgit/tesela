@@ -93,7 +93,9 @@ export class Stage implements AfterViewInit, OnDestroy {
       // Si el texto se sale por la derecha, los tiradores van a la izquierda (dentro del lienzo);
       // si además se sale por la izquierda, van dentro de la caja.
       const handles = x + L.w / 2 + 34 <= W ? 'right' : x - L.w / 2 - 34 >= 0 ? 'left' : 'inside';
-      return { t, w: L.w, h: L.h, x, y, deg: (t.rotation * 180) / Math.PI, handles };
+      // Dentro de la caja, los tiradores se ponen donde el lienzo se ve (no fuera de él).
+      const hx = Math.max(4, Math.min(L.w - 30, W - (x - L.w / 2) - 34));
+      return { t, w: L.w, h: L.h, x, y, deg: (t.rotation * 180) / Math.PI, handles, hx };
     });
   });
 

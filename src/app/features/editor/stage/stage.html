@@ -152,8 +152,8 @@
         data-no-tr
       >
         @if (store.selectedTextId() === b.t.id) {
-          <span class="rot" title="Girar (o Mayús + rueda)" (pointerdown)="onRotDown($event, b.t.id, 'text')"><i class="bi bi-arrow-clockwise"></i></span>
-          <span class="grow" title="Agrandar o achicar (o rueda del ratón)" (pointerdown)="onGrowDown($event, b.t.id, 'text')"><i class="bi bi-arrows-angle-expand"></i></span>
+          <span class="rot" [style.left.px]="b.handles === 'inside' ? b.hx : null" title="Girar (o Mayús + rueda)" (pointerdown)="onRotDown($event, b.t.id, 'text')"><i class="bi bi-arrow-clockwise"></i></span>
+          <span class="grow" [style.left.px]="b.handles === 'inside' ? b.hx : null" title="Agrandar o achicar (o rueda del ratón)" (pointerdown)="onGrowDown($event, b.t.id, 'text')"><i class="bi bi-arrows-angle-expand"></i></span>
         }
       </div>
     }
@@ -169,7 +169,8 @@
     @for (y of guides().dh ?? []; track $index) {
       <div class="guide h dashed" [style.top.px]="y"></div>
     }
-    @for (dv of layerActive() ? [] : dividers(); track $index) {
+    <!-- Las barras son de la escena que se edita: durante la reproducción, o si se ve otra escena, no se dibujan. -->
+    @for (dv of layerActive() || store.playing() ? [] : dividers(); track $index) {
       <div
         class="divider"
         [class.vertical]="dv.d.dir === 'h'"

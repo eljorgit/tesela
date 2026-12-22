@@ -28,14 +28,14 @@ import { removeBackground } from '../../../core/cutout';
       @if (media(); as m) {
         <div class="top-row">
           @if (canRefine()) {
-            <app-chips [options]="modes" [value]="mode()" (valueChange)="setMode($event)" />
+            <app-chips label="Herramienta" [options]="modes" [value]="mode()" (valueChange)="setMode($event)" />
           }
           <span class="spacer"></span>
           <button class="hist" (click)="undo()" [disabled]="pos() <= 0 || busy()" aria-label="Deshacer" title="Deshacer (Ctrl+Z)"><i class="bi bi-arrow-counterclockwise"></i></button>
           <button class="hist" (click)="redo()" [disabled]="pos() >= history().length - 1 || busy()" aria-label="Rehacer" title="Rehacer (Ctrl+Y)"><i class="bi bi-arrow-clockwise"></i></button>
         </div>
         @if (mode() !== 'cut') {
-          <app-chips class="tool-chips" [options]="tools" [value]="tool()" (valueChange)="tool.set($event)" />
+          <app-chips class="tool-chips" label="Cómo borrar" [options]="tools" [value]="tool()" (valueChange)="tool.set($event)" />
         }
         <p class="muted">
           @switch (mode()) {
@@ -111,6 +111,12 @@ import { removeBackground } from '../../../core/cutout';
     .small {
       font-size: 12px;
       margin-top: 10px;
+    }
+    /* El lienzo de Borrar/Recuperar se ve con sus proporciones, igual que la foto */
+    .frame canvas.edit {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
     }
     .frame:focus-visible {
       outline: 2px solid #60a5fa;
@@ -459,6 +465,10 @@ export class CutoutPicker {
     if (!st) return;
     this.pos.set(i);
     this.trial.set(st.trial);
+    // El mensaje habla del paso al que se ha vuelto (si ya no hay recorte, no dice «Recortado»).
+    if (!st.trial) this.status.set('');
+    // El foco no se pierde: vuelve a la foto (con teclado se sigue desde ahí).
+    setTimeout(() => (document.querySelector('app-cutout-picker .frame') as HTMLElement | null)?.focus());
     const cv = this.editCv()?.nativeElement;
     if (st.canvas && cv) {
       cv.width = st.canvas.width;

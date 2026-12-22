@@ -43,7 +43,7 @@ type Handle = 'move' | 'nw' | 'ne' | 'sw' | 'se';
           </div>
         </div>
         <div class="sub">Proporción</div>
-        <app-chips [options]="aspects" [value]="aspect()" (valueChange)="setAspect($event)" />
+        <app-chips label="Proporción" [options]="aspects" [value]="aspect()" (valueChange)="setAspect($event)" />
         <div class="actions">
           <p-button label="Encuadrar solo" icon="bi bi-magic" severity="secondary" [outlined]="true" size="small" [loading]="busy()" (onClick)="auto()" />
           <p-button label="Sin recorte" severity="secondary" [text]="true" size="small" (onClick)="r.set({ x: 0, y: 0, w: 1, h: 1 }); aspect.set(0)" />

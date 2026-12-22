@@ -70,6 +70,9 @@ canvas {
 }
 
 .badge {
+  min-height: 24px;
+  min-width: 24px;
+  align-items: center;
   font-size: 11px;
   line-height: 1;
   color: #fff;
@@ -524,7 +527,7 @@ canvas {
 /* Si tampoco cabe a la izquierda: encima y debajo de la caja, sin tapar el texto ni pisarse */
 .txt.handles-inside .rot,
 .txt.handles-inside .grow {
-  right: 8px;
+  right: auto;
 }
 .txt.handles-inside .rot {
   top: -32px;

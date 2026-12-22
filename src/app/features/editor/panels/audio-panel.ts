@@ -17,7 +17,7 @@ import { MAX_STORY_SECONDS, MediaItem } from '../../../core/models';
     } @else {
       <div class="label">Duración · {{ fmt(store.duration()) }}</div>
       @if (store.hasVideo()) {
-      <app-chips [options]="modes" [value]="store.story().durationMode" (valueChange)="store.setStory({ durationMode: $event })" />
+      <app-chips label="Duración" [options]="modes" [value]="store.story().durationMode" (valueChange)="store.setStory({ durationMode: $event })" />
       }
       @if (store.story().durationMode === 'manual' || !store.hasVideo()) {
         <div class="slider-row">

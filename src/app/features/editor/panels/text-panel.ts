@@ -105,7 +105,7 @@ function splitEmojis(s: string): string[] {
         @if (decoInfo(s); as info) {
           @for (t of info.texts; track $index) {
             <div class="sub-label">{{ info.texts.length > 1 ? 'Texto ' + ($index + 1) : 'Texto' }}</div>
-            <input class="emoji-field" data-no-tr [value]="s.texts?.[$index] ?? t" (input)="setLayerText(s, $index, $any($event.target).value)" />
+            <input class="emoji-field" data-no-tr [attr.aria-label]="tr(info.texts.length > 1 ? 'Texto {}' : 'Texto').replace('{}', '' + ($index + 1))" [value]="s.texts?.[$index] ?? t" (input)="setLayerText(s, $index, $any($event.target).value)" />
           }
           @if (info.c1) {
             <div class="sub-label">Color</div>
@@ -133,11 +133,11 @@ function splitEmojis(s: string): string[] {
           }
         </div>
         }
-        <app-chips style="margin-top: 8px" [options]="shapes" [value]="s.shape ?? 'rect'" (valueChange)="store.updateSticker(s.id, { shape: $event })" />
+        <app-chips style="margin-top: 8px" label="Forma" [options]="shapes" [value]="s.shape ?? 'rect'" (valueChange)="store.updateSticker(s.id, { shape: $event })" />
         <app-crop-dialog [(visible)]="cropOpen" [stickerId]="s.id" />
         @if (!isVideo(s)) {
         <div class="sub-label">Fondo</div>
-        <app-chips [options]="cutOptions" [value]="s.cut" (valueChange)="setCut(s, $event)" [disabled]="!!store.cutting()" />
+        <app-chips label="Fondo de la foto" [options]="cutOptions" [value]="s.cut" (valueChange)="setCut(s, $event)" [disabled]="!!store.cutting()" />
         @if (s.cut) {
           <div class="chips" style="margin-top: 8px">
             <button class="chip" (click)="openCut(s.mediaId)"><i class="bi bi-hand-index"></i> Elegir qué recortar</button>
@@ -333,7 +333,7 @@ function splitEmojis(s: string): string[] {
       <app-color-field [value]="t.color" (valueChange)="store.updateText(t.id, { color: $event })" />
 
       <div class="label">Estilo</div>
-      <app-chips [options]="styleOptions" [value]="t.style" (valueChange)="setStyle(t.id, $event)" />
+      <app-chips label="Estilo del texto" [options]="styleOptions" [value]="t.style" (valueChange)="setStyle(t.id, $event)" />
       @if (t.style === 'box' || t.style === 'outline') {
         <div class="sub-label">{{ t.style === 'box' ? 'Color de la caja' : 'Color del contorno' }}</div>
         <app-color-field [value]="t.boxColor" (valueChange)="store.updateText(t.id, { boxColor: $event })" />
@@ -351,6 +351,13 @@ function splitEmojis(s: string): string[] {
           <i class="bi bi-text-right"></i>
         </button>
         <button class="chip" (click)="center(t.id)"><i class="bi bi-align-center"></i> Centrar en el lienzo</button>
+        <!-- Mover con teclado (o a toques pequeños): cada pulsación, un 2 % del lienzo. -->
+        <span class="nudge" role="group" aria-label="Mover el texto">
+          <button class="chip" (click)="nudge(t.id, -1, 0)" aria-label="Mover a la izquierda" title="Mover a la izquierda"><i class="bi bi-arrow-left"></i></button>
+          <button class="chip" (click)="nudge(t.id, 0, -1)" aria-label="Mover arriba" title="Mover arriba"><i class="bi bi-arrow-up"></i></button>
+          <button class="chip" (click)="nudge(t.id, 0, 1)" aria-label="Mover abajo" title="Mover abajo"><i class="bi bi-arrow-down"></i></button>
+          <button class="chip" (click)="nudge(t.id, 1, 0)" aria-label="Mover a la derecha" title="Mover a la derecha"><i class="bi bi-arrow-right"></i></button>
+        </span>
       </div>
 
       <p class="hint">Arrastra el texto en el lienzo para moverlo y pellízcalo para cambiar el tamaño o girarlo. Se pega al centro.</p>
@@ -397,6 +404,13 @@ export class TextPanel {
   readonly store = inject(EditorStore);
   readonly fonts = TEXT_FONTS;
   /** El tamaño se maneja en % (lo mismo que se ve y lo que lee el lector de pantalla). */
+  nudge(id: string, dx: number, dy: number) {
+    const t = this.store.texts().find((x) => x.id === id);
+    if (!t) return;
+    const c = (v: number) => Math.min(1, Math.max(0, Math.round((v) * 1000) / 1000));
+    this.store.updateText(id, { x: c(t.x + dx * 0.02), y: c(t.y + dy * 0.02) });
+  }
+
   readonly pctText = (p: number) => `${Math.round(p)} %`;
   pctOf(w: number) {
     return Math.round((w / 1080) * 100);
