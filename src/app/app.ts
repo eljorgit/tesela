@@ -52,7 +52,17 @@ export class App {
     // Aviso cuando se ha descargado una versión nueva de la web.
     const sw = inject(SwUpdate);
     if (sw.isEnabled) {
+      // Se busca al entrar y cada 10 minutos, para no quedarse días con una versión vieja.
+      setTimeout(() => sw.checkForUpdate().catch(() => undefined), 5000);
+      setInterval(() => sw.checkForUpdate().catch(() => undefined), 10 * 60 * 1000);
       sw.versionUpdates.subscribe((e) => {
+        if (e.type === 'VERSION_READY' && !this.store.media().length && !this.store.loading() && !this.sending && !this.fetching && !document.querySelector('.pick-sheet, [role="dialog"]')) {
+          // En la portada no hay nada que perder: se pasa a la versión nueva sin preguntar.
+          sw.activateUpdate()
+            .catch(() => undefined)
+            .then(() => location.reload());
+          return;
+        }
         if (e.type === 'VERSION_READY') {
           this.store.notify('Hay una versión nueva de tesela.', {
             label: 'Recargar ahora',

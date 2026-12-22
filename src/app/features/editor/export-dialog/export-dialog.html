@@ -71,7 +71,7 @@
         <span class="hint">El vídeo empieza con ese instante, así la miniatura sale bonita, y además se guarda como imagen para elegirla de portada en Instagram.</span>
       </div>
       <p class="note">
-        MP4 · H.264 · {{ bitrateLabel() }} · audio AAC 256 kbps. Duración {{ store.duration().toFixed(1) }} s.
+        MP4 · H.264 · {{ bitrateLabel() }}{{ hasSound() ? ' · audio AAC 256 kbps' : ' · sin sonido' }}. Duración {{ store.duration().toFixed(1) }} s.
         @if (!store.isPost() && store.duration() > 59.9) {
           Instagram corta las historias de más de 60 s.
         }

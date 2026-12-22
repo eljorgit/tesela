@@ -1,5 +1,5 @@
 import { openPicker } from '../../core/pick';
-import { Component, HostListener, inject, signal, ElementRef } from '@angular/core';
+import { Component, HostListener, inject, signal, ElementRef, effect, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Button } from 'primeng/button';
 import { AppSlider } from '../../shared/slider';
@@ -33,6 +33,16 @@ function readCollapsed() {
 })
 export class Editor {
   readonly secText = (v: number) => `${(v ?? 0).toFixed(1)} s`;
+
+  // Al elegir otra foto, capa o texto (o cambiar de pestaña), el panel empieza arriba:
+  // así se ve qué hay elegido y sus primeros ajustes.
+  private readonly scrollTop = effect(() => {
+    this.store.tab();
+    this.store.selectedId();
+    this.store.selectedStickerId();
+    this.store.selectedTextId();
+    untracked(() => setTimeout(() => this.host?.nativeElement.querySelector('.panel')?.scrollTo({ top: 0 })));
+  });
   readonly pick = openPicker;
   /** Ancho del panel lateral en escritorio, como fracción de la pantalla (se recuerda). */
   private readonly host = inject(ElementRef<HTMLElement>);

@@ -1,3 +1,4 @@
+import { AppSlider } from './slider';
 import { Component, computed, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ColorPicker } from 'primeng/colorpicker';
@@ -18,7 +19,7 @@ function normalize(v: string): string | null {
 /** Selector de color: muestra el color y abre una rueda completa, código hexadecimal y paleta. */
 @Component({
   selector: 'app-color-field',
-  imports: [FormsModule, ColorPicker, Popover],
+  imports: [FormsModule, ColorPicker, Popover, AppSlider],
   template: `
     <button class="field" type="button" (click)="pop.toggle($event)" [attr.aria-label]="'Color ' + value()">
       <span class="chip" [style.background]="value()"></span>
@@ -29,6 +30,12 @@ function normalize(v: string): string | null {
       <div class="picker" role="group" aria-label="Elegir color">
         <!-- Con teclado se usa el código o la paleta; el área de color es solo para el ratón o el dedo. -->
         <p-colorpicker aria-hidden="true" [inline]="true" format="hex" [ngModel]="value()" (ngModelChange)="fromPicker($event)" />
+        <!-- Lo mismo que el área y la barra de tono, con teclado: tono, saturación y luz. -->
+        <div class="hsl">
+          <label><span>Tono</span><app-slider label="Tono" [min]="0" [max]="360" [ngModel]="hsl()[0]" (ngModelChange)="setHsl(0, $event)" /></label>
+          <label><span>Saturación</span><app-slider label="Saturación" [min]="0" [max]="100" [ngModel]="hsl()[1]" (ngModelChange)="setHsl(1, $event)" /></label>
+          <label><span>Luz</span><app-slider label="Luz" [min]="0" [max]="100" [ngModel]="hsl()[2]" (ngModelChange)="setHsl(2, $event)" /></label>
+        </div>
         <div class="hex-row">
           <span class="chip big" [style.background]="value()"></span>
           <span class="hash">#</span>
@@ -55,6 +62,18 @@ function normalize(v: string): string | null {
     </p-popover>
   `,
   styles: `
+    .hsl {
+      display: grid;
+      gap: 2px;
+      margin-top: 8px;
+    }
+    .hsl label {
+      display: grid;
+      grid-template-columns: 74px 1fr;
+      align-items: center;
+      font-size: 12px;
+      color: #a1a1aa;
+    }
     .native {
       display: flex;
       align-items: center;
@@ -164,6 +183,13 @@ export class ColorField {
     this.valueChange.emit(c);
   }
 
+  readonly hsl = computed(() => toHsl(this.value()));
+  setHsl(i: number, v: number) {
+    const h = [...this.hsl()] as [number, number, number];
+    h[i] = Math.round(v);
+    this.set(fromHsl(h[0], h[1], h[2]));
+  }
+
   fromPicker(v: string) {
     const c = normalize(String(v ?? ''));
     if (c && c !== this.value()) this.set(c);
@@ -174,4 +200,28 @@ export class ColorField {
     const c = normalize(v);
     if (c) this.valueChange.emit(c);
   }
+}
+
+function toHsl(hex: string): [number, number, number] {
+  const n = parseInt((hex || '#000000').slice(1, 7), 16) || 0;
+  const r = ((n >> 16) & 255) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
+  const max = Math.max(r, g, b), min = Math.min(r, g, b);
+  const l = (max + min) / 2;
+  let h = 0, sat = 0;
+  if (max !== min) {
+    const d = max - min;
+    sat = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    h = max === r ? (g - b) / d + (g < b ? 6 : 0) : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    h *= 60;
+  }
+  return [Math.round(h), Math.round(sat * 100), Math.round(l * 100)];
+}
+
+function fromHsl(h: number, s: number, l: number): string {
+  s /= 100;
+  l /= 100;
+  const k = (n: number) => (n + h / 30) % 12;
+  const a = s * Math.min(l, 1 - l);
+  const f = (n: number) => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+  return '#' + [f(0), f(8), f(4)].map((x) => Math.round(x * 255).toString(16).padStart(2, '0')).join('');
 }

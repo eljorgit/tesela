@@ -134,6 +134,8 @@
     @for (b of textBoxes(); track b.t.id) {
       <div
         class="txt"
+        [class.handles-left]="b.handles === 'left'"
+        [class.handles-inside]="b.handles === 'inside'"
         [class.selected]="store.selectedTextId() === b.t.id"
         [style.left.px]="b.x - b.w / 2"
         [style.top.px]="b.y - b.h / 2"

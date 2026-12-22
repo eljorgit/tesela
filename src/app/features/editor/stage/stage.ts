@@ -88,7 +88,12 @@ export class Stage implements AfterViewInit, OnDestroy {
     const H = this.h();
     return this.store.texts().filter((t) => !t.hidden).map((t) => {
       const L = layoutText(t, t.size * k);
-      return { t, w: L.w, h: L.h, x: t.x * W, y: t.y * H, deg: (t.rotation * 180) / Math.PI };
+      const x = t.x * W;
+      const y = t.y * H;
+      // Si el texto se sale por la derecha, los tiradores van a la izquierda (dentro del lienzo);
+      // si además se sale por la izquierda, van dentro de la caja.
+      const handles = x + L.w / 2 + 34 <= W ? 'right' : x - L.w / 2 - 34 >= 0 ? 'left' : 'inside';
+      return { t, w: L.w, h: L.h, x, y, deg: (t.rotation * 180) / Math.PI, handles };
     });
   });
 
