@@ -54,6 +54,19 @@ import { watchErrors } from './report';
 import { startTracking, track } from './stats';
 import { CellShape, CreativeKind, CreativeLayout, creativeSupports } from './shapes';
 
+/** El estilo con el que empieza cada proyecto nuevo. */
+function defaultStyle(): StyleSettings {
+  return {
+    background: 'white',
+    color: '#111111',
+    blurSourceId: null,
+    gap: 0,
+    padding: 0,
+    radius: 0,
+    shape: 'rect',
+  };
+}
+
 export interface NoticeAction {
   label: string;
   icon?: string;
@@ -102,15 +115,7 @@ export class EditorStore {
   readonly layout = signal<LayoutNode>({ kind: 'leaf', slot: 0 });
   readonly presetId = signal<string>('L');
   readonly creative = signal<CreativeLayout | null>(null);
-  readonly style = signal<StyleSettings>({
-    background: 'white',
-    color: '#111111',
-    blurSourceId: null,
-    gap: 0,
-    padding: 0,
-    radius: 0,
-    shape: 'rect',
-  });
+  readonly style = signal<StyleSettings>(defaultStyle());
   readonly story = signal<StorySettings>({ durationMode: 'auto', manualDuration: 15, loopVideos: true });
   readonly selectedId = signal<string | null>(null);
   readonly tab = signal<PanelTab>('layouts');
@@ -1236,11 +1241,29 @@ export class EditorStore {
   }
 
   /** Lleva un texto delante o detrás de los demás. */
+  /** Si un texto puede ir más adelante o más atrás, contando las capas sueltas que tiene encima o debajo. */
+  canTextGo(id: string, dir: 1 | -1): boolean {
+    this.version();
+    const l = this.texts();
+    const i = l.findIndex((t) => t.id === id);
+    if (i < 0) return false;
+    const st = this.stickers().filter((s) => !s.cell && !s.hidden);
+    if (dir === 1) return i < l.length - 1 || st.some((s) => s.overText);
+    return i > 0 || st.some((s) => !s.overText);
+  }
+
   reorderText(id: string, dir: 1 | -1) {
     const l = [...this.texts()];
     const i = l.findIndex((t) => t.id === id);
     const j = i + dir;
-    if (i < 0 || j < 0 || j >= l.length) return;
+    if (i < 0) return;
+    // En el borde de los textos, se pasa por encima (o por debajo) de la capa suelta más cercana.
+    if (j >= l.length || j < 0) {
+      const st = this.stickers().filter((s) => !s.cell && !s.hidden);
+      const near = dir === 1 ? st.find((s) => s.overText) : [...st].reverse().find((s) => !s.overText);
+      if (near) this.updateSticker(near.id, { overText: dir === -1 });
+      return;
+    }
     [l[i], l[j]] = [l[j], l[i]];
     this.texts.set(l);
     this.touch();
@@ -2099,8 +2122,9 @@ export class EditorStore {
     this.selectedTextId.set(null);
     this.selectedId.set(null);
     this.tab.set('layouts');
-    // Un proyecto nuevo empieza sin las escenas ni la duración del anterior.
+    // Un proyecto nuevo empieza sin las escenas, la duración ni el estilo del anterior.
     this.scenes.set([]);
+    this.style.set(defaultStyle());
     this.editingScene.set(0);
     this.story.set({ durationMode: 'auto', manualDuration: 15, loopVideos: true });
     this.setClock(0);

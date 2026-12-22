@@ -173,21 +173,18 @@
 /* El nombre se corta si no cabe; el tamaño y el formato se leen siempre enteros. */
 .batch-row .info {
   display: flex;
-  gap: 6px;
+  flex-wrap: wrap;
+  column-gap: 6px;
   min-width: 0;
   .nm {
-    flex: 0 0 auto;
-    max-width: 60%;
-    min-width: min(19ch, 60%);
+    flex: 0 1 auto;
+    max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
   .sz {
-    flex: 1 1 auto;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    flex: none;
     white-space: nowrap;
     color: var(--muted);
     &::before {

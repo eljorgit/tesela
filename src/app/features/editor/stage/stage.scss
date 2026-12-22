@@ -514,3 +514,20 @@ canvas {
     margin: 4px 2px;
   }
 }
+
+/* Tiradores de un texto que no caben a la derecha del lienzo */
+.txt.handles-left .rot,
+.txt.handles-left .grow {
+  right: auto;
+  left: -30px;
+}
+.txt.handles-inside .rot,
+.txt.handles-inside .grow {
+  right: 4px;
+}
+.txt.handles-inside .rot {
+  top: 4px;
+}
+.txt.handles-inside .grow {
+  bottom: 4px;
+}

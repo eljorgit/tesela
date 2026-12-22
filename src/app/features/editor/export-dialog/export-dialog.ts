@@ -57,6 +57,8 @@ interface Result {
   styleUrl: './export-dialog.scss',
 })
 export class ExportDialog {
+  /** Si el vídeo llevará sonido (algún vídeo con audio que suene). */
+  readonly hasSound = () => this.store.media().some((m) => m.kind === 'video' && m.hasAudio && m.audioRanges.length > 0) || this.store.stickers().some((s) => !s.hidden && this.store.mediaById(s.mediaId)?.kind === 'video' && !!this.store.mediaById(s.mediaId)?.hasAudio);
   /** Nombre largo cortado por el medio, para que se vea en qué acaba («…-2.jpg»). */
   shortName(n: string) {
     return n.length > 26 ? n.slice(0, 11) + '…' + n.slice(-14) : n;

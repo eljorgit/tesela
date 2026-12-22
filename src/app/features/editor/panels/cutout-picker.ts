@@ -52,6 +52,10 @@ import { removeBackground } from '../../../core/cutout';
           class="frame"
           [class.busy]="busy()"
           [style.aspect-ratio]="m.width + ' / ' + m.height"
+          [attr.tabindex]="mode() === 'cut' ? 0 : null"
+          [attr.role]="mode() === 'cut' ? 'application' : null"
+          [attr.aria-label]="mode() === 'cut' ? tr('Foto: con las flechas mueves el punto y con Intro recortas lo que hay en él') : null"
+          (keydown)="keyPick($event)"
           (pointerdown)="down($event)"
           (pointermove)="moveP($event)"
           (pointerup)="up($event)"
@@ -106,6 +110,10 @@ import { removeBackground } from '../../../core/cutout';
     .small {
       font-size: 12px;
       margin-top: 10px;
+    }
+    .frame:focus-visible {
+      outline: 2px solid #60a5fa;
+      outline-offset: 2px;
     }
     .frame {
       position: relative;
@@ -279,6 +287,23 @@ export class CutoutPicker {
   private norm(e: PointerEvent) {
     const r = this.rect!;
     return { x: Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), y: Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)) };
+  }
+
+  /** Con teclado: las flechas mueven el punto (Mayús, más rápido) e Intro recorta lo que hay debajo. */
+  keyPick(e: KeyboardEvent) {
+    if (this.mode() !== 'cut' || this.busy()) return;
+    const step = e.shiftKey ? 0.1 : 0.025;
+    const d = this.dot() ?? { x: 0.5, y: 0.5 };
+    const mv: Record<string, [number, number]> = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
+    if (mv[e.key]) {
+      e.preventDefault();
+      const [dx, dy] = mv[e.key];
+      this.dot.set({ x: Math.min(1, Math.max(0, d.x + dx)), y: Math.min(1, Math.max(0, d.y + dy)) });
+      this.status.set(tr('Punto en {} %, {} %').replace('{}', String(Math.round(this.dot()!.x * 100))).replace('{}', String(Math.round(this.dot()!.y * 100))));
+    } else if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      this.run(d);
+    }
   }
 
   down(e: PointerEvent) {

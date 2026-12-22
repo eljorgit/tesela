@@ -1,4 +1,4 @@
-import { Component, effect, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { EditorStore, NoticeAction } from '../core/editor-store';
 
 interface Toast {
@@ -13,7 +13,7 @@ interface Toast {
   // Con un diálogo abierto, los avisos van arriba para no tapar sus botones.
   host: { '[class.top]': 'top()' },
   template: `
-    @for (t of visible(); track t.id) {
+    @for (t of shown(); track t.id) {
       <div class="toast" [class.sticky]="!!t.action" (click)="!t.action && dismiss(t.id)">
         <span class="text">{{ t.text }}</span>
         @if (t.action; as a) {
@@ -106,6 +106,9 @@ export class Toasts {
   private store = inject(EditorStore);
   readonly visible = signal<Toast[]>([]);
   readonly top = signal(false);
+  /** Con un diálogo abierto, los avisos con «Deshacer» esperan a que se cierre (no tapan su título ni sus botones). */
+  readonly dialogOpen = signal(false);
+  readonly shown = computed(() => (this.dialogOpen() ? this.visible().filter((t) => !t.action || t.action.label !== 'Deshacer') : this.visible()));
   private seen = 0;
   private n = 0;
 
@@ -127,7 +130,11 @@ export class Toasts {
   private readonly sweep = setInterval(() => {
     const v = this.visible();
     // Si se abre un diálogo con avisos a la vista, los avisos suben para no tapar sus botones.
-    if (v.length) this.top.set(!!document.querySelector('.p-dialog-mask, [role="dialog"][aria-modal="true"]'));
+    if (v.length) {
+      const open = !!document.querySelector('.p-dialog-mask, [role="dialog"][aria-modal="true"]');
+      this.top.set(open);
+      this.dialogOpen.set(open);
+    }
     const keep = v.filter((t) => !t.action?.alive || t.action.alive());
     if (keep.length !== v.length) this.visible.set(keep);
   }, 300);
