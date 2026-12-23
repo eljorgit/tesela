@@ -535,3 +535,15 @@ canvas {
 .txt.handles-inside .grow {
   bottom: -32px;
 }
+
+/* En el móvil, el botón de la vista de Instagram es más pequeño y sale por fuera de la esquina:
+   encima tapaba la esquina de la foto y los botones de la vista. */
+@media (max-width: 899px) {
+  .ig-toggle {
+    width: 32px;
+    height: 32px;
+    font-size: 14px;
+    top: 0;
+    right: -20px;
+  }
+}
