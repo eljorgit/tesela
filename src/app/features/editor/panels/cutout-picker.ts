@@ -487,7 +487,7 @@ export class CutoutPicker {
   }
 
   // ---- Deshacer y rehacer, solo de esta foto ----
-  readonly history = signal<{ trial: CutTrial | null; canvas: HTMLCanvasElement | null }[]>([{ trial: null, canvas: null }]);
+  readonly history = signal<{ trial: CutTrial | null; canvas: HTMLCanvasElement | null; mode?: 'cut' | 'erase' | 'restore' }[]>([{ trial: null, canvas: null }]);
   readonly pos = signal(0);
 
   private push() {
@@ -500,7 +500,7 @@ export class CutoutPicker {
       copy.getContext('2d')!.drawImage(cv, 0, 0);
     }
     const h = this.history().slice(0, this.pos() + 1);
-    h.push({ trial: this.trial(), canvas: copy });
+    h.push({ trial: this.trial(), canvas: copy, mode: this.mode() });
     this.history.set(h.slice(-30));
     this.pos.set(this.history().length - 1);
   }
@@ -520,12 +520,14 @@ export class CutoutPicker {
       cv.height = st.canvas.height;
       cv.getContext('2d')!.drawImage(st.canvas, 0, 0);
       this.edited.set(true);
-      if (this.mode() === 'cut') this.mode.set('erase');
+      // La herramienta con la que se hizo ese paso (Borrar o Recuperar).
+      this.mode.set(st.mode && st.mode !== 'cut' ? st.mode : this.mode() === 'cut' ? 'erase' : this.mode());
     } else {
       this.edited.set(false);
-      // Se sigue con la misma herramienta (Borrar o Recuperar), sobre el recorte de ese paso.
+      // Se sigue con la misma herramienta (Borrar o Recuperar), sobre el recorte de ese paso
+      // (o sobre el recorte que ya tenía la foto al abrir).
       if (this.mode() !== 'cut') {
-        if (st.trial) this.startEdit();
+        if (st.trial || this.media()?.cutoutEl) this.startEdit();
         else this.mode.set('cut');
       }
     }

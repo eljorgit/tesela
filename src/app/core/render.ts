@@ -240,13 +240,29 @@ export function layoutAtBase(layout: LayoutNode, style: StyleSettings, format?: 
       return lo + ((x - s * sw) / sw) * (hi - lo);
     };
     const r = computeLayout(layout, { x: 0, y: area.y, w: B.w, h: area.h }, style.gap);
+    // Un borde que cae junto a un corte se pone justo a `inner` del corte: así cada diapositiva
+    // queda centrada (el mismo margen a los dos lados) y la barra del corte cae en el hueco.
+    const near = style.gap + inner + 1;
+    const cuts = Array.from({ length: S - 1 }, (_, i) => (i + 1) * sw);
+    const snap = (x: number, end: boolean) => {
+      for (const c of cuts) {
+        if (end && x <= c + 0.5 && c - x < near) return c - inner;
+        if (!end && x >= c - 0.5 && x - c < near) return c + inner;
+      }
+      return x;
+    };
     return {
       cells: r.cells.map((c) => {
-        const x0 = map(c.x, false);
-        const x1 = map(c.x + c.w, true);
+        const x0 = snap(map(c.x, false), false);
+        const x1 = snap(map(c.x + c.w, true), true);
         return { ...c, x: x0, w: Math.max(1, x1 - x0) };
       }),
-      dividers: r.dividers.map((d) => ({ ...d, x: d.dir === 'h' ? map(d.x, false) : (map(d.x - 1, true) + map(d.x + 1, false)) / 2 })),
+      dividers: r.dividers.map((d) => {
+        if (d.dir !== 'h') return { ...d, x: (map(d.x - 1, true) + map(d.x + 1, false)) / 2 };
+        const x = map(d.x, false);
+        const c = cuts.find((c) => Math.abs(c - x) < near + style.gap);
+        return { ...d, x: c ?? x };
+      }),
     };
   }
   return computeLayout(layout, area, style.gap);
@@ -888,12 +904,12 @@ function fadeLayer(W: number, H: number) {
   const h = Math.max(1, Math.round(H));
   if (fadeCache && fadeCache.canvas.width === w && fadeCache.canvas.height === h) return fadeCache;
   let canvas: OffscreenCanvas | HTMLCanvasElement | null = null;
-  if (typeof OffscreenCanvas !== 'undefined') canvas = new OffscreenCanvas(w, h);
-  else if (typeof document !== 'undefined') {
+  // En la página, un lienzo normal (el de fuera de pantalla recortaba las formas con bordes en escalón).
+  if (typeof document !== 'undefined') {
     canvas = document.createElement('canvas');
     canvas.width = w;
     canvas.height = h;
-  }
+  } else if (typeof OffscreenCanvas !== 'undefined') canvas = new OffscreenCanvas(w, h);
   const ctx = canvas?.getContext('2d') as Ctx2D | null;
   if (!canvas || !ctx) return null;
   fadeCache = { canvas, ctx };

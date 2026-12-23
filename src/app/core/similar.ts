@@ -243,6 +243,34 @@ export function groupBySimilarity(infos: PhotoInfo[], k: number, max: number): n
     }
     if (same) break;
   }
+  // Dos fotos casi iguales van siempre juntas: si han caído en grupos distintos, una se pasa
+  // al grupo de la otra (cambiándola, si no cabe, por la que menos pinta en ese grupo).
+  const cap = Math.max(max, Math.ceil(n / k));
+  for (let i = 0; i < n; i++)
+    for (let j = i + 1; j < n; j++) {
+      if (assign[i] === assign[j] || cosine(infos[i].vec, infos[j].vec) < 0.95) continue;
+      const g = assign[i];
+      const size = assign.filter((c) => c === g).length;
+      if (size < cap) {
+        assign[j] = g;
+        continue;
+      }
+      // Cambio: la del grupo de i que menos se parece a i se va al grupo de j.
+      let out = -1;
+      let low = 2;
+      assign.forEach((c, m) => {
+        if (c !== g || m === i) return;
+        const sim = cosine(infos[m].vec, infos[i].vec);
+        if (sim < low) {
+          low = sim;
+          out = m;
+        }
+      });
+      if (out >= 0 && low < 0.95) {
+        assign[out] = assign[j];
+        assign[j] = g;
+      }
+    }
   // Renumerar por orden de aparición y quitar grupos vacíos.
   const map = new Map<number, number>();
   return assign.map((c) => {
