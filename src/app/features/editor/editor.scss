@@ -334,3 +334,14 @@
   outline: 2px solid #fff;
   outline-offset: -2px;
 }
+
+/* Con el panel plegado en el móvil, la flecha para sacarlo va a la derecha, encima de la barra:
+   en el centro tapaba el icono de «Encima». */
+@media (max-width: 899px) {
+  .side.collapsed .collapse {
+    left: auto;
+    right: 12px;
+    transform: none;
+    top: -42px;
+  }
+}
