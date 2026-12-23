@@ -65,7 +65,7 @@ const TH = 64;
       @if (store.editingScene() > 0) {
         <div class="slider-row">
           <span>Empieza</span>
-          <app-slider [min]="0" [max]="maxStart()" [step]="0.1" [ngModel]="s.start" (ngModelChange)="store.updateScene(store.editingScene(), { start: $event })" />
+          <app-slider #startSl [min]="0" [max]="maxStart()" [step]="0.1" [ngModel]="s.start" (ngModelChange)="setStart($event, startSl)" />
           <b>{{ s.start.toFixed(1) }} s</b>
         </div>
         <div class="sub-label">Transición al entrar</div>
@@ -226,6 +226,15 @@ export class LayoutPanel {
     const sc = this.store.scenes();
     return sc.length ? (sc[this.store.editingScene()] ?? null) : null;
   });
+  /** Al pasar del límite, el tirador vuelve al valor que de verdad tiene la escena. */
+  setStart(v: number, sl: { writeValue(v: number): void }) {
+    this.store.updateScene(this.store.editingScene(), { start: v });
+    setTimeout(() => {
+      const now = this.seg()?.start;
+      if (now !== undefined && Math.abs(now - v) > 1e-6) sl.writeValue(now);
+    });
+  }
+
   readonly maxStart = computed(() => Math.max(1, this.store.duration() - 0.5));
   readonly postRatios = POST_RATIOS;
   readonly maxSlides = MAX_SLIDES;

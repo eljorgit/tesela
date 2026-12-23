@@ -65,7 +65,7 @@ function splitEmojis(s: string): string[] {
           </div>
         }
         <div class="stk-list">
-          <button class="stk-thumb clear" [class.active]="!slotMedia(s) && s.clear" [attr.aria-pressed]="!slotMedia(s) && s.clear" (click)="store.setHolderClear(s.id)" title="Transparente" aria-label="Transparente">
+          <button class="stk-thumb clear" [class.active]="!slotMedia(s) && s.clear" [attr.aria-pressed]="!slotMedia(s) && s.clear" (click)="store.setHolderClear(s.id, curSlot(s))" title="Transparente" aria-label="Transparente">
             <i class="bi bi-transparency"></i>
           </button>
           @for (m of projectPhotos(); track m.id; let pi = $index) {

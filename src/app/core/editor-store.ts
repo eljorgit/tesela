@@ -199,14 +199,26 @@ export class EditorStore {
       return;
     }
     const exists = this.templates().some(
-      (x) => x.name === t.name && x.count === t.count && JSON.stringify(x.format ?? null) === JSON.stringify(t.format ?? null),
+      // Igual del todo (diseño, colores y estilo): si cambia algo, es otra plantilla.
+      (x) =>
+        x.name === t.name &&
+        x.count === t.count &&
+        JSON.stringify(x.format ?? null) === JSON.stringify(t.format ?? null) &&
+        JSON.stringify(x.layout ?? null) === JSON.stringify(t.layout ?? null) &&
+        JSON.stringify(x.creative ?? null) === JSON.stringify(t.creative ?? null) &&
+        JSON.stringify(x.style ?? null) === JSON.stringify(t.style ?? null),
     );
     if (exists) {
       this.notify(tr('Ya tenías la plantilla «{}».').replace('{}', t.name));
       return;
     }
     this.setTemplates([{ ...t, id: `t${Date.now().toString(36)}`, createdAt: Date.now() }, ...this.templates()]);
-    this.notify(`Plantilla «${t.name}» añadida a tus plantillas (para ${t.count} foto${t.count === 1 ? '' : 's'}).`);
+    // El nombre no se traduce (es del usuario).
+    this.notify(
+      tr(t.count === 1 ? 'Plantilla «{}» añadida a tus plantillas (para {} foto).' : 'Plantilla «{}» añadida a tus plantillas (para {} fotos).')
+        .replace('{}', t.name)
+        .replace('{}', String(t.count)),
+    );
   }
 
   /** Vista previa a pantalla completa. */
@@ -777,7 +789,11 @@ export class EditorStore {
   }
 
   addHolder(decoId: string) {
-    const s = this.newLayer('holder', decoId, 620);
+    // Un marco alto (tira de fotomatón…) entra entero en el lienzo, con sitio para sus tiradores.
+    const hd = holderDef(decoId);
+    const H = baseSize(this.format()).h;
+    const w = hd ? Math.min(620, (0.72 * H * hd.w) / hd.h) : 620;
+    const s = this.newLayer('holder', decoId, Math.round(w));
     // Si hay una foto elegida en el collage, se pone dentro.
     const sel = this.selected();
     if (sel && sel.kind === 'image') s.mediaId = sel.id;
@@ -866,10 +882,12 @@ export class EditorStore {
     else this.selectSticker(id);
   }
 
-  setHolderClear(id: string) {
-    const s0 = this.stickers().find((x) => x.id === id);
-    if (s0) [0, ...(s0.extra ?? []).map((_, i) => i + 1)].forEach((slot) => this.keepSlot(id, slot));
-    this.updateSticker(id, { mediaId: '', clear: true, extra: [] });
+  /** Deja transparente un hueco (solo ese: las fotos de los demás huecos se quedan). */
+  setHolderClear(id: string, slot = 0) {
+    this.keepSlot(id, slot);
+    if (slot > 0) this.setSlot(id, slot, { mediaId: '', inner: null });
+    else this.updateSticker(id, { mediaId: '', inner: null });
+    this.updateSticker(id, { clear: true });
   }
 
   /** Un vídeo con sonido que entra en un marco suena, salvo que ya suene otro. */
@@ -1032,6 +1050,8 @@ export class EditorStore {
   }
 
   selectSticker(id: string | null) {
+    // Cada marco empieza en su primer hueco.
+    if (id !== this.selectedStickerId()) this.holderSlot.set(0);
     this.selectedStickerId.set(id);
     if (id) {
       this.selectedId.set(null);
@@ -1748,7 +1768,8 @@ export class EditorStore {
     this.commitTimer = null;
     this.pendingCommit.set(false);
     const snap = this.projectBack();
-    const inverse = step.run() ?? snap;
+    // Al volver a ponerlo en la pila de deshacer, se sigue sin perder lo que se añada después.
+    const inverse = step.run() ?? (to === 'undo' ? this.keepLater(snap) : snap);
     const next: ProjectStep = { run: inverse, depth: this.depths(to) };
     (to === 'undo' ? this.projectUndo : this.projectRedo).update((l) => [...l, next]);
   }
@@ -2374,6 +2395,7 @@ export class EditorStore {
     this.style.set(defaultStyle());
     // Ni el diseño creativo (Ondas, Cristal roto…) ni el diseño elegido pasan a la historia nueva.
     this.creative.set(null);
+    this.holderSlot.set(0);
     this.presetId.set('');
     this.editingScene.set(0);
     this.story.set({ durationMode: 'auto', manualDuration: 15, loopVideos: true });
@@ -2572,7 +2594,19 @@ export class EditorStore {
     if (!m) return;
     const t = this.currentTransform(m);
     const q = Math.round(t.rotation / (Math.PI / 2)) + 1;
+    const before = t.rotation;
     t.rotation = ((q % 4) * Math.PI) / 2;
+    // Si estaba encajada entera, sigue encajada después de girar (sin recortes ni bandas a la vez).
+    const sc = this.editScene();
+    const cell = sceneGeometry(sc).find((c) => sc.items[c.slot]?.id === id);
+    if (cell && t.scale < 0.999) {
+      const was = containScale(cell, m, before);
+      if (Math.abs(t.scale - was) < 0.01) {
+        t.scale = containScale(cell, m, t.rotation);
+        t.x = 0;
+        t.y = 0;
+      }
+    }
     this.applyTransform(m, t);
   }
 
@@ -2637,7 +2671,15 @@ export class EditorStore {
     m.trimStart = a;
     m.trimEnd = b;
     this.touch();
+    // Al soltar: el momento actual vuelve dentro de la historia (que puede haberse acortado)
+    // y el lienzo enseña ese momento, no el último fotograma que se vio al recortar.
+    if (this.trimTimer) clearTimeout(this.trimTimer);
+    this.trimTimer = setTimeout(() => {
+      this.trimTimer = null;
+      if (!this.playing()) this.seek(Math.min(this.time(), Math.max(0, this.duration() - 0.05)));
+    }, 350);
   }
+  private trimTimer: ReturnType<typeof setTimeout> | null = null;
 
   // -------------------------------------------------------------------------
   // Tiempo de cada vídeo: relleno, inicio y pausas
@@ -2808,6 +2850,18 @@ export class EditorStore {
   }
 
   /** La escena que se edita es la que se ve en ese instante (y sus barras, las suyas). */
+  /** Si lo que se ve ahora es la escena que se edita (si no, sus barras no se enseñan: quedarían sueltas). */
+  readonly showsEditing = computed(() => {
+    const sc = this.scenes();
+    if (sc.length < 2) return true;
+    const t = this.time();
+    let i = 0;
+    sc.forEach((s, j) => {
+      if (s.start <= t + 1e-6) i = j;
+    });
+    return i === this.editingScene();
+  });
+
   private followScene() {
     const sc = this.scenes();
     if (this.restoring || sc.length < 2) return;

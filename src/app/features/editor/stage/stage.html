@@ -171,7 +171,7 @@
       <div class="guide h dashed" [style.top.px]="y"></div>
     }
     <!-- Las barras son de la escena que se edita: durante la reproducción, o si se ve otra escena, no se dibujan. -->
-    @for (dv of layerActive() || store.playing() ? [] : dividers(); track $index) {
+    @for (dv of layerActive() || store.playing() || !store.showsEditing() ? [] : dividers(); track $index) {
       <div
         class="divider"
         [class.vertical]="dv.d.dir === 'h'"

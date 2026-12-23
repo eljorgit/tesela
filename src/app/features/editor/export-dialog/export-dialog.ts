@@ -264,7 +264,7 @@ export class ExportDialog {
       this.stage.set(prefix + 'Creando la portada…');
       this.store.seek(cover);
       await new Promise((res) => setTimeout(res, 450));
-      const imgs = await exportImage(scene, media, out.res, 'jpeg', cover);
+      const imgs = await exportImage(scene, media, out.res, 'jpeg', Math.min(cover, Math.max(0, this.store.duration() - 0.05)));
       imgs.forEach((blob, i) =>
         results.push({
           blob,
