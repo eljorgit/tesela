@@ -873,9 +873,10 @@
   .font {
     padding: 8px 4px;
     font-size: 15px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    /* Un nombre largo en una letra ancha («Moderna ancha») pasa a dos líneas en vez de cortarse. */
+    white-space: normal;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
     letter-spacing: -0.01em;
   }
 }
@@ -1109,4 +1110,16 @@
 .tools.wide-one .tool {
   flex: 1;
   min-height: 44px;
+}
+
+/* Miniatura de marco que aún llega (primera visita): la casilla late en vez de quedarse vacía. */
+.deco-grid img.wait {
+  animation: thumb-wait 1.2s ease-in-out infinite;
+  background: #27272a;
+  border-radius: 6px;
+}
+@keyframes thumb-wait {
+  50% {
+    background: #3f3f46;
+  }
 }

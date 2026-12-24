@@ -422,6 +422,7 @@ export const EN: Record<string, string> = {
     'Add titles, quotes or emojis on top of the collage. In a carousel, a text can cross from one slide to the next.',
   'Toca un texto del lienzo para editarlo.': 'Tap a text on the canvas to edit it.',
   'Texto: {}': 'Text: {}',
+  'Código QR': 'QR code',
   'En un carrusel, un texto puede cruzar de una diapositiva a otra.': 'In a carousel, a text can cross from one slide to the next.',
   'La foto que añadiste después se queda aquí.': 'The photo you added afterwards stays here.',
   'Las {} fotos que añadiste después se quedan aquí.': 'The {} photos you added afterwards stay here.',

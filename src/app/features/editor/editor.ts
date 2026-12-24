@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { Button } from 'primeng/button';
 import { AppSlider } from '../../shared/slider';
 import { EditorStore, PanelTab } from '../../core/editor-store';
-import { fmtTime } from '../../core/format';
+import { fmtTime, n1 } from '../../core/format';
 import { ExportDialog } from './export-dialog/export-dialog';
 import { AudioPanel } from './panels/audio-panel';
 import { CellPanel } from './panels/cell-panel';
@@ -32,7 +32,7 @@ function readCollapsed() {
   styleUrl: './editor.scss',
 })
 export class Editor {
-  readonly secText = (v: number) => `${(v ?? 0).toFixed(1)} s`;
+  readonly secText = (v: number) => `${n1(v ?? 0)} s`;
 
   // Al elegir otra foto, capa o texto (o cambiar de pestaña), el panel empieza arriba:
   // así se ve qué hay elegido y sus primeros ajustes.

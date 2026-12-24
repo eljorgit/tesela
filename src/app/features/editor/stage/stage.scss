@@ -430,7 +430,8 @@ canvas {
   position: absolute;
   /* Fuera de la caja, para no tapar las últimas letras del texto. */
   right: -30px;
-  top: -16px;
+  /* En una caja baja (lienzo pequeño, una línea) no se pisa con el de agrandar: quedan 4 px entre los dos. */
+  top: min(-16px, calc(50% - 30px));
   width: 26px;
   height: 26px;
   border-radius: 50%;
@@ -450,7 +451,7 @@ canvas {
 .grow {
   position: absolute;
   right: -30px;
-  bottom: -16px;
+  bottom: min(-16px, calc(50% - 30px));
   width: 26px;
   height: 26px;
   border-radius: 50%;

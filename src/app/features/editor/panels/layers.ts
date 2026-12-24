@@ -1,7 +1,7 @@
 import { tr } from '../../../core/i18n';
 import { Component, computed, inject, signal } from '@angular/core';
 import { EditorStore } from '../../../core/editor-store';
-import { holderDef, holderThumb, stickerDef, thumbUrl } from '../../../core/decor';
+import { customText, holderDef, holderThumb, stickerDef, svgWithTexts, thumbUrl } from '../../../core/decor';
 import { Sticker, TextItem } from '../../../core/models';
 
 type Row =
@@ -424,13 +424,13 @@ export class Layers {
   }
 
   private nameOf(s: Sticker) {
-    if (s.kind === 'deco') return stickerDef(s.decoId!)?.label ?? 'Pegatina';
+    if (s.kind === 'deco') return customText(s.texts) ?? stickerDef(s.decoId!)?.label ?? 'Pegatina';
     if (s.kind === 'holder') return holderDef(s.decoId!)?.label ?? 'Marco';
     return s.cut ? 'Foto sin fondo' : 'Foto';
   }
 
   private thumbOf(s: Sticker): string {
-    if (s.kind === 'deco') return thumbUrl(stickerDef(s.decoId!)?.svg ?? '');
+    if (s.kind === 'deco') return thumbUrl(svgWithTexts(stickerDef(s.decoId!)?.svg ?? '', s.texts));
     if (s.kind === 'holder') {
       const h = holderDef(s.decoId!);
       return h ? holderThumb(h) : '';

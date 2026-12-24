@@ -130,7 +130,8 @@ let measureCtx: CanvasRenderingContext2D | null = null;
 /** Ancho máximo de un texto antes de pasar a la línea siguiente (en la base): casi todo el lienzo
  *  (en un carrusel, la tira entera: un texto puede seguir cruzando de una diapositiva a otra). */
 export function textWrapWidth(format?: Format) {
-  return baseSize(format).w * 0.9;
+  // En un carrusel, el ancho de una diapositiva (no el de toda la tira).
+  return (baseSize(format).w / slideCount(format)) * 0.9;
 }
 
 /**
@@ -427,10 +428,13 @@ function drawFrame(ctx: Ctx2D, W: number, H: number, style: StyleSettings, forma
     return;
   }
   // Marcos de encima: uno por diapositiva en un carrusel.
+  // Con margen, el marco va alrededor de las fotos (no en el margen): así sus letreros no quedan
+  // medio fuera ni se pierden sobre un margen del mismo color.
+  const p = Math.min(style.padding * k, sw * 0.3, H * 0.3);
   for (let s = 0; s < n; s++) {
     ctx.save();
-    ctx.translate(s * sw, 0);
-    drawOverlayFrame(ctx, kind, sw, H, u, color);
+    ctx.translate(s * sw + p, p);
+    drawOverlayFrame(ctx, kind, sw - 2 * p, H - 2 * p, Math.min(sw - 2 * p, H - 2 * p), color);
     ctx.restore();
   }
   ctx.restore();

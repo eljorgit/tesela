@@ -74,7 +74,7 @@ import { removeBackground } from '../../../core/cutout';
           <!-- Con retoques hechos, también en «Quedarse con esto» se ve el resultado retocado. -->
           <canvas #editCv class="edit" [style.display]="mode() === 'cut' && !edited() ? 'none' : 'block'"></canvas>
           @if (cursor(); as c) {
-            @if (tool() === 'brush' || mode() === 'cut') {
+            @if (tool() === 'brush' && mode() !== 'cut') {
             <span class="brush" [style.left.%]="c.x * 100" [style.top.%]="c.y * 100" [style.width.%]="brush() * 200" [style.aspect-ratio]="1"></span>
             }
           }
@@ -529,15 +529,20 @@ export class CutoutPicker {
       cv.height = st.canvas.height;
       cv.getContext('2d')!.drawImage(st.canvas, 0, 0);
       this.edited.set(true);
-      // La herramienta con la que se hizo ese paso (Borrar o Recuperar).
-      this.mode.set(st.mode && st.mode !== 'cut' ? st.mode : this.mode() === 'cut' ? 'erase' : this.mode());
+      // Se sigue con la herramienta elegida (Borrar o Recuperar): deshacer no la cambia.
+      // Solo si se estaba en «Quedarse con esto» se pasa a la del paso.
+      if (this.mode() === 'cut') this.mode.set(st.mode && st.mode !== 'cut' ? st.mode : 'erase');
     } else {
       this.edited.set(false);
       // Se sigue con la misma herramienta (Borrar o Recuperar), sobre el recorte de ese paso
       // (o sobre el recorte que ya tenía la foto al abrir).
       if (this.mode() !== 'cut') {
         if (st.trial || this.media()?.cutoutEl) this.startEdit();
-        else this.mode.set('cut');
+        else {
+          this.mode.set('cut');
+          // Sin pincel: no queda su anillo pintado encima de la foto.
+          this.cursor.set(null);
+        }
       }
     }
   }

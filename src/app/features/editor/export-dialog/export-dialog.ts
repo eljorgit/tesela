@@ -21,7 +21,7 @@ import {
   exportVideo,
   maxBitrate,
 } from '../../../core/exporter';
-import { fmtBytes, fmtTime } from '../../../core/format';
+import { fmtBytes, fmtTime, n1 } from '../../../core/format';
 
 function defaultName() {
   const d = new Date();
@@ -66,6 +66,10 @@ export class ExportDialog {
 
   readonly store = inject(EditorStore);
   readonly visible = model(false);
+  /** Al abrirse se para la reproducción: el momento para la portada es el que se estaba viendo. */
+  private pauseOnOpen = effect(() => {
+    if (this.visible()) untracked(() => this.store.playing() && this.store.pause());
+  });
   readonly intent = input<ExportIntent>(null);
   readonly shareIcon = SHARE_ICON;
   readonly isApple = IS_APPLE;
@@ -313,7 +317,20 @@ export class ExportDialog {
   }
 
   /** Enviar a otro dispositivo (con un QR) lo que se acaba de exportar. */
+  readonly n1 = n1;
   readonly offerOpen = signal(false);
+  /** Al cerrar «Enviar a otro dispositivo», el foco vuelve al botón que lo abrió. */
+  private offerFrom: HTMLElement | null = null;
+  openOffer() {
+    this.offerFrom = document.activeElement as HTMLElement | null;
+    this.offerOpen.set(true);
+  }
+  private offerBack = effect(() => {
+    if (this.offerOpen() || !this.offerFrom) return;
+    const el = this.offerFrom;
+    this.offerFrom = null;
+    setTimeout(() => (el.isConnected ? el : (document.querySelector('.result-actions .p-button') as HTMLElement | null))?.focus(), 60);
+  });
   readonly offerFiles = computed(() => {
     const r = this.result();
     const list = r ? [r] : this.batch();

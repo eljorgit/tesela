@@ -1,5 +1,7 @@
 import { Component, effect, inject } from '@angular/core';
 import { SwUpdate } from '@angular/service-worker';
+import { PrimeNG } from 'primeng/config';
+import { lang } from './core/i18n';
 import { EditorStore } from './core/editor-store';
 import { Editor } from './features/editor/editor';
 import { Home } from './features/home/home';
@@ -47,6 +49,18 @@ export class App {
   constructor() {
     // En la portada se ve la página completa (con scroll); en el editor, solo la app.
     effect(() => document.body.classList.toggle('home', !this.sending && !this.fetching && !this.store.media().length));
+    // Lo que PrimeNG dice solo al lector de pantalla (nombre de la lista, «1 elegido»…), en el idioma de la página.
+    const png = inject(PrimeNG);
+    effect(() => {
+      const es = lang() === 'es';
+      png.setTranslation({
+        selectionMessage: es ? '{0} elegido' : '{0} selected',
+        emptySelectionMessage: es ? 'Nada elegido' : 'Nothing selected',
+        emptyMessage: es ? 'Sin opciones' : 'No options',
+        emptyFilterMessage: es ? 'Sin resultados' : 'No results',
+        aria: { listLabel: es ? 'Opciones' : 'Options', close: es ? 'Cerrar' : 'Close' },
+      });
+    });
     if (!this.sending && !this.fetching) this.store.restoreSession();
     this.store.importTemplateFromUrl();
     // Aviso cuando se ha descargado una versión nueva de la web.

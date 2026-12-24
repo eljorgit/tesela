@@ -1,7 +1,13 @@
 import { lang } from './i18n';
+/** Un decimal, con coma en español («2,3»). */
+export function n1(v: number): string {
+  const t = (v ?? 0).toFixed(1);
+  return lang() === 'en' ? t : t.replace('.', ',');
+}
+
 export function fmtTime(s: number): string {
   if (!isFinite(s) || s < 0) s = 0;
-  if (s < 60) return `${s.toFixed(1)} s`;
+  if (s < 60) return `${n1(s)} s`;
   const m = Math.floor(s / 60);
   const r = Math.floor(s % 60);
   return `${m}:${r.toString().padStart(2, '0')}`;

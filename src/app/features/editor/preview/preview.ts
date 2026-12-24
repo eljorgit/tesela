@@ -151,16 +151,21 @@ const PHOTO_SECONDS = 5;
       left: 50%;
       transform: translateX(-50%);
       display: flex;
-      gap: 6px;
+      gap: 0;
       pointer-events: none;
     }
+    /* Cada punto se pulsa en 24×24 px como mínimo (el puntito se ve igual de pequeño). */
     .dots .dot {
       pointer-events: auto;
       background: none;
       border: none;
-      padding: 6px 2px;
+      padding: 0;
+      width: 24px;
+      height: 24px;
       cursor: pointer;
       display: flex;
+      align-items: center;
+      justify-content: center;
     }
     .sr-only {
       position: absolute;

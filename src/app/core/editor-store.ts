@@ -46,7 +46,7 @@ import {
 import { previewDrawable } from './frame-cache';
 import { lang, tr } from './i18n';
 import { NoPersonError, removeBackground, prefetchCutoutModels } from './cutout';
-import { holderCanvas, holderDef, holderThumb, stickerCanvas } from './decor';
+import { holderCanvas, holderDef, holderThumb, stickerCanvas, forgetDecorCanvases } from './decor';
 import { holePath } from './holders';
 import { alphaBox, croppedCanvas, shapeSvgPath } from './crop-shape';
 import { straightenDeg } from './straighten';
@@ -188,8 +188,11 @@ export class EditorStore {
     this.layout.set(JSON.parse(JSON.stringify(t.layout)));
     this.creative.set(t.creative ? { ...t.creative } : null);
     // Si la plantilla es uno de los diseños de la lista, queda marcado.
-    const json = JSON.stringify(t.layout);
-    this.presetId.set(t.creative ? '' : (this.presets().find((p) => JSON.stringify(p.node) === json)?.id ?? ''));
+    // (Comparado sin los decimales que un enlace no guarda: si no, la de un enlace no se reconocía.)
+    const json = canon(t.layout);
+    const match = t.creative ? undefined : this.presets().find((p) => canon(p.node) === json);
+    this.presetId.set(match?.id ?? '');
+    if (match) this.layout.set(cloneLayout(match.node));
     this.style.set({ ...t.style, blurSourceId: null });
     this.touch();
   }
@@ -619,7 +622,17 @@ export class EditorStore {
     // La forma de las celdas también es de cada escena.
     if (seg.shape !== undefined) this.style.update((st) => ({ ...st, shape: seg.shape }));
     this.version.update((v) => v + 1);
-    this.seek(Math.min(this.duration(), seg.start + (i > 0 && seg.transition !== 'cut' ? TRANSITION_S : 0) + 0.05));
+    this.seek(this.sceneSeekAt(i));
+  }
+
+  /** Momento en que la escena i ya se ve entera, sin pasarse nunca a la siguiente (escenas más cortas que la transición). */
+  private sceneSeekAt(i: number): number {
+    const sc = this.scenes();
+    const seg = sc[i];
+    if (!seg) return 0;
+    let t = seg.start + (i > 0 && seg.transition !== 'cut' ? TRANSITION_S : 0) + 0.05;
+    if (i < sc.length - 1) t = Math.min(t, sc[i + 1].start - 0.05);
+    return Math.max(0, Math.min(this.duration(), t));
   }
 
   updateScene(i: number, patch: Partial<Pick<SceneSegment, 'start' | 'transition' | 'focus'>>) {
@@ -637,7 +650,7 @@ export class EditorStore {
     this.scenes.set(sc);
     // Se va a donde ya se ve entera (pasada su transición), para que sus barras caigan en sus líneas.
     if (patch.start !== undefined)
-      this.seek(Math.min(this.duration(), sc[i].start + (i > 0 && sc[i].transition !== 'cut' ? TRANSITION_S : 0) + 0.05));
+      this.seek(this.sceneSeekAt(i));
     this.touch();
   }
 
@@ -785,6 +798,7 @@ export class EditorStore {
     if (typeof document === 'undefined' || !document.fonts) return null;
     const redo = () => {
       // Se rehacen sin quitar los de ahora (así no parpadean mientras tanto).
+      forgetDecorCanvases();
       this.layerArt.forEach((a) => (a.key = ''));
       this.version.update((v) => v + 1);
     };
@@ -2423,6 +2437,8 @@ export class EditorStore {
   /** Deja el editor vacío (sin tocar lo guardado). */
   private resetEditor() {
     this.pause();
+    // La vista vuelve a verse entera (el zoom de la historia anterior no se hereda).
+    this.viewZoom.set(1);
     this.parked.set([]);
     this.registry.forEach(disposeMedia);
     this.registry.clear();
