@@ -103,6 +103,16 @@ async function loadVideo(file: File, url: string, id: string): Promise<MediaItem
   }
   const hasAudio = await probeAudio(file);
   const duration = isFinite(v.duration) ? v.duration : 0;
+  // La miniatura ya está hecha: el vídeo vuelve al principio (si no, el lienzo enseña 0,1 s con el contador en 0,0 s).
+  const thumb = makeThumb(v, v.videoWidth, v.videoHeight);
+  try {
+    if (v.currentTime > 0) {
+      v.currentTime = 0;
+      await once(v, 'seeked', 2000);
+    }
+  } catch {
+    /* da igual */
+  }
   return {
     id,
     kind: 'video',
@@ -112,7 +122,7 @@ async function loadVideo(file: File, url: string, id: string): Promise<MediaItem
     width: v.videoWidth,
     height: v.videoHeight,
     el: v,
-    thumb: makeThumb(v, v.videoWidth, v.videoHeight),
+    thumb,
     transform: { ...DEFAULT_TRANSFORM },
     keyframes: [],
     ease: 'smooth',

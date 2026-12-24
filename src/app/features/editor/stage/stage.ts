@@ -16,7 +16,7 @@ import { EditorStore } from '../../../core/editor-store';
 import { DividerInfo, LayoutNode, MIN_SIZE, SplitNode, parentOf, transposableCount, transposeGrid } from '../../../core/layout';
 import { CellTransform, TextItem, slideHeight, sourceEl } from '../../../core/models';
 import { previewDrawable } from '../../../core/frame-cache';
-import { Drawable, layoutAtBase, layoutText, renderScene, sceneGeometry } from '../../../core/render';
+import { Drawable, layoutAtBase, layoutText, textWrapWidth, renderScene, sceneGeometry } from '../../../core/render';
 import { polyToSvg } from '../../../core/shapes';
 import { tr } from '../../../core/i18n';
 
@@ -89,7 +89,7 @@ export class Stage implements AfterViewInit, OnDestroy {
     const W = this.w();
     const H = this.h();
     return this.store.texts().filter((t) => !t.hidden).map((t) => {
-      const L = layoutText(t, t.size * k);
+      const L = layoutText(t, t.size * k, undefined, textWrapWidth(this.store.format()) * k);
       const x = t.x * W;
       const y = t.y * H;
       // Si el texto se sale por la derecha, los tiradores van a la izquierda (dentro del lienzo);
@@ -598,7 +598,7 @@ export class Stage implements AfterViewInit, OnDestroy {
       g.moved = true;
       const rot = snapAngle(g.base.rotation + (ang - ang0));
       const cellR = this.cells().find((c) => c.id === m.id);
-      this.rotGuide.set(isLevel(rot) && Math.abs(rot - g.base.rotation) > 1e-6 && cellR ? { x: cellR.x + cellR.w / 2, y: cellR.y + cellR.h / 2 } : null);
+      this.rotGuide.set(isLevel(rot) && cellR ? { x: cellR.x + cellR.w / 2, y: cellR.y + cellR.h / 2 } : null);
       this.store.applyTransform(m, {
         scale: clamp(g.base.scale * (d / d0), 0.2, 12),
         rotation: rot,
@@ -775,7 +775,7 @@ export class Stage implements AfterViewInit, OnDestroy {
       const rot = snapAngle(g.base.rotation + (ang - ang0));
       const nx = g.base.x + (mid.x - mid0.x) / W;
       const ny = g.base.y + (mid.y - mid0.y) / H;
-      this.rotGuide.set(isLevel(rot) && Math.abs(rot - g.base.rotation) > 1e-6 ? { x: nx * W, y: ny * H } : null);
+      this.rotGuide.set(isLevel(rot) ? { x: nx * W, y: ny * H } : null);
       this.setLayer(g.kind, g.id, {
         size: clamp(g.base.size * (d / d0), g.kind === 'text' ? 16 : 60, g.kind === 'text' ? 900 : 4000),
         rotation: rot,

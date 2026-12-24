@@ -48,7 +48,7 @@
       <div
         class="cell"
         [attr.data-id]="c.id"
-        [class.selected]="store.tab() === 'cell' && store.selectedId() === c.id"
+        [class.selected]="store.tab() === 'cell' && store.selectedId() === c.id && store.showsEditing()"
         [class.swap-source]="swapDrag()?.fromId === c.id"
         [class.swap-target]="swapDrag()?.overId === c.id"
         [style.left.px]="c.x"

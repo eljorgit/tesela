@@ -109,6 +109,28 @@ export type PanelTab = 'layouts' | 'style' | 'text' | 'audio' | 'cell';
  * Estado del editor. Los objetos MediaItem y el árbol de diseño se mutan en sitio
  * (gestos a 60 fps) y se avisa con `touch()` para que la vista se actualice.
  */
+/**
+ * Forma fija de un valor para compararlo: claves en orden, sin vacíos y con los números
+ * redondeados (un enlace de plantilla no guarda todos los decimales ni los campos vacíos).
+ */
+function canon(v: unknown): string {
+  const norm = (x: unknown): unknown => {
+    if (x === null || x === undefined) return undefined;
+    if (typeof x === 'number') return Math.round(x * 1000) / 1000;
+    if (Array.isArray(x)) return x.map(norm);
+    if (typeof x === 'object') {
+      const o: Record<string, unknown> = {};
+      for (const k of Object.keys(x as object).sort()) {
+        const n = norm((x as Record<string, unknown>)[k]);
+        if (n !== undefined && n !== false && n !== '') o[k] = n;
+      }
+      return o;
+    }
+    return x;
+  };
+  return JSON.stringify(norm(v) ?? null);
+}
+
 type ProjectStep = { run: () => (() => void) | void; depth: number[] };
 
 @Injectable({ providedIn: 'root' })
@@ -203,10 +225,10 @@ export class EditorStore {
       (x) =>
         x.name === t.name &&
         x.count === t.count &&
-        JSON.stringify(x.format ?? null) === JSON.stringify(t.format ?? null) &&
-        JSON.stringify(x.layout ?? null) === JSON.stringify(t.layout ?? null) &&
-        JSON.stringify(x.creative ?? null) === JSON.stringify(t.creative ?? null) &&
-        JSON.stringify(x.style ?? null) === JSON.stringify(t.style ?? null),
+        sameFormat(x.format, t.format) &&
+        canon(x.layout) === canon(t.layout) &&
+        canon(x.creative) === canon(t.creative) &&
+        canon({ ...x.style, blurSourceId: null }) === canon({ ...t.style, blurSourceId: null }),
     );
     if (exists) {
       this.notify(tr('Ya tenías la plantilla «{}».').replace('{}', t.name));
@@ -539,7 +561,7 @@ export class EditorStore {
   /** Escenas con la que se está editando ya al día. */
   private liveScenes(): SceneSegment[] {
     const i = this.editingScene();
-    return this.scenes().map((s, j) => (j === i ? { ...s, layout: this.layout(), creative: this.creative(), presetId: this.presetId() } : s));
+    return this.scenes().map((s, j) => (j === i ? { ...s, layout: this.layout(), creative: this.creative(), presetId: this.presetId(), shape: this.style().shape } : s));
   }
 
   /** La escena que se está editando, tal como se ve (para el lienzo y sus barras). */
@@ -559,7 +581,7 @@ export class EditorStore {
     const cur = this.liveScenes();
     const base: SceneSegment[] = cur.length
       ? cur
-      : [{ start: 0, layout: cloneLayout(this.layout()), presetId: this.presetId(), creative: this.creative(), focus: null, transition: 'cut' }];
+      : [{ start: 0, layout: cloneLayout(this.layout()), presetId: this.presetId(), creative: this.creative(), focus: null, transition: 'cut', shape: this.style().shape }];
     const last = base[base.length - 1].start;
     if (!this.hasVideo() && this.story().manualDuration < last + 4) this.setStory({ manualDuration: Math.min(MAX_STORY_SECONDS, last + 6) });
     const dur = this.isVideo() ? this.duration() : this.story().manualDuration;
@@ -576,6 +598,7 @@ export class EditorStore {
       creative: null,
       focus: null,
       transition: 'morph',
+      shape: this.style().shape,
     };
     const all = [...base, seg].sort((a, b) => a.start - b.start);
     this.scenes.set(all);
@@ -593,6 +616,8 @@ export class EditorStore {
     this.layout.set(seg.layout);
     this.creative.set(seg.creative);
     this.presetId.set(seg.presetId);
+    // La forma de las celdas también es de cada escena.
+    if (seg.shape !== undefined) this.style.update((st) => ({ ...st, shape: seg.shape }));
     this.version.update((v) => v + 1);
     this.seek(Math.min(this.duration(), seg.start + (i > 0 && seg.transition !== 'cut' ? TRANSITION_S : 0) + 0.05));
   }
@@ -755,6 +780,18 @@ export class EditorStore {
   }
 
   /** Prepara el dibujo de una pegatina o un marco (en segundo plano) y repinta al acabar. */
+  /** Cuando llega una letra (primera visita), los marcos y pegatinas con texto se vuelven a pintar. */
+  private fontsWatch = (() => {
+    if (typeof document === 'undefined' || !document.fonts) return null;
+    const redo = () => {
+      // Se rehacen sin quitar los de ahora (así no parpadean mientras tanto).
+      this.layerArt.forEach((a) => (a.key = ''));
+      this.version.update((v) => v + 1);
+    };
+    document.fonts.addEventListener('loadingdone', redo);
+    return redo;
+  })();
+
   private buildArt(s: Sticker) {
     const key = this.artKey(s);
     const tag = s.id + key;
@@ -1439,7 +1476,7 @@ export class EditorStore {
       layout: first ? first.layout : this.layout(),
       presetId: first ? first.presetId : this.presetId(),
       creative: first ? (first.creative ?? null) : this.creative(),
-      style: this.style(),
+      style: first && first.shape !== undefined ? { ...this.style(), shape: first.shape } : this.style(),
       story: this.story(),
       fmt: this.format(),
       media: this.media().map((m) => ({
@@ -1915,6 +1952,8 @@ export class EditorStore {
       this.layout.set(scenes[at].layout);
       this.creative.set(scenes[at].creative ?? null);
       this.presetId.set(scenes[at].presetId);
+      const sh = scenes[at].shape;
+      if (sh !== undefined) this.style.update((st) => ({ ...st, shape: sh }));
     }
     if (!this.texts().some((t) => t.id === this.selectedTextId())) this.selectedTextId.set(null);
     if (this.texts().length) this.ensureFonts();
@@ -2893,6 +2932,8 @@ export class EditorStore {
     this.layout.set(seg.layout);
     this.creative.set(seg.creative);
     this.presetId.set(seg.presetId);
+    // La forma de las celdas también es de cada escena.
+    if (seg.shape !== undefined) this.style.update((st) => ({ ...st, shape: seg.shape }));
     this.version.update((v) => v + 1);
   }
 

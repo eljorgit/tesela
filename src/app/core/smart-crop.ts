@@ -56,9 +56,11 @@ async function detectors() {
             minDetectionConfidence: 0.5,
           }),
         );
-        const object = await make((delegate) =>
+        // El de objetos va siempre en CPU: su modelo (int8) en la GPU se crea bien pero luego
+        // no encuentra nada en algunos navegadores, y todo acababa en «lo que más destaca».
+        const object = await make(() =>
           vision.ObjectDetector.createFromOptions(files, {
-            baseOptions: { modelAssetPath: base + 'models/efficientdet_lite0.tflite', delegate },
+            baseOptions: { modelAssetPath: base + 'models/efficientdet_lite0.tflite', delegate: 'CPU' },
             runningMode: 'IMAGE',
             scoreThreshold: 0.35,
             maxResults: 5,

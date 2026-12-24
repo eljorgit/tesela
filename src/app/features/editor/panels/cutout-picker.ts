@@ -15,6 +15,7 @@ import { removeBackground } from '../../../core/cutout';
   imports: [Button, Dialog, ChipSelect],
   template: `
     <p-dialog
+      styleClass="cutout-dlg"
       header="Quitar el fondo"
       [visible]="visible()"
       (visibleChange)="visible.set($event)"
@@ -341,7 +342,7 @@ export class CutoutPicker {
 
   /** De un punto de la foto (0..1) a su sitio en el marco (que puede tener bandas a los lados). */
   private toFrame(p: { x: number; y: number }) {
-    const fr = document.querySelector('app-cutout-picker .frame') as HTMLElement | null;
+    const fr = document.querySelector('.cutout-dlg .frame') as HTMLElement | null;
     const cv = this.editCv()?.nativeElement;
     if (!fr || !cv?.width) return p;
     const W = fr.clientWidth;
@@ -510,14 +511,15 @@ export class CutoutPicker {
     if (!st) return;
     this.pos.set(i);
     this.trial.set(st.trial);
+    this.stroke.set([]);
     // El mensaje habla del paso al que se ha vuelto (si ya no hay recorte, no dice «Recortado»).
     if (!st.trial) this.status.set('');
     // El foco no se pierde: vuelve a la foto (con teclado se sigue desde ahí).
     // (Con un poco de espera: al deshacer el primer recorte, la foto se vuelve a pintar y el botón se apaga.)
     const refocus = () => {
       const a = document.activeElement as HTMLElement | null;
-      if (a && a !== document.body && !(a as HTMLButtonElement).disabled && a.closest('app-cutout-picker')) return;
-      (document.querySelector('app-cutout-picker .frame') as HTMLElement | null)?.focus();
+      if (a && a !== document.body && !(a as HTMLButtonElement).disabled && a.closest('.cutout-dlg')) return;
+      (document.querySelector('.cutout-dlg .frame') as HTMLElement | null)?.focus();
     };
     setTimeout(refocus, 0);
     setTimeout(refocus, 120);
@@ -553,6 +555,8 @@ export class CutoutPicker {
   });
 
   setMode(m: 'cut' | 'erase' | 'restore') {
+    // El contorno del lazo es solo para elegir qué recortar: al retocar ya no se enseña.
+    if (m !== 'cut') this.stroke.set([]);
     if (m !== 'cut' && this.mode() === 'cut' && !this.edited()) this.startEdit();
     this.mode.set(m);
   }
