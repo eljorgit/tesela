@@ -151,8 +151,11 @@ export function startTranslation(root: Element = document.body) {
   }).observe(root, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRS });
 }
 
-/** Cambia de idioma sin recargar: traduce la página y pone la dirección del otro idioma. */
-export function setLang(l: Lang) {
+/**
+ * Cambia de idioma sin recargar: traduce la página y pone la dirección del otro idioma.
+ * Con `address` en false solo traduce: la dirección y la cabecera las pone quien cambia de página (pages.ts).
+ */
+export function setLang(l: Lang, address = true) {
   try {
     localStorage.setItem('tesela.lang', l);
   } catch {
@@ -161,6 +164,12 @@ export function setLang(l: Lang) {
   if (l === lang()) return;
   lang.set(l);
   document.documentElement.lang = l;
+  if (address) setAddress(l);
+  document.querySelectorAll<HTMLAnchorElement>('a[data-es][data-en]').forEach((a) => a.setAttribute('href', a.dataset[l]!));
+  translateNode(document.body);
+}
+
+function setAddress(l: Lang) {
   // La base pasa a ser absoluta (la raíz de la web) para que los recursos se sigan cargando bien.
   const base = document.querySelector('base');
   const root = new URL(base?.getAttribute('href') ?? './', document.baseURI).href;
@@ -172,13 +181,5 @@ export function setLang(l: Lang) {
     document.querySelector('link[rel="canonical"]')?.setAttribute('href', target);
     document.querySelector('meta[property="og:url"]')?.setAttribute('content', target);
   }
-  document.querySelectorAll<HTMLAnchorElement>('a[data-es][data-en]').forEach(a => a.href = a.dataset[l]!);
-  translateNode(document.body);
-  // Enlaces a páginas que existen en los dos idiomas (privacidad): al del idioma elegido.
-  document.querySelectorAll<HTMLAnchorElement>('a[href]').forEach((a) => {
-    const h = a.getAttribute('href')!;
-    if (/(^|\/)privacidad\/$/.test(h) && l === 'en') a.setAttribute('href', new URL('en/privacy/', root).pathname);
-    else if (/(^|\/)en\/privacy\/$/.test(h) && l === 'es') a.setAttribute('href', new URL('privacidad/', root).pathname);
-  });
   document.title = l === 'en' ? toEn(document.title) : toEs(document.title);
 }

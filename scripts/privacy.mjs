@@ -1,19 +1,16 @@
 // Página de privacidad y condiciones, en español (/privacidad/) e inglés (/en/privacy/).
 // Direcciones limpias (sin .html); /privacidad.html redirige a la nueva.
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 
-const SITE = 'https://tesela.malvioapps.com';
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 const T = {
   es: {
     lang: 'es',
     path: 'privacidad/',
-    root: '../',
     title: 'Privacidad y condiciones',
     desc: 'Cómo trata tesela tus fotos y vídeos (no salen de tu dispositivo) y las condiciones de uso.',
     updated: 'Última actualización: 20 de diciembre de 2026',
-    back: '← Volver a tesela',
     sections: [
       [
         'privacidad',
@@ -50,11 +47,9 @@ const T = {
   en: {
     lang: 'en',
     path: 'en/privacy/',
-    root: '../../en/',
     title: 'Privacy and terms',
     desc: 'How tesela handles your photos and videos (they never leave your device) and the terms of use.',
     updated: 'Last updated: December 20, 2026',
-    back: '← Back to tesela',
     sections: [
       [
         'privacy',
@@ -90,66 +85,28 @@ const T = {
   },
 };
 
-const CSS = `:root{color-scheme:dark;--bg:#09090b;--text:#fafafa;--muted:#a1a1aa;--line:#27272a}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.65 Inter,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}main{max-width:680px;margin:0 auto;padding:32px 22px 64px}a{color:var(--text)}.bar{display:flex;align-items:center;justify-content:space-between;gap:12px}.top{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:600;font-size:20px;letter-spacing:-.03em}.top img{width:28px;height:28px}.langs{display:flex;gap:6px}.langs a{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border:1px solid var(--line);border-radius:999px;text-decoration:none;font-size:13px;color:var(--muted)}.langs a.on{background:var(--text);color:var(--bg);border-color:var(--text)}a:focus-visible{outline:2px solid #60a5fa;outline-offset:3px}h1{font-size:28px;letter-spacing:-.03em;margin:32px 0 4px}h2{font-size:18px;margin:36px 0 8px;padding-top:20px;border-top:1px solid var(--line)}p,li{color:#d4d4d8}.muted{color:var(--muted);font-size:13px}footer{margin-top:48px;color:var(--muted);font-size:13px}`;
-
-const FLAG_ES =
-  '<svg viewBox="0 0 30 20" width="18" height="12" aria-hidden="true"><rect width="30" height="20" fill="#c60b1e"/><rect y="5" width="30" height="10" fill="#ffc400"/></svg>';
-const FLAG_EN =
-  '<svg viewBox="0 0 60 30" width="18" height="12" aria-hidden="true"><clipPath id="tf"><path d="M30,15 h30 v15 z v15 h-30 z h-30 v-15 z v-15 h30 z"/></clipPath><path d="M0,0 v30 h60 v-30 z" fill="#012169"/><path d="M0,0 L60,30 M60,0 L0,30" stroke="#fff" stroke-width="6"/><path d="M0,0 L60,30 M60,0 L0,30" clip-path="url(#tf)" stroke="#C8102E" stroke-width="4"/><path d="M30,0 v30 M0,15 h60" stroke="#fff" stroke-width="10"/><path d="M30,0 v30 M0,15 h60" stroke="#C8102E" stroke-width="6"/></svg>';
-
-function page(t) {
-  const depth = t.path.split('/').filter(Boolean).length;
-  const up = '../'.repeat(depth);
-  const other = t.lang === 'es' ? T.en : T.es;
-  // Al cambiar de idioma aquí, se recuerda para la app.
-  const remember = (l) => `onclick="try{localStorage.setItem('tesela.lang','${l}')}catch(e){}"`;
-  return `<!doctype html>
-<html lang="${t.lang}">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(t.title)} · tesela</title>
-<meta name="description" content="${esc(t.desc)}">
-<link rel="canonical" href="${SITE}/${t.path}">
-<link rel="alternate" hreflang="es" href="${SITE}/${T.es.path}">
-<link rel="alternate" hreflang="en" href="${SITE}/${T.en.path}">
-<link rel="alternate" hreflang="x-default" href="${SITE}/${T.es.path}">
-<link rel="icon" type="image/svg+xml" href="${up}favicon.svg">
-<meta name="theme-color" content="#09090b">
-<style>${CSS}</style>
-  <!-- Visitas anónimas, sin cookies (GoatCounter): ver /privacidad/ -->
-  <script data-goatcounter="https://tesela.stats.malvioapps.com/count" async src="/gc/count.js"></script>
-</head>
-<body>
-<main>
-<div class="bar">
-<a class="top" href="${t.root}"><img src="${up}favicon.svg" alt=""> tesela</a>
-<nav class="langs" aria-label="${t.lang === 'es' ? 'Idioma' : 'Language'}">
-<a href="${up}${T.es.path}" class="${t.lang === 'es' ? 'on' : ''}" ${t.lang === 'es' ? 'aria-current="page"' : ''} lang="es" aria-label="ES · Español" ${remember('es')}>${FLAG_ES} ES</a>
-<a href="${up}${T.en.path}" class="${t.lang === 'en' ? 'on' : ''}" ${t.lang === 'en' ? 'aria-current="page"' : ''} lang="en" aria-label="EN · English" ${remember('en')}>${FLAG_EN} EN</a>
-</nav>
-</div>
-<h1>${esc(t.title)}</h1>
-<p class="muted">${esc(t.updated)}</p>
-${t.sections.map(([id, h, body]) => `<h2 id="${id}">${esc(h)}</h2>\n${body}`).join('\n')}
-<footer><a href="${t.root}">${esc(t.back)}</a> · <a href="${up}${other.path}" lang="${other.lang}" ${remember(other.lang)}>${esc(other.title)}</a></footer>
-</main>
-</body>
-</html>
-`;
+/** Las dos páginas, para el molde de la web (scripts/landing.mjs). */
+export function privacyPages() {
+  return [T.es, T.en].map((t) => ({
+    lang: t.lang,
+    alt: { es: `/${T.es.path}`, en: `/${T.en.path}` },
+    title: `${t.title} · tesela`,
+    description: t.desc,
+    html: `
+  <div class="p-text">
+    <h1 tabindex="-1">${esc(t.title)}</h1>
+    <p class="p-date">${esc(t.updated)}</p>
+    ${t.sections.map(([id, h, body]) => `<h2 id="${id}">${esc(h)}</h2>\n${body}`).join('\n')}
+  </div>`,
+  }));
 }
 
-export function buildPrivacy(dist) {
-  for (const t of [T.es, T.en]) {
-    mkdirSync(`${dist}/${t.path}`, { recursive: true });
-    writeFileSync(`${dist}/${t.path}index.html`, page(t));
-  }
-  // La dirección antigua lleva a la nueva.
+/** La dirección antigua (privacidad.html) lleva a la nueva. */
+export function redirectOldPrivacy(dist, site) {
   writeFileSync(
     `${dist}/privacidad.html`,
     `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>tesela</title>` +
-      `<link rel="canonical" href="${SITE}/${T.es.path}"><meta http-equiv="refresh" content="0; url=privacidad/">` +
+      `<link rel="canonical" href="${site}/${T.es.path}"><meta http-equiv="refresh" content="0; url=privacidad/">` +
       `<script>location.replace('privacidad/' + location.hash)</script></head><body><a href="privacidad/">Privacidad</a></body></html>`,
   );
-  return { es: T.es.path, en: T.en.path };
 }

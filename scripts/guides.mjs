@@ -18,6 +18,11 @@ export const guides = [
       question: '¿Por qué se recorta una foto?',
       answer:
         'La proporción del hueco puede ser distinta a la de la imagen. Prueba a cambiar de diseño antes de recortar una parte importante.',
+      steps: ['Elige las fotos', 'Busca la cuadrícula', 'Encuadra y exporta'],
+      more: [
+        ['¿Cuántas fotos caben en un collage?', 'Hasta 10 en una historia y hasta 20 en un post. Con más de seis por imagen conviene usar detalles sencillos: cada hueco queda pequeño en el móvil.'],
+        ['¿Puedo cambiar el orden después?', 'Sí. Mantén pulsada una foto y arrástrala sobre otra para intercambiarlas, sin perder el diseño.'],
+      ],
     },
     en: {
       slug: 'online-photo-collage',
@@ -33,6 +38,11 @@ export const guides = [
       question: 'Why is part of a photo missing?',
       answer:
         'A frame can have a different aspect ratio from the original. Try a different layout before cropping out something important.',
+      steps: ['Pick the photos', 'Find the grid', 'Crop and export'],
+      more: [
+        ['How many photos fit in a collage?', 'Up to 10 in a story and up to 20 in a post. Above six per image, stick to simple details: each cell gets small on a phone.'],
+        ['Can I change the order later?', 'Yes. Press and hold one photo and drag it onto another to swap them and keep the layout.'],
+      ],
     },
   },
   {
@@ -53,6 +63,11 @@ export const guides = [
       question: '¿Por qué no se mueve el collage que he guardado?',
       answer:
         'Una imagen fija conserva un solo fotograma. Exporta el montaje como vídeo desde un navegador actualizado para conservar el movimiento.',
+      steps: ['Junta foto y clip', 'Recorta la acción', 'Cuida el sonido'],
+      more: [
+        ['¿Qué pasa si un vídeo dura menos que otro?', 'Tú decides: el más corto puede congelarse en su último fotograma o repetirse hasta que acabe el otro.'],
+        ['¿Qué navegador necesito para exportar vídeo?', 'Uno actualizado: Safari, Chrome o Edge. El vídeo se crea en tu dispositivo, así que un clip largo tarda más en un móvil antiguo.'],
+      ],
     },
     en: {
       slug: 'photo-video-collage',
@@ -68,6 +83,11 @@ export const guides = [
       question: 'Why does my saved collage look still?',
       answer:
         'An image captures just one frame. Export as a video in an up-to-date browser to keep the motion.',
+      steps: ['Pair photo and clip', 'Trim the action', 'Mind the sound'],
+      more: [
+        ['What if one video is shorter than the other?', 'You choose: the shorter one can freeze on its last frame or loop until the other ends.'],
+        ['Which browser do I need to export video?', 'An up-to-date one: Safari, Chrome or Edge. The video is made on your device, so a long clip takes more time on an older phone.'],
+      ],
     },
   },
   {
@@ -78,7 +98,7 @@ export const guides = [
       slug: 'collage-instagram',
       title: 'Cómo preparar un collage para Instagram',
       description:
-        'Compara los formatos 1:1, 4:5 y 3:4 de Tesela y aprende a organizar un antes y un después en una sola publicación.',
+        'Compara los formatos 1:1, 4:5 y 3:4 de tesela y aprende a organizar un antes y un después en una sola publicación.',
       heading: 'Dos fotos en una publicación',
       example:
         'Para mostrar el antes y el después de una habitación, usa fotos tomadas desde la misma posición. Busca una referencia fija, como una puerta, para igualar la escala.',
@@ -88,6 +108,11 @@ export const guides = [
       question: '¿Necesito un carrusel para publicar varias fotos juntas?',
       answer:
         'Una sola diapositiva reúne todas las fotos en un archivo. Añade diapositivas solo si quieres que el lector deslice para ver más.',
+      steps: ['Elige la proporción', 'Iguala las dos fotos', 'Revisa el recorte'],
+      more: [
+        ['¿Qué proporción elijo: 1:1, 4:5 o 3:4?', '1:1 es cuadrada, 4:5 gana altura y 3:4 es la más alta de las tres. Elige la que menos recorte tus fotos.'],
+        ['¿Se pueden poner textos encima?', 'Sí, y también pegatinas y marcos. Para un antes y un después, basta una palabra corta en cada foto.'],
+      ],
     },
     en: {
       slug: 'instagram-collage',
@@ -103,6 +128,11 @@ export const guides = [
       question: 'Do I need a carousel to post several photos together?',
       answer:
         'A single slide combines every photo into one file. Add slides only if you want viewers to swipe through the post.',
+      steps: ['Choose the ratio', 'Match both photos', 'Check the crop'],
+      more: [
+        ['Which ratio should I pick: 1:1, 4:5 or 3:4?', '1:1 is square, 4:5 adds height and 3:4 is the tallest of the three. Pick the one that crops your photos least.'],
+        ['Can I add text on top?', 'Yes, plus stickers and frames. For a before-and-after, one short word per photo is enough.'],
+      ],
     },
   },
   {
@@ -123,6 +153,11 @@ export const guides = [
       question: '¿Cómo evito un salto al deslizar?',
       answer:
         'Comprueba que el horizonte queda a la misma altura en ambos lados de cada corte. Si Instagram recorta una imagen de forma distinta, vuelve a elegir la misma proporción para las tres piezas.',
+      steps: ['Prepara las diapositivas', 'Cruza los cortes', 'Publica en orden'],
+      more: [
+        ['¿Cuántas diapositivas uso?', 'Tres bastan para la mayoría de panorámicas. Con más, la foto se amplía y necesita más resolución para verse nítida.'],
+        ['¿Puedo añadir otras fotos sobre la panorámica?', 'Sí. Colócalas dentro de una diapositiva o cruzando un corte, para invitar a seguir deslizando.'],
+      ],
     },
     en: {
       slug: 'instagram-carousel',
@@ -138,6 +173,11 @@ export const guides = [
       question: 'How do I avoid a jump between slides?',
       answer:
         'Check that the horizon meets at the same height on both sides of each seam. If Instagram crops one image differently, select the same ratio for all three.',
+      steps: ['Set up the slides', 'Cross the seams', 'Post in order'],
+      more: [
+        ['How many slides should I use?', 'Three are enough for most panoramas. With more, the photo is enlarged and needs a higher resolution to stay sharp.'],
+        ['Can I add other photos over the panorama?', 'Yes. Place them inside one slide or across a seam to invite people to keep swiping.'],
+      ],
     },
   },
   {
@@ -158,6 +198,11 @@ export const guides = [
       question: '¿Puedo reutilizarla como publicación cuadrada?',
       answer:
         'Sí, pero cambia a Post y revisa el encuadre de cada imagen. Un recorte cuadrado del archivo vertical puede eliminar el principio o el final de la historia.',
+      steps: ['Ordena el relato', 'Reparte las franjas', 'Míralo en el móvil'],
+      more: [
+        ['¿Vale para TikTok, Reels y WhatsApp?', 'Sí. El formato 9:16 es el mismo en Stories de Instagram y Facebook, Reels, TikTok, Shorts y estados de WhatsApp.'],
+        ['¿Y si tengo fotos para varias historias?', 'Puedes preparar varias en el mismo proyecto y exportarlas todas de una vez.'],
+      ],
     },
     en: {
       slug: 'story-collage',
@@ -173,6 +218,11 @@ export const guides = [
       question: 'Can I reuse this as a square post?',
       answer:
         'Yes. Switch to Post and check each frame again. Cropping the finished vertical image to a square can cut off the beginning or end of your story.',
+      steps: ['Order the story', 'Split the strips', 'Check it on a phone'],
+      more: [
+        ['Does it work for TikTok, Reels and WhatsApp?', 'Yes. 9:16 is the same for Instagram and Facebook Stories, Reels, TikTok, Shorts and WhatsApp Status.'],
+        ['What if I have photos for several stories?', 'You can prepare several in one project and export them all at once.'],
+      ],
     },
   },
   {
@@ -186,13 +236,18 @@ export const guides = [
         'Exporta un diseño limpio sin registro. Comprueba los bordes, la nitidez y las diferencias entre el original y la copia compartida.',
       heading: 'Conserva una copia limpia',
       example:
-        'Tesela no añade una firma al exportar. Para imprimir dos fotos de familia o enviarlas en un mensaje, guarda primero el archivo original del montaje.',
+        'tesela no añade una firma al exportar. Para imprimir dos fotos de familia o enviarlas en un mensaje, guarda primero el archivo original del montaje.',
       a: 'Elige dos fotos propias en su resolución original. Si ya llevan un sello o un texto incorporado, ese elemento seguirá en la imagen.',
       b: 'Prepara el diseño y revisa las esquinas. Si has añadido texto o pegatinas, retira los que no quieras conservar.',
       c: 'Usa la descarga del editor en lugar de una captura de pantalla. Abre el archivo y amplía las caras para revisar la nitidez antes de enviarlo.',
-      question: '¿Tengo que pagar para quitar el logotipo de Tesela?',
+      question: '¿Tengo que pagar para quitar el logotipo de tesela?',
       answer:
         'No. La exportación es gratuita y no añade logotipo. Las aplicaciones de mensajería pueden comprimir la copia que envías, así que conserva la descarga original.',
+      steps: ['Parte del original', 'Revisa el diseño', 'Descarga el archivo'],
+      more: [
+        ['¿Se suben mis fotos para quitar la marca?', 'No hay nada que quitar ni que subir: el collage se crea en tu dispositivo y sale limpio desde el principio.'],
+        ['¿Con qué calidad se guarda?', 'Con la mejor que permitan tus archivos, hasta 4K.'],
+      ],
     },
     en: {
       slug: 'collage-without-watermark',
@@ -201,13 +256,18 @@ export const guides = [
         'Export a clean copy without signing up. Check the edges, sharpness and differences between the original file and a shared copy.',
       heading: 'Keep a clean master copy',
       example:
-        'Tesela adds no signature on export. If you plan to print two family photos or send them in a message, save the original collage file first.',
+        'tesela adds no signature on export. If you plan to print two family photos or send them in a message, save the original collage file first.',
       a: 'Choose two of your own full-resolution photos. A stamp or caption already embedded in a source image will remain visible.',
       b: 'Arrange the layout and check the corners. Remove any text or stickers you added but no longer want.',
       c: 'Download from the editor instead of taking a screenshot. Open the file and zoom in on faces to check sharpness before sending.',
-      question: 'Do I have to pay to remove the Tesela logo?',
+      question: 'Do I have to pay to remove the tesela logo?',
       answer:
         'No. Export is free and adds no logo. Messaging apps may compress the copy you send, so keep the original download.',
+      steps: ['Start from the original', 'Check the layout', 'Download the file'],
+      more: [
+        ['Are my photos uploaded to remove the mark?', 'There is nothing to remove or upload: the collage is made on your device and comes out clean from the start.'],
+        ['What quality is it saved in?', 'The best your files allow, up to 4K.'],
+      ],
     },
   },
 ];

@@ -1,10 +1,10 @@
 import { guides } from './guides.mjs';
-import { guideLinks, publishGuides } from './publish-guides.mjs';
+import { guideLinks, guidePages, writeSitemap } from './publish-guides.mjs';
 // Después de compilar: genera la portada en español («/») e inglés («/en/») con el texto de la
 // página ya en el HTML (para buscadores y para verse antes de que cargue la app), los datos
 // estructurados, el sitemap, robots.txt, la redirección de «/es/» y las ilustraciones de ejemplo
 // (en docs/, que también usa el README). Todo texto: el repositorio no lleva binarios.
-import { buildPrivacy } from './privacy.mjs';
+import { privacyPages, redirectOldPrivacy } from './privacy.mjs';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { buildExamples } from './examples.mjs';
 import { fetchModels } from './models.mjs';
@@ -164,7 +164,6 @@ const T = {
     privacy:
       'tesela funciona entera en tu navegador. No hay cuentas ni servidores que reciban tus archivos: se abren, se editan y se exportan en tu propio dispositivo.',
     privacyLink: 'Privacidad y condiciones',
-    privacyPath: 'privacidad/',
     faqTitle: 'Preguntas frecuentes',
     faq: [
       ['¿Puedo combinar fotos y vídeos en el mismo collage?', 'Sí. Selecciona ambos tipos de archivo, ajusta el recorte y el sonido de cada clip y exporta el resultado como vídeo.'],
@@ -223,7 +222,6 @@ const T = {
     privacy:
       'tesela runs entirely in your browser. There are no accounts and no servers that receive your files: they are opened, edited and exported on your own device.',
     privacyLink: 'Privacy and terms',
-    privacyPath: 'en/privacy/',
     faqTitle: 'Frequently asked questions',
     faq: [
       ['Can I mix photos and videos in one collage?', 'Yes. Select both types of files, trim each clip, adjust its sound and export the result as a video.'],
@@ -251,6 +249,32 @@ const T = {
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 const examples = ['camara', 'fotomaton', 'historia', 'avion', 'formas', 'tele', 'cuadricula', 'carrusel'];
+
+/** Pie de página, el mismo en toda la web. Queda fuera de la portada para no quitarlo al cambiar de página. */
+function footerHtml(t) {
+  return `
+  <footer class="l-foot">
+    <div class="l-foot-brand">
+      <div class="l-foot-name"><div class="l-logo sm"><span></span><span></span><span></span><span></span></div> tesela</div>
+      <p>${esc(t.footerTag)}</p>
+      <p class="l-foot-by">${esc(t.footerBy)} · <a href="https://malvioapps.com" rel="noopener">MalvioApps</a></p>
+    </div>
+    <div class="l-foot-side">
+      <nav class="l-foot-links">
+        ${privacyLink(t, `<i class="bi bi-shield-lock"></i> ${esc(t.privacyLink)}`)}
+        <a href="https://github.com/eljorgit/tesela" rel="noopener"><i class="bi bi-github"></i> GitHub</a>
+        <a href="https://github.com/eljorgit/tesela/issues/new?labels=bug&body=${encodeURIComponent(`tesela ${pkg.version}`)}" rel="noopener"><i class="bi bi-bug"></i> ${esc(t.reportBug)}</a>
+        <span class="l-ver">v${pkg.version}</span>
+      </nav>
+    </div>
+    ${realPhotos ? `<p class="l-foot-credit">${esc(t.photosCredit)} <a href="https://wordpress.org/photos/" rel="noopener">WordPress Photo Directory</a> (CC0)</p>` : ''}
+  </footer>`;
+}
+
+const PRIVACY = { es: '/privacidad/', en: '/en/privacy/' };
+const privacyLink = (t, inner) =>
+  `<a href="${PRIVACY[t.path === '/' ? 'es' : 'en']}" data-spa data-es="${PRIVACY.es}" data-en="${PRIVACY.en}">${inner}</a>`;
+
 function landingHtml(t, prefix) {
   const ex = examples.map(name => 'ejemplo-' + name + '.jpg');
   return `
@@ -291,7 +315,7 @@ function landingHtml(t, prefix) {
     <i class="bi bi-shield-lock"></i>
     <h2>${esc(t.privacyTitle)}</h2>
     <p>${esc(t.privacy)}</p>
-    <a href="${prefix}${t.privacyPath}">${esc(t.privacyLink)}</a>
+    ${privacyLink(t, esc(t.privacyLink))}
   </section>
   <section class="l-sec">
     <h2>${esc(t.faqTitle)}</h2>
@@ -300,22 +324,6 @@ function landingHtml(t, prefix) {
     </div>
   </section>
   <p class="l-cta"><a href="#top" class="l-btn" onclick="event.preventDefault();window.scrollTo({top:0,behavior:'smooth'})">${esc(t.cta)}</a></p>
-  <footer class="l-foot">
-    <div class="l-foot-brand">
-      <div class="l-foot-name"><div class="l-logo sm"><span></span><span></span><span></span><span></span></div> tesela</div>
-      <p>${esc(t.footerTag)}</p>
-      <p class="l-foot-by">${esc(t.footerBy)} · <a href="https://malvioapps.com" rel="noopener">MalvioApps</a></p>
-    </div>
-    <div class="l-foot-side">
-      <nav class="l-foot-links">
-        <a href="${prefix}${t.privacyPath}"><i class="bi bi-shield-lock"></i> ${esc(t.privacyLink)}</a>
-        <a href="https://github.com/eljorgit/tesela" rel="noopener"><i class="bi bi-github"></i> GitHub</a>
-        <a href="https://github.com/eljorgit/tesela/issues/new?labels=bug&body=${encodeURIComponent(`tesela ${pkg.version}`)}" rel="noopener"><i class="bi bi-bug"></i> ${esc(t.reportBug)}</a>
-        <span class="l-ver">v${pkg.version}</span>
-      </nav>
-    </div>
-    ${realPhotos ? `<p class="l-foot-credit">${esc(t.photosCredit)} <a href="https://wordpress.org/photos/" rel="noopener">WordPress Photo Directory</a> (CC0)</p>` : ''}
-  </footer>
 </div>`;
 }
 
@@ -327,17 +335,36 @@ function heroFallback(t) {
 const CSS = `
 <style>
   html{scroll-behavior:smooth}
-  body.home{overflow:auto;height:auto}
+  body.home,body.page{overflow:auto;height:auto}
   body.home app-root{height:auto;min-height:100dvh}
-  #landing{display:none}
-  body.home #landing{display:block}
+  body.page app-root{height:auto}
+  #landing,#page,.l-foot{display:none}
+  body.home #landing,body.page #page{display:block}
   .l-hero{min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;gap:14px}
   .l-hero h1{margin:0;font-size:clamp(32px,8.5vw,56px);line-height:1.04;letter-spacing:-.04em;max-width:640px}
   .l-hero p{margin:0;color:var(--muted);max-width:420px;line-height:1.5}
   .l-logo{display:grid;grid-template-columns:22px 14px;grid-template-rows:14px 22px;gap:4px}
   .l-logo span{background:var(--text);border-radius:4px}
   .l-logo span:nth-child(2),.l-logo span:nth-child(3){opacity:.45}
-  #landing{max-width:980px;margin:0 auto;padding:8px 22px 40px;line-height:1.55}
+  #landing,#page{max-width:980px;margin:0 auto;padding:8px 22px 40px;line-height:1.55}
+  #page{padding-top:92px}
+  #page h1{margin:0;font-size:clamp(30px,7vw,46px);line-height:1.08;letter-spacing:-.04em;text-wrap:balance;outline:0}
+  .p-hero{display:grid;gap:28px;align-items:center;padding:12px 0 44px}
+  .p-copy{display:flex;flex-direction:column;align-items:flex-start;gap:16px;max-width:560px}
+  .p-copy p{margin:0;color:var(--muted)}
+  .p-tag{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border:1px solid var(--line);border-radius:999px;font-size:12px;font-weight:600;color:var(--muted)}
+  .p-art{margin:0;display:grid;place-items:center}
+  .p-art img{display:block;width:auto;height:auto;max-width:100%;max-height:min(420px,56vh);border-radius:18px;border:1px solid rgba(255,255,255,.08);box-shadow:0 18px 50px rgba(0,0,0,.55)}
+  @media (min-width:900px){.p-hero{grid-template-columns:1.1fr 1fr;gap:40px}}
+  .p-lead{max-width:640px;margin:0 auto;text-align:center;color:var(--muted)}
+  .p-text{max-width:680px;margin:0 auto;padding-bottom:32px}
+  .p-text h2{font-size:20px;letter-spacing:-.02em;margin:36px 0 8px;padding-top:28px;border-top:1px solid var(--line);scroll-margin-top:70px}
+  .p-text p,.p-text li{color:#c4c4cc}
+  .p-text li{margin-bottom:8px}
+  .p-text ul{padding-left:20px}
+  .p-text b{color:var(--text)}
+  .p-text a{color:var(--text)}
+  .p-text .p-date{margin:8px 0 0;color:var(--muted);font-size:13px}
   .l-sec{padding:44px 0;border-top:1px solid var(--line)}
   .l-sec h2{font-size:24px;letter-spacing:-.02em;margin:0 0 22px;text-align:center}
   .l-ex-wrap{position:relative}
@@ -372,7 +399,7 @@ const CSS = `
   .l-faq details{border:1px solid var(--line);border-radius:12px;padding:12px 16px}
   .l-faq summary{cursor:pointer;font-weight:600}
   .l-faq p{margin-top:8px}
-  .l-cta{text-align:center;margin:20px 0 34px}
+  .l-cta{text-align:center;margin:20px 0 0}
   .l-guides{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:0 28px}
   .l-guides a{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 0;border-top:1px solid var(--line);color:var(--text);text-decoration:none}
   .l-guides a:after{content:'→';color:var(--muted)}
@@ -380,7 +407,10 @@ const CSS = `
   .l-btn{display:inline-block;background:var(--text);color:var(--bg);padding:12px 22px;border-radius:12px;font-weight:600;text-decoration:none}
   .l-langs a{display:inline-flex;align-items:center;gap:6px}
   .l-langs svg{border-radius:2px}
-  .l-foot{display:flex;flex-direction:column;align-items:center;text-align:center;gap:22px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:30px}
+  .l-foot{max-width:936px;margin:0 auto;padding-bottom:40px;line-height:1.55}
+  @media (max-width:979px){.l-foot{margin:0 22px}}
+  body.home .l-foot,body.page .l-foot{display:flex}
+  .l-foot{flex-direction:column;align-items:center;text-align:center;gap:22px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:30px}
   .l-foot p{margin:0}
   .l-foot-name{display:flex;align-items:center;justify-content:center;gap:10px;color:var(--text);font-weight:700;font-size:17px;margin-bottom:6px}
   .l-logo.sm{grid-template-columns:11px 7px;grid-template-rows:7px 11px;gap:2px}
@@ -392,7 +422,7 @@ const CSS = `
   .l-ver{color:var(--muted);font-variant-numeric:tabular-nums;border-style:dashed}
   .l-foot-credit{width:100%;padding-top:16px;border-top:1px solid var(--line);font-size:11.5px;color:#a1a1aa}
   .l-foot-credit a,.l-foot-by a{color:#c4c4cc}
-  @media (min-width:760px){.l-foot{flex-direction:row;flex-wrap:wrap;justify-content:space-between;align-items:center;text-align:left}.l-foot-name{justify-content:flex-start}.l-foot-links{justify-content:flex-end}.l-foot-credit{text-align:center}}
+  @media (min-width:760px){.l-foot{flex-direction:row;flex-wrap:wrap;justify-content:space-between;align-items:center;text-align:left}.l-foot-brand{flex:1 1 260px}.l-foot-name{justify-content:flex-start}.l-foot-links{justify-content:flex-end}.l-foot-credit{text-align:center}}
   @media (max-width:600px){.l-examples img{height:360px}.l-ex-nav{display:none}.l-grid{grid-template-columns:1fr 1fr;gap:10px}.l-card{padding:14px}.l-card h3{font-size:14.5px}.l-card p{font-size:12.5px}}
 </style>`;
 
@@ -409,11 +439,76 @@ function pairsOf(a, b, out = []) {
 }
 const DICT = [...pairsOf(T.es, T.en), ['Guías prácticas', 'Practical guides'], ...guides.map(g => [g.es.title, g.en.title])];
 
-function page(lang) {
+const FLAGS = {
+  es: '<svg viewBox="0 0 30 20" width="18" height="12" aria-hidden="true"><rect width="30" height="20" fill="#c60b1e"/><rect y="5" width="30" height="10" fill="#ffc400"/></svg>',
+  en: '<svg viewBox="0 0 60 30" width="18" height="12" aria-hidden="true"><clipPath id="tb-uk"><path d="M30,15 h30 v15 z v15 h-30 z h-30 v-15 z v-15 h30 z"/></clipPath><path d="M0,0 v30 h60 v-30 z" fill="#012169"/><path d="M0,0 L60,30 M60,0 L0,30" stroke="#fff" stroke-width="6"/><path d="M0,0 L60,30 M60,0 L0,30" clip-path="url(#tb-uk)" stroke="#C8102E" stroke-width="4"/><path d="M30,0 v30 M0,15 h60" stroke="#fff" stroke-width="10"/><path d="M30,0 v30 M0,15 h60" stroke="#C8102E" stroke-width="6"/></svg>',
+};
+
+/** La barra de arriba tal y como la pinta la app (src/app/shared/top-bar.ts), para verla antes de que arranque. */
+function topBar(lang, alt) {
+  const home = T[lang].path;
+  const l = (k, name) =>
+    `<a href="${alt[k]}" hreflang="${k}"${k === lang ? ' class="on" aria-current="true"' : ''} aria-label="${name}"><span class="flag">${FLAGS[k]}</span> ${k.toUpperCase()}</a>`;
+  return (
+    `<header class="t-bar"><div class="t-in"><a class="t-brand" href="${home}"><span class="t-logo"><span></span><span></span><span></span><span></span></span>tesela</a>` +
+    `<nav><a class="t-start" href="${home}"><i class="bi bi-images"></i><span>${lang === 'es' ? 'Empezar' : 'Start'}</span></a>` +
+    `<div class="t-lang" role="group" aria-label="${lang === 'es' ? 'Idioma' : 'Language'}">${l('es', 'ES · Español')}${l('en', 'EN · English')}</div></nav></div></header>`
+  );
+}
+
+/**
+ * Una página de la web: el HTML de la app con su cabecera, su contenido y el pie de siempre.
+ * `alt` son sus direcciones en cada idioma; `body`, la clase (home o page) y `app`, lo que se ve hasta que arranca.
+ */
+function shell({ lang, alt, title, description, type = 'website', image = '/icons/og.png', imageAlt, jsonld, body, app, main }) {
   const t = T[lang];
-  const other = T[t.other.lang];
+  const url = SITE + alt[lang];
+  const og = image === '/icons/og.png';
+  const head = `
+  <meta name="description" content="${esc(description)}">
+  <link rel="canonical" href="${url}">
+  <link rel="alternate" hreflang="es" href="${SITE}${alt.es}">
+  <link rel="alternate" hreflang="en" href="${SITE}${alt.en}">
+  <link rel="alternate" hreflang="x-default" href="${SITE}${alt.es}">
+  <meta property="og:type" content="${type}">
+  <meta property="og:site_name" content="tesela">
+  <meta property="og:title" content="${esc(title)}">
+  <meta property="og:description" content="${esc(description)}">
+  <meta property="og:url" content="${url}">
+  <meta property="og:image" content="${SITE}${image}">${og ? `
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:type" content="image/png">` : ''}
+  <meta property="og:image:alt" content="${esc(imageAlt ?? t.ogAlt)}">
+  <meta property="og:locale" content="${t.ogLocale}">
+  <meta property="og:locale:alternate" content="${T[t.other.lang].ogLocale}">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="${esc(title)}">
+  <meta name="twitter:description" content="${esc(description)}">
+  <meta name="twitter:image" content="${SITE}${image}">
+  <meta name="twitter:image:alt" content="${esc(imageAlt ?? t.ogAlt)}">${jsonld ? `
+  <script type="application/ld+json">${JSON.stringify(jsonld).replace(/</g, '\\u003c')}</script>` : ''}${CSS}
+  <script>window.__teselaDict=${JSON.stringify(DICT).replace(/</g, '\\u003c')};</script>
+</head>`;
+  const up = '../'.repeat(alt[lang].split('/').filter(Boolean).length) || './';
+  // Con funciones: un «$» en los textos no se toma por un patrón de reemplazo.
+  return built
+    .replace(/<html lang="[^"]*"/, () => `<html lang="${lang}"`)
+    .replace(/<title>[\s\S]*?<\/title>/, () => `<title>${esc(title)}</title>`)
+    .replace('</head>', () => head)
+    .replace(/<base href="[^"]*">/, () => `<base href="${up}">`)
+    .replace(/<body([^>]*)>/, (m, a) => `<body${a.includes('class=') ? a.replace('class="', `class="${body} `) : `${a} class="${body}"`}>`)
+    .replace(/<app-root>\s*<\/app-root>/, () => `<app-root>${app}</app-root>${main}${footerHtml(t)}`);
+}
+
+function write(path, html) {
+  mkdirSync(DIST + path, { recursive: true });
+  writeFileSync(`${DIST}${path}index.html`, html);
+}
+
+function homePage(lang) {
+  const t = T[lang];
   const url = SITE + t.path;
-  const prefix = lang === 'es' ? '' : '../';
   const jsonld = [
     {
       '@context': 'https://schema.org',
@@ -434,46 +529,22 @@ function page(lang) {
       mainEntity: t.faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })),
     },
   ];
-  const head = `
-  <meta name="description" content="${esc(t.description)}">
-  <link rel="canonical" href="${url}">
-  <link rel="alternate" hreflang="es" href="${SITE}/">
-  <link rel="alternate" hreflang="en" href="${SITE}/en/">
-  <link rel="alternate" hreflang="x-default" href="${SITE}/">
-  <meta property="og:type" content="website">
-  <meta property="og:site_name" content="tesela">
-  <meta property="og:title" content="${esc(t.title)}">
-  <meta property="og:description" content="${esc(t.description)}">
-  <meta property="og:url" content="${url}">
-  <meta property="og:image" content="${SITE}/icons/og.png">
-  <meta property="og:image:width" content="1200">
-  <meta property="og:image:height" content="630">
-  <meta property="og:locale" content="${t.ogLocale}">
-  <meta property="og:locale:alternate" content="${other.ogLocale}">
-  <meta property="og:image:type" content="image/png">
-  <meta property="og:image:alt" content="${esc(t.ogAlt)}">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="${esc(t.title)}">
-  <meta name="twitter:description" content="${esc(t.description)}">
-  <meta name="twitter:image" content="${SITE}/icons/og.png">
-  <meta name="twitter:image:alt" content="${esc(t.ogAlt)}">
-  <script type="application/ld+json">${JSON.stringify(jsonld)}</script>${CSS}
-  <script>window.__teselaDict=${JSON.stringify(DICT).replace(/</g, '\\u003c')};</script>
-</head>`;
-
-  let html = built
-    .replace(/<html lang="[^"]*"/, `<html lang="${lang}"`)
-    .replace(/<title>[\s\S]*?<\/title>/, `<title>${esc(t.title)}</title>`)
-    .replace('</head>', head)
-    .replace(/<body([^>]*)>/, (m, a) => `<body${a.includes('class=') ? a.replace('class="', 'class="home ') : `${a} class="home"`}>`)
-    .replace(/<app-root>\s*<\/app-root>/, `<app-root>${heroFallback(t)}</app-root>${landingHtml(t, prefix)}`);
-  if (lang !== 'es') html = html.replace(/<base href="[^"]*">/, '<base href="../">');
-  return html;
+  return shell({
+    lang,
+    alt: { es: '/', en: '/en/' },
+    title: t.title,
+    description: t.description,
+    jsonld,
+    body: 'home',
+    app: heroFallback(t),
+    main: landingHtml(t, lang === 'es' ? '' : '../'),
+  });
 }
 
-writeFileSync(`${DIST}/index.html`, page('es'));
-mkdirSync(`${DIST}/en`, { recursive: true });
-writeFileSync(`${DIST}/en/index.html`, page('en'));
+/** Una guía o la privacidad: la barra de arriba, el texto (#page) y el pie. */
+const textPage = (p) => shell({ ...p, body: 'page', app: topBar(p.lang, p.alt), main: `\n<main id="page" data-no-tr>${p.html}</main>` });
+
+for (const lang of ['es', 'en']) write(T[lang].path, homePage(lang));
 
 // «/es/» lleva a «/» (una sola dirección por idioma).
 mkdirSync(`${DIST}/es`, { recursive: true });
@@ -485,9 +556,11 @@ writeFileSync(
     `<body><a href="../">tesela</a></body></html>`,
 );
 
-buildPrivacy(DIST);
+for (const p of privacyPages()) write(p.alt[p.lang], textPage(p));
+redirectOldPrivacy(DIST, SITE);
 const altText = t => Object.fromEntries(examples.map((name, i) => [name, t.exampleAlts[i]]));
-publishGuides(DIST, SITE, { es: altText(T.es), en: altText(T.en) });
+for (const p of guidePages(DIST, SITE, { es: altText(T.es), en: altText(T.en) })) write(p.alt[p.lang], textPage(p));
+writeSitemap(DIST, SITE);
 writeFileSync(`${DIST}/robots.txt`, `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`);
 
 console.log(`✔ Portada en español e inglés, sitemap, robots.txt, ejemplos (${realPhotos ? 'fotos reales' : 'ilustraciones'}) y modelos de encuadre (${models})`);

@@ -3,12 +3,12 @@ import { PRIMEUI_LICENSE } from './app/license.generated';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { appConfig } from './app/app.config';
 import { App } from './app/app';
-import { setLang, startTranslation } from './app/core/i18n';
+import { startTranslation } from './app/core/i18n';
+import { startPages } from './app/core/pages';
 import { listenForInstall } from './app/core/install';
 
 startTranslation();
-// La portada estática (pie) cambia de idioma sin recargar con esto.
-(window as unknown as { __teselaSetLang?: typeof setLang }).__teselaSetLang = setLang;
+startPages();
 // Antes de arrancar: el aviso de instalación del navegador llega muy pronto.
 listenForInstall();
 startA11yFixes();

@@ -150,3 +150,131 @@ a:focus-visible {
   outline: 2px solid #60a5fa;
   outline-offset: -2px;
 }
+
+/* Barra de arriba e idioma: iguales en la portada, las guías y la privacidad */
+.t-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 30;
+  background: rgba(9, 9, 11, 0.82);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgba(39, 39, 42, 0.7);
+}
+.t-in {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 10px 22px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.t-start {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--bg);
+  background: var(--text);
+  border: 0;
+  border-radius: 999px;
+  padding: 7px 14px;
+  text-decoration: none;
+  cursor: pointer;
+  animation: t-pop 0.2s ease;
+}
+@keyframes t-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+.t-brand {
+  color: var(--text);
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  font-size: 20px;
+  letter-spacing: -0.03em;
+}
+.t-logo {
+  display: grid;
+  grid-template-columns: 13px 8px;
+  grid-template-rows: 8px 13px;
+  gap: 3px;
+}
+.t-logo span {
+  background: var(--text);
+  border-radius: 3px;
+}
+.t-logo span:nth-child(2),
+.t-logo span:nth-child(3) {
+  opacity: 0.45;
+}
+.t-bar nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.t-ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--text);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+@media (max-width: 480px) {
+  .t-in {
+    padding: 8px 14px;
+  }
+  .t-ghost .lbl {
+    display: none;
+  }
+}
+.t-lang {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 2px;
+  gap: 2px;
+}
+.t-lang a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  text-decoration: none;
+}
+.t-lang a.on {
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--text);
+}
+.t-lang .flag {
+  display: inline-flex;
+  width: 18px;
+  height: 12px;
+  border-radius: 2px;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.15);
+}
+/* En una guía la barra ya está pintada en el HTML: que el botón no vuelva a aparecer al arrancar la app */
+body.page .t-start {
+  animation: none;
+}

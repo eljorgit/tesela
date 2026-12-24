@@ -160,11 +160,14 @@ scripts/
   env.mjs              lee .env y prepara la clave
   icons.mjs            genera el favicon, los iconos de la app y la imagen para redes al compilar
   guides.mjs           guías ES/EN, ejemplos y fecha de revisión de cada par
-  publish-guides.mjs   HTML y sitemap. Al cambiar el contenido revisa las fechas de portada o privacidad.
+  publish-guides.mjs   contenido de las guías y sitemap. Al cambiar el contenido revisa las fechas de portada o privacidad.
   test-seo.mjs         valida rutas, enlaces, metadatos y exclusiones de la PWA
-  landing.mjs          tras compilar: portada en español (/) e inglés (/en/), SEO,
-                       sitemap, robots.txt e ilustraciones de ejemplo (docs/)
+  landing.mjs          tras compilar: el molde de toda la web (cabecera, barra y pie), la
+                       portada (/ y /en/), guías, privacidad, SEO, sitemap, robots.txt
+                       e ilustraciones de ejemplo (docs/)
 ```
+
+**Páginas:** la portada, las guías y la privacidad son HTML completos que se generan al compilar, así que se leen sin JavaScript. Con la app en marcha, los enlaces con `data-spa` cambian de página sin recargar (`src/app/core/pages.ts`) y el proyecto abierto se conserva.
 
 **Idiomas:** español en `/` e inglés en `/en/` (`/es/` redirige a `/`). Los textos en inglés están en `src/app/core/i18n-en.ts`.
 

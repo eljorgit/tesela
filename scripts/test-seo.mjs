@@ -30,6 +30,16 @@ for (const url of urls) {
     /<script type="application\/ld\+json">([\s\S]*?)<\/script>/g,
   ))
     JSON.parse(json);
+  // Toda la web usa el mismo molde: la app, el pie y, en las páginas de texto, la barra de arriba.
+  assert.match(html, /<app-root>/, url);
+  assert.equal(html.match(/<footer class="l-foot">/g)?.length, 1, url);
+  if (!/<body class="home/.test(html)) {
+    assert.match(html, /<app-root><header class="t-bar">/, url);
+    assert.match(html, /<main id="page"/, url);
+  }
+  // Los enlaces entre páginas no recargan (src/app/core/pages.ts) y llevan a páginas que existen.
+  for (const [tag, href] of html.matchAll(/<a [^>]*data-spa[^>]*href="([^"]+)"[^>]*>|<a [^>]*href="([^"]+)"[^>]*data-spa[^>]*>/g).map((m) => [m[0], m[1] ?? m[2]]))
+    assert.ok(urls.includes(site + href.split('#')[0]), tag);
   if (!html.includes('<article>')) continue;
   assert.ok(
     excluded.some((re) => re.test(path)),

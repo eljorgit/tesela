@@ -1,10 +1,12 @@
-import { Component, effect, inject } from '@angular/core';
+import { Component, effect, inject, untracked } from '@angular/core';
 import { SwUpdate } from '@angular/service-worker';
 import { PrimeNG } from 'primeng/config';
 import { lang } from './core/i18n';
+import { go, homeHref, onPage } from './core/pages';
 import { EditorStore } from './core/editor-store';
 import { Editor } from './features/editor/editor';
 import { Home } from './features/home/home';
+import { TopBar } from './shared/top-bar';
 import { Toasts } from './shared/toasts';
 import { Send } from './features/send/send';
 import { fetchTarget, sendTarget } from './core/transfer';
@@ -12,7 +14,7 @@ import { Fetch } from './features/fetch/fetch';
 
 @Component({
   selector: 'app-root',
-  imports: [Home, Editor, Toasts, Send, Fetch],
+  imports: [Home, Editor, Toasts, Send, Fetch, TopBar],
   template: `
     @if (sending) {
       @defer {
@@ -22,6 +24,9 @@ import { Fetch } from './features/fetch/fetch';
       @defer {
         <app-fetch />
       }
+    } @else if (onPage()) {
+      <!-- Guías y privacidad: el texto va en el HTML (#page); la app pone la barra. -->
+      <app-top-bar [start]="true" [iosHelp]="false" (toTop)="goHome()" />
     } @else if (store.media().length) {
       <!-- El editor se carga aparte (la portada arranca antes) y se descarga en cuanto hay un rato libre. -->
       @defer (prefetch on idle) {
@@ -46,9 +51,12 @@ export class App {
   /** El móvil abre la web desde el QR de «Enviar a otro dispositivo» para recibir lo exportado. */
   readonly fetching = !this.sending && !!fetchTarget();
 
+  readonly onPage = onPage;
+  readonly goHome = () => go(homeHref());
+
   constructor() {
     // En la portada se ve la página completa (con scroll); en el editor, solo la app.
-    effect(() => document.body.classList.toggle('home', !this.sending && !this.fetching && !this.store.media().length));
+    effect(() => document.body.classList.toggle('home', !this.sending && !this.fetching && !onPage() && !this.store.media().length));
     // Lo que PrimeNG dice solo al lector de pantalla (nombre de la lista, «1 elegido»…), en el idioma de la página.
     const png = inject(PrimeNG);
     effect(() => {
@@ -61,7 +69,25 @@ export class App {
         aria: { listLabel: es ? 'Opciones' : 'Options', close: es ? 'Cerrar' : 'Close' },
       });
     });
-    if (!this.sending && !this.fetching) this.store.restoreSession();
+    if (!this.sending && !this.fetching) {
+      // «Crear un carrusel» en una guía (#crear-…) empieza de cero: lo que hubiera abierto queda en Recientes.
+      const preset = () => location.hash.startsWith('#crear-');
+      let restored = false;
+      const enter = () => {
+        if (preset() && this.store.media().length) void this.store.closeProject();
+        else if (preset()) void this.store.refreshProjects();
+        else if (!restored) void this.store.restoreSession();
+        restored = true;
+      };
+      // En una guía no se abre el proyecto guardado: se espera a que se vaya a la portada.
+      if (!onPage()) enter();
+      let was = onPage();
+      effect(() => {
+        const page = onPage();
+        if (was && !page) untracked(enter);
+        was = page;
+      });
+    }
     this.store.importTemplateFromUrl();
     // Aviso cuando se ha descargado una versión nueva de la web.
     const sw = inject(SwUpdate);

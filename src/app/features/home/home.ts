@@ -1,7 +1,7 @@
-import { lang, setLang, tr } from '../../core/i18n';
+import { lang, tr } from '../../core/i18n';
+import { switchLang } from '../../core/pages';
 import { openPicker } from '../../core/pick';
-import { Component, DestroyRef, ElementRef, afterNextRender, computed, inject, signal, viewChild, effect, untracked } from '@angular/core';
-import { IS_IOS, canPrompt, installed, iosHelpOpen, promptInstall } from '../../core/install';
+import { Component, DestroyRef, ElementRef, afterNextRender, inject, signal, viewChild, effect, untracked } from '@angular/core';
 import { Button } from 'primeng/button';
 import { Dialog } from 'primeng/dialog';
 import { EditorStore } from '../../core/editor-store';
@@ -9,12 +9,12 @@ import { MAX_MEDIA, MAX_SLIDES, POST_RATIOS } from '../../core/models';
 import { ReceiveDialog } from '../../shared/receive-dialog';
 import { Recents } from './recents';
 import { InstallBanner } from '../../shared/install-banner';
-import { LangSwitch } from '../../shared/lang-switch';
+import { TopBar } from '../../shared/top-bar';
 import { APP_BUILD, APP_VERSION } from '../../license.generated';
 
 @Component({
   selector: 'app-home',
-  imports: [Button, Dialog, ReceiveDialog, Recents, InstallBanner, LangSwitch],
+  imports: [Button, Dialog, ReceiveDialog, Recents, InstallBanner, TopBar],
   template: `
     <div
       class="drop"
@@ -23,23 +23,7 @@ import { APP_BUILD, APP_VERSION } from '../../license.generated';
       (dragleave)="over.set(false)"
       (drop)="onDrop($event)"
     >
-      <!-- Barra fija arriba: instalar, empezar (cuando ya no se ven los botones) e idioma -->
-      <header class="top">
-        <div class="top-in">
-          <a class="brand" href="#top" (click)="$event.preventDefault(); toTop()"><span class="logo"><span></span><span></span><span></span><span></span></span>tesela</a>
-          <nav>
-            @if (canInstall()) {
-              <button class="ghost" data-track="install" (click)="install()" title="Instalar tesela como app">
-                <i class="bi bi-download"></i><span class="lbl">Instalar</span>
-              </button>
-            }
-            @if (!ctaVisible()) {
-              <button class="start" (click)="toTop()"><i class="bi bi-images"></i><span>Empezar</span></button>
-            }
-            <app-lang-switch />
-          </nav>
-        </div>
-      </header>
+      <app-top-bar [start]="!ctaVisible()" (toTop)="toTop()" />
 
       <section class="hero">
         <div class="copy">
@@ -166,105 +150,6 @@ import { APP_BUILD, APP_VERSION } from '../../license.generated';
       outline-offset: -8px;
       border-radius: 20px;
     }
-    .top {
-      position: fixed;
-      top: 0;
-      left: 0;
-      right: 0;
-      z-index: 30;
-      background: rgba(9, 9, 11, 0.82);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border-bottom: 1px solid rgba(39, 39, 42, 0.7);
-    }
-    .top-in {
-      max-width: 1120px;
-      margin: 0 auto;
-      padding: 10px 22px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
-    .start {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font: inherit;
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--bg);
-      background: var(--text);
-      border: 0;
-      border-radius: 999px;
-      padding: 7px 14px;
-      cursor: pointer;
-      animation: pop 0.2s ease;
-    }
-    @keyframes pop {
-      from {
-        opacity: 0;
-        transform: scale(0.9);
-      }
-    }
-    @media (max-width: 480px) {
-      .top-in {
-        padding: 8px 14px;
-      }
-      .ghost .lbl {
-        display: none;
-      }
-    }
-    .brand {
-      color: var(--text);
-      text-decoration: none;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-weight: 700;
-      font-size: 20px;
-      letter-spacing: -0.03em;
-    }
-    .logo {
-      display: grid;
-      grid-template-columns: 13px 8px;
-      grid-template-rows: 8px 13px;
-      gap: 3px;
-    }
-    .logo span {
-      background: var(--text);
-      border-radius: 3px;
-    }
-    .logo span:nth-child(2),
-    .logo span:nth-child(3) {
-      opacity: 0.45;
-    }
-    nav {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .ghost {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font: inherit;
-      font-size: 13px;
-      color: var(--text);
-      background: transparent;
-      border: 1px solid var(--line);
-      border-radius: 999px;
-      padding: 6px 12px;
-      text-decoration: none;
-      cursor: pointer;
-    }
-    .ghost b {
-      font-size: 11px;
-      background: var(--text);
-      color: var(--bg);
-      border-radius: 999px;
-      padding: 0 6px;
-    }
     .hero {
       flex: 1;
       display: grid;
@@ -384,7 +269,10 @@ import { APP_BUILD, APP_VERSION } from '../../license.generated';
       color: var(--muted);
       background: none;
       border: none;
-      padding: 8px;
+      align-self: flex-start;
+      padding: 0;
+      font: inherit;
+      font-size: 14px;
       text-decoration: underline;
       cursor: pointer;
     }
@@ -513,14 +401,13 @@ import { APP_BUILD, APP_VERSION } from '../../license.generated';
 })
 export class Home {
   readonly pick = openPicker;
-  readonly canInstall = computed(() => !installed() && (canPrompt() || IS_IOS));
   /** ¿Se ven los botones de empezar? Si no, la barra de arriba muestra «Empezar». */
   readonly ctaVisible = signal(true);
   private readonly ctaRef = viewChild<ElementRef<HTMLElement>>('cta');
   private io?: IntersectionObserver;
 
   readonly language = lang;
-  readonly switchLanguage = setLang;
+  readonly switchLanguage = switchLang;
   readonly preferred = (() => {
     try {
       const saved = localStorage.getItem('tesela.lang');
@@ -544,11 +431,6 @@ export class Home {
       this.io.observe(el);
     });
     inject(DestroyRef).onDestroy(() => this.io?.disconnect());
-  }
-
-  async install() {
-    if (canPrompt()) await promptInstall();
-    else iosHelpOpen.set(true);
   }
 
   toTop() {
