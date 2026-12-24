@@ -1,4 +1,4 @@
-import { tr } from '../../core/i18n';
+import { lang, setLang, tr } from '../../core/i18n';
 import { openPicker } from '../../core/pick';
 import { Component, DestroyRef, ElementRef, afterNextRender, computed, inject, signal, viewChild, effect, untracked } from '@angular/core';
 import { IS_IOS, canPrompt, installed, iosHelpOpen, promptInstall } from '../../core/install';
@@ -48,6 +48,11 @@ import { APP_BUILD, APP_VERSION } from '../../license.generated';
             Monta historias, posts y carruseles en un momento. Para Instagram, TikTok, WhatsApp, Facebook… o donde quieras.
           </p>
 
+          @if (preferred && preferred !== language()) {
+            <button type="button" data-no-tr class="suggest" [attr.lang]="preferred" (click)="switchLanguage(preferred)">
+              {{ preferred === 'en' ? 'View in English' : 'Ver en español' }} →
+            </button>
+          }
           <div class="kind" role="radiogroup" aria-label="Qué quieres crear">
             <button role="radio" [attr.aria-checked]="!store.isPost()" [attr.tabindex]="store.isPost() ? -1 : 0" [class.on]="!store.isPost()" (click)="store.setFormat({ kind: 'story' })" (keydown)="kindKey($event)">
               <span class="shape story"></span>
@@ -375,6 +380,14 @@ import { APP_BUILD, APP_VERSION } from '../../license.generated';
     .slides button {
       padding: 3px 9px;
     }
+    .suggest {
+      color: var(--muted);
+      background: none;
+      border: none;
+      padding: 8px;
+      text-decoration: underline;
+      cursor: pointer;
+    }
     .slides button:disabled {
       opacity: 0.35;
       cursor: default;
@@ -506,7 +519,24 @@ export class Home {
   private readonly ctaRef = viewChild<ElementRef<HTMLElement>>('cta');
   private io?: IntersectionObserver;
 
+  readonly language = lang;
+  readonly switchLanguage = setLang;
+  readonly preferred = (() => {
+    try {
+      const saved = localStorage.getItem('tesela.lang');
+      if (saved === 'es' || saved === 'en') return saved === lang() ? undefined : saved;
+    } catch { /* Sin almacenamiento se usa la preferencia del navegador. */ }
+    const preferred = navigator.languages.map(l => l.slice(0, 2).toLowerCase()).find(l => l === 'es' || l === 'en');
+    return preferred === lang() ? undefined : preferred;
+  })();
+
   constructor() {
+    // Los enlaces de las guías preparan un formato solo en un editor vacío.
+    const preset = /^#crear-(story|post|carousel)$/.exec(location.hash)?.[1];
+    if (preset && !this.store.media().length) {
+      this.store.setFormat({ kind: preset === 'story' ? 'story' : 'post', ratio: '4:5', slides: preset === 'carousel' ? 3 : 1 });
+      history.replaceState(history.state, '', location.pathname + location.search);
+    }
     afterNextRender(() => {
       const el = this.ctaRef()?.nativeElement;
       if (!el || typeof IntersectionObserver === 'undefined') return;

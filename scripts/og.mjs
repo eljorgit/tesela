@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import opentype from 'opentype.js';
 import sharp from 'sharp';
 
-const font = (w) => opentype.parse(readFileSync(`node_modules/@fontsource/inter/files/inter-latin-${w}-normal.woff`).buffer.slice(0));
+const font = (w) => opentype.parse(Uint8Array.from(readFileSync(`node_modules/@fontsource/inter/files/inter-latin-${w}-normal.woff`)).buffer);
 const bold = font(700);
 
 /** Texto como trazo SVG, centrado en x. */

@@ -167,6 +167,12 @@ export function setLang(l: Lang) {
   base?.setAttribute('href', root);
   const url = new URL(l === 'en' ? 'en/' : './', root);
   history.replaceState(history.state, '', url.pathname + location.search + location.hash);
+  const target = document.querySelector<HTMLLinkElement>('link[hreflang="' + l + '"]')?.href;
+  if (target) {
+    document.querySelector('link[rel="canonical"]')?.setAttribute('href', target);
+    document.querySelector('meta[property="og:url"]')?.setAttribute('content', target);
+  }
+  document.querySelectorAll<HTMLAnchorElement>('a[data-es][data-en]').forEach(a => a.href = a.dataset[l]!);
   translateNode(document.body);
   // Enlaces a páginas que existen en los dos idiomas (privacidad): al del idioma elegido.
   document.querySelectorAll<HTMLAnchorElement>('a[href]').forEach((a) => {

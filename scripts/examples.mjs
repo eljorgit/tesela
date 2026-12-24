@@ -1,3 +1,4 @@
+import { pathToFileURL } from 'node:url';
 // Ejemplos de la portada y del README hechos con fotos reales de stock libres (CC0, del
 // directorio de fotos de WordPress: sin licencia ni atribución obligatoria). Se descargan al
 // compilar (en GitHub Actions hay internet) y se montan como collages JPG con sharp.
@@ -78,7 +79,7 @@ async function stickers() {
   const js = ts.transpileModule(src, { compilerOptions: { module: ts.ModuleKind.ES2022, target: ts.ScriptTarget.ES2022 } }).outputText;
   mkdirSync('.cache', { recursive: true });
   writeFileSync('.cache/stickers.mjs', js);
-  stickerList = (await import(`${process.cwd()}/.cache/stickers.mjs?${Date.now()}`)).STICKERS;
+  stickerList = (await import(`${pathToFileURL('.cache/stickers.mjs').href}?${Date.now()}`)).STICKERS;
   return stickerList;
 }
 async function sticker(id, size, rotate = 0) {

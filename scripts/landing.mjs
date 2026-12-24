@@ -1,3 +1,5 @@
+import { guides } from './guides.mjs';
+import { guideLinks, publishGuides } from './publish-guides.mjs';
 // Después de compilar: genera la portada en español («/») e inglés («/en/») con el texto de la
 // página ya en el HTML (para buscadores y para verse antes de que cargue la app), los datos
 // estructurados, el sitemap, robots.txt, la redirección de «/es/» y las ilustraciones de ejemplo
@@ -128,7 +130,7 @@ await buildOg(`${DIST}/icons`, 'og.png');
 const T = {
   es: {
     path: '/',
-    title: 'tesela · Collages de fotos y vídeos para historias, posts y carruseles',
+    title: 'Crea collages de fotos y vídeos online gratis | Tesela',
     description:
       'Crea collages de fotos y vídeos para Instagram, TikTok, WhatsApp, Facebook y más: historias 9:16, posts y carruseles panorámicos. Gratis, sin registro y sin subir nada, hasta 4K.',
     h1: 'Collages de fotos y vídeos para tus redes',
@@ -165,6 +167,7 @@ const T = {
     privacyPath: 'privacidad/',
     faqTitle: 'Preguntas frecuentes',
     faq: [
+      ['¿Puedo combinar fotos y vídeos en el mismo collage?', 'Sí. Selecciona ambos tipos de archivo, ajusta el recorte y el sonido de cada clip y exporta el resultado como vídeo.'],
       ['¿Es gratis?', 'Sí, es gratis, sin anuncios y sin marcas de agua.'],
       ['¿Sirve para TikTok, WhatsApp o Facebook?', 'Sí. Las historias en 9:16 valen para Stories de Instagram y Facebook, Reels, TikTok, Shorts y estados de WhatsApp. Los posts cuadrados o verticales, para cualquier publicación o carrusel.'],
       ['¿Se suben mis fotos a algún servidor?', 'No. Todo se procesa en tu dispositivo. Ni siquiera hace falta crear una cuenta.'],
@@ -186,7 +189,7 @@ const T = {
   },
   en: {
     path: '/en/',
-    title: 'tesela · Photo and video collages for stories, posts and carousels',
+    title: 'Free Online Photo & Video Collage Maker | Tesela',
     description:
       'Make photo and video collages for Instagram, TikTok, WhatsApp, Facebook and more: 9:16 stories, posts and panoramic carousels. Free, no sign-up and no uploads, up to 4K.',
     h1: 'Photo and video collages for your socials',
@@ -223,6 +226,7 @@ const T = {
     privacyPath: 'en/privacy/',
     faqTitle: 'Frequently asked questions',
     faq: [
+      ['Can I mix photos and videos in one collage?', 'Yes. Select both types of files, trim each clip, adjust its sound and export the result as a video.'],
       ['Is it free?', 'Yes, it is free, with no ads and no watermarks.'],
       ['Does it work for TikTok, WhatsApp or Facebook?', 'Yes. 9:16 stories work for Instagram and Facebook Stories, Reels, TikTok, Shorts and WhatsApp Status. Square or portrait posts work for any feed post or carousel.'],
       ['Are my photos uploaded to a server?', 'No. Everything is processed on your device. You do not even need an account.'],
@@ -246,8 +250,9 @@ const T = {
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
+const examples = ['camara', 'fotomaton', 'historia', 'avion', 'formas', 'tele', 'cuadricula', 'carrusel'];
 function landingHtml(t, prefix) {
-  const ex = ['ejemplo-camara.jpg', 'ejemplo-fotomaton.jpg', 'ejemplo-historia.jpg', 'ejemplo-avion.jpg', 'ejemplo-formas.jpg', 'ejemplo-tele.jpg', 'ejemplo-cuadricula.jpg', 'ejemplo-carrusel.jpg'];
+  const ex = examples.map(name => 'ejemplo-' + name + '.jpg');
   return `
 <div id="landing">
   <section class="l-sec">
@@ -273,10 +278,14 @@ function landingHtml(t, prefix) {
     <div class="l-ex-wrap">
       <button class="l-ex-nav prev" type="button" aria-label="${esc(t.exPrev)}" onclick="this.parentNode.querySelector('.l-examples').scrollBy({left:-300,behavior:'smooth'})"><i class="bi bi-chevron-left"></i></button>
       <div class="l-examples" tabindex="0" role="region" aria-label="${esc(t.exRegion)}">
-        ${ex.map((f, i) => `<picture class="${f.includes('carrusel') ? 'wide' : ''}"><source type="image/webp" srcset="${prefix}docs/${f.replace('.jpg', '.webp')}"><img src="${prefix}docs/${f}" alt="${esc(t.exampleAlts[i])}" loading="lazy" decoding="async" class="${f.includes('carrusel') ? 'wide' : ''}"></picture>`).join('\n        ')}
+        ${ex.map((f, i) => !existsSync(DIST + "/docs/" + f) ? "" : `<picture class="${f.includes('carrusel') ? 'wide' : ''}"><source type="image/webp" srcset="${prefix}docs/${f.replace('.jpg', '.webp')}"><img src="${prefix}docs/${f}" alt="${esc(t.exampleAlts[i])}" loading="lazy" decoding="async" class="${f.includes('carrusel') ? 'wide' : ''}"></picture>`).join('\n        ')}
       </div>
       <button class="l-ex-nav next" type="button" aria-label="${esc(t.exNext)}" onclick="this.parentNode.querySelector('.l-examples').scrollBy({left:300,behavior:'smooth'})"><i class="bi bi-chevron-right"></i></button>
     </div>
+  </section>
+  <section class="l-sec">
+    <h2>${t.path === '/' ? 'Guías prácticas' : 'Practical guides'}</h2>
+    <nav class="l-guides">${guideLinks(t.path === '/' ? 'es' : 'en')}</nav>
   </section>
   <section class="l-sec l-privacy">
     <i class="bi bi-shield-lock"></i>
@@ -308,39 +317,6 @@ function landingHtml(t, prefix) {
     ${realPhotos ? `<p class="l-foot-credit">${esc(t.photosCredit)} <a href="https://wordpress.org/photos/" rel="noopener">WordPress Photo Directory</a> (CC0)</p>` : ''}
   </footer>
 </div>`;
-}
-
-const FLAG_ES =
-  '<svg viewBox="0 0 30 20" width="18" height="12" aria-hidden="true"><rect width="30" height="20" fill="#c60b1e"/><rect y="5" width="30" height="10" fill="#ffc400"/></svg>';
-const FLAG_EN =
-  '<svg viewBox="0 0 60 30" width="18" height="12" aria-hidden="true"><clipPath id="tf"><path d="M30,15 h30 v15 z v15 h-30 z h-30 v-15 z v-15 h30 z"/></clipPath><path d="M0,0 v30 h60 v-30 z" fill="#012169"/><path d="M0,0 L60,30 M60,0 L0,30" stroke="#fff" stroke-width="6"/><path d="M0,0 L60,30 M60,0 L0,30" clip-path="url(#tf)" stroke="#C8102E" stroke-width="4"/><path d="M30,0 v30 M0,15 h60" stroke="#fff" stroke-width="10"/><path d="M30,0 v30 M0,15 h60" stroke="#C8102E" stroke-width="6"/></svg>';
-
-/** Enlaces de idioma con bandera; al pulsar se guarda la elección. */
-function langLinks(prefix) {
-  // Sin recargar si la app ya ha arrancado; si no, enlace normal (y se recuerda la elección).
-  const set = (l) =>
-    `onclick="try{localStorage.setItem('tesela.lang','${l}')}catch(e){}if(window.__teselaSetLang){event.preventDefault();window.__teselaSetLang('${l}');}"`;
-  return (
-    `<a href="${prefix}" hreflang="es" ${set('es')}>${FLAG_ES} Español</a> · ` +
-    `<a href="${prefix}en/" hreflang="en" ${set('en')}>${FLAG_EN} English</a>`
-  );
-}
-
-/**
- * Idioma automático: la primera vez se va al idioma del dispositivo (español si lo prefiere;
- * inglés para el resto). Si la persona eligió uno a mano, se respeta. No se aplica a los
- * buscadores ni a los enlaces de QR o de plantillas.
- */
-function langRedirect(lang) {
-  return `<script>(function(){try{
-var here='${lang}';
-if(/bot|crawl|spider|slurp|lighthouse|preview/i.test(navigator.userAgent))return;
-if(/[?&](enviar|recibir|plantilla|send|receive|template)=/.test(location.search))return;
-var want=localStorage.getItem('tesela.lang');
-if(!want){var ls=navigator.languages||[navigator.language||''];want='en';
-for(var i=0;i<ls.length;i++){var l=(ls[i]||'').slice(0,2).toLowerCase();if(l==='es'||l==='en'){want=l;break;}}}
-if(want!==here){location.replace(new URL(want==='en'?'en/':'./',document.baseURI).href+location.search+location.hash);}
-}catch(e){}})();</script>`;
 }
 
 /** Lo que se ve antes de que arranque la app (y lo que lee un buscador sin JavaScript). */
@@ -397,6 +373,10 @@ const CSS = `
   .l-faq summary{cursor:pointer;font-weight:600}
   .l-faq p{margin-top:8px}
   .l-cta{text-align:center;margin:20px 0 34px}
+  .l-guides{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:0 28px}
+  .l-guides a{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 0;border-top:1px solid var(--line);color:var(--text);text-decoration:none}
+  .l-guides a:after{content:'→';color:var(--muted)}
+  .l-guides a:hover{text-decoration:underline}
   .l-btn{display:inline-block;background:var(--text);color:var(--bg);padding:12px 22px;border-radius:12px;font-weight:600;text-decoration:none}
   .l-langs a{display:inline-flex;align-items:center;gap:6px}
   .l-langs svg{border-radius:2px}
@@ -427,7 +407,7 @@ function pairsOf(a, b, out = []) {
   }
   return out;
 }
-const DICT = pairsOf(T.es, T.en);
+const DICT = [...pairsOf(T.es, T.en), ['Guías prácticas', 'Practical guides'], ...guides.map(g => [g.es.title, g.en.title])];
 
 function page(lang) {
   const t = T[lang];
@@ -478,7 +458,6 @@ function page(lang) {
   <meta name="twitter:image" content="${SITE}/icons/og.png">
   <meta name="twitter:image:alt" content="${esc(t.ogAlt)}">
   <script type="application/ld+json">${JSON.stringify(jsonld)}</script>${CSS}
-  ${langRedirect(lang)}
   <script>window.__teselaDict=${JSON.stringify(DICT).replace(/</g, '\\u003c')};</script>
 </head>`;
 
@@ -507,17 +486,8 @@ writeFileSync(
 );
 
 buildPrivacy(DIST);
-const palt = `<xhtml:link rel="alternate" hreflang="es" href="${SITE}/privacidad/"/><xhtml:link rel="alternate" hreflang="en" href="${SITE}/en/privacy/"/>`;
-const today = new Date().toISOString().slice(0, 10);
-const alt = `<xhtml:link rel="alternate" hreflang="es" href="${SITE}/"/><xhtml:link rel="alternate" hreflang="en" href="${SITE}/en/"/>`;
-writeFileSync(
-  `${DIST}/sitemap.xml`,
-  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n` +
-    `<url><loc>${SITE}/</loc><lastmod>${today}</lastmod>${alt}</url>\n` +
-    `<url><loc>${SITE}/en/</loc><lastmod>${today}</lastmod>${alt}</url>\n` +
-    `<url><loc>${SITE}/privacidad/</loc><lastmod>${today}</lastmod>${palt}</url>\n` +
-    `<url><loc>${SITE}/en/privacy/</loc><lastmod>${today}</lastmod>${palt}</url>\n</urlset>\n`,
-);
+const altText = t => Object.fromEntries(examples.map((name, i) => [name, t.exampleAlts[i]]));
+publishGuides(DIST, SITE, { es: altText(T.es), en: altText(T.en) });
 writeFileSync(`${DIST}/robots.txt`, `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`);
 
-console.log(`✔ Portada en español e inglés, sitemap, robots.txt, ejemplos (${realPhotos ? 'fotos reales' : 'ilustraciones'}) y modelos de encuadre (${models}/2)`);
+console.log(`✔ Portada en español e inglés, sitemap, robots.txt, ejemplos (${realPhotos ? 'fotos reales' : 'ilustraciones'}) y modelos de encuadre (${models})`);

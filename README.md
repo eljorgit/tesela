@@ -97,6 +97,7 @@ cd tesela
 npm install
 cp .env.example .env      # y escribe tu clave en PRIMEUI_LICENSE (opcional)
 npm run build             # genera dist/tesela/browser
+node scripts/test-seo.mjs # comprueba el resultado generado
 ```
 
 Después sube el contenido de `dist/tesela/browser` a tu hosting. Algunas opciones:
@@ -158,6 +159,9 @@ src/app/
 scripts/
   env.mjs              lee .env y prepara la clave
   icons.mjs            genera el favicon, los iconos de la app y la imagen para redes al compilar
+  guides.mjs           guías ES/EN, ejemplos y fecha de revisión de cada par
+  publish-guides.mjs   HTML y sitemap. Al cambiar el contenido revisa las fechas de portada o privacidad.
+  test-seo.mjs         valida rutas, enlaces, metadatos y exclusiones de la PWA
   landing.mjs          tras compilar: portada en español (/) e inglés (/en/), SEO,
                        sitemap, robots.txt e ilustraciones de ejemplo (docs/)
 ```
