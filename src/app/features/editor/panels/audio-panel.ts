@@ -5,7 +5,7 @@ import { Button } from 'primeng/button';
 import { AppSlider } from '../../../shared/slider';
 import { EditorStore } from '../../../core/editor-store';
 import { mergeRanges } from '../../../core/exporter';
-import { fmtTime } from '../../../core/format';
+import { fmtTime, n1 } from '../../../core/format';
 import { MAX_STORY_SECONDS, MediaItem } from '../../../core/models';
 
 @Component({
@@ -94,7 +94,7 @@ import { MAX_STORY_SECONDS, MediaItem } from '../../../core/models';
                     [ngModel]="[clamp(r[0]), clamp(r[1])]"
                     (ngModelChange)="store.setRange(v.m.id, i, $event[0], $event[1])"
                   />
-                  <span class="range-text">{{ clamp(r[0]).toFixed(1) }}–{{ clamp(r[1]).toFixed(1) }} s</span>
+                  <span class="range-text">{{ n1(clamp(r[0])) }}–{{ n1(clamp(r[1])) }} s</span>
                   @if (v.m.audioRanges.length > 1) {
                   <p-button
                     icon="bi bi-x-lg"
@@ -120,6 +120,7 @@ import { MAX_STORY_SECONDS, MediaItem } from '../../../core/models';
 export class AudioPanel {
   readonly store = inject(EditorStore);
   readonly fmt = fmtTime;
+  readonly n1 = n1;
   readonly maxSeconds = MAX_STORY_SECONDS;
   readonly modes = [
     { label: 'Automática', value: 'auto' },

@@ -27,7 +27,8 @@
 			e: !!(vars.event || goatcounter.event),
 			s: window.screen.width,
 			b: is_bot(),
-			q: location.search,
+			// tesela: solo se envían parámetros de campaña, nunca datos de la página (p. ej. ?plantilla=)
+			q: (location.search.match(/[?&](utm_[a-z]+|ref)=[^&]*/g) || []).join('').replace(/^&/, '?'),
 		}
 
 		var rcb, pcb, tcb  // Save callbacks to apply later.
@@ -96,7 +97,7 @@
 			if (a.hostname.replace(/^www\./, '') === location.hostname.replace(/^www\./, ''))
 				loc = a
 		}
-		return (loc.pathname + loc.search) || '/'
+		return loc.pathname || '/'  // tesela: sin la búsqueda de la dirección
 	}
 
 	// Run function after DOM is loaded.

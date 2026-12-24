@@ -221,7 +221,7 @@ function splitEmojis(s: string): string[] {
       <div class="deco-grid holders">
         @for (h of holders; track h.id) {
           <button (click)="store.addHolder(h.id); decoOpen.set(null)" [attr.aria-label]="h.label">
-            <img [src]="h.thumb" alt="" loading="lazy" />
+            <img [src]="h.thumb" alt="" fetchpriority="high" [class.wait]="!loaded.has(h.id)" (load)="loaded.add(h.id)" (error)="loaded.add(h.id)" />
             <span>{{ h.label }}</span>
           </button>
         }
@@ -414,6 +414,8 @@ export class TextPanel {
   readonly remotePhotos = () => this.store.receiveInto((files) => this.store.addStickerFiles(files.filter((f) => /^(image|video)\//.test(f.type))));
   readonly store = inject(EditorStore);
   readonly fonts = TEXT_FONTS;
+  /** Miniaturas de marcos ya cargadas (mientras tanto, la casilla late: se ve que está cargando). */
+  readonly loaded = new Set<string>();
   /** El tamaño se maneja en % (lo mismo que se ve y lo que lee el lector de pantalla). */
   nudge(id: string, dx: number, dy: number) {
     const t = this.store.texts().find((x) => x.id === id);

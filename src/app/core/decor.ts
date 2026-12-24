@@ -115,23 +115,60 @@ function drawTexts(ctx: CanvasRenderingContext2D, texts: SvgText[], k: number, m
     const x = t.x * k;
     const pad = W * 0.04;
     const room = Math.min(maxRoom, t.rotate ? Infinity : t.anchor === 'middle' ? 2 * Math.min(x, W - x) - 2 * pad : t.anchor === 'end' ? x - pad : W - x - pad);
-    let size = t.size * k;
-    ctx.font = `${t.weight} ${size.toFixed(1)}px "${t.font}", Inter, sans-serif`;
-    const wide = ctx.measureText(t.content).width;
-    if (room > 0 && wide > room) {
-      size = Math.max(size * 0.35, (size * room) / wide);
-      ctx.font = `${t.weight} ${size.toFixed(1)}px "${t.font}", Inter, sans-serif`;
+    const base = t.size * k;
+    const fontAt = (px: number) => `${t.weight} ${px.toFixed(1)}px "${t.font}", Inter, sans-serif`;
+    ctx.font = fontAt(base);
+    // Si no cabe, se hace más pequeño; y si tendría que encogerse mucho, se parte en dos o tres
+    // líneas (sin pasarse mucho del alto que tenía), para que se lea entero.
+    let lines = [t.content];
+    let size = base;
+    if (room > 0 && ctx.measureText(t.content).width > room) {
+      const words = t.content.split(/\s+/).filter(Boolean);
+      let best = { size: 0, lines };
+      for (let n = 1; n <= Math.min(3, words.length); n++) {
+        const ls = splitBalanced(words, n, (w) => ctx.measureText(w).width);
+        const widest = Math.max(...ls.map((l) => ctx.measureText(l).width));
+        const sz = Math.min(base, (base * room) / widest, (base * 1.5) / (n * 1.05));
+        if (sz > best.size * 1.08) best = { size: sz, lines: ls };
+      }
+      lines = best.lines;
+      size = Math.max(base * 0.2, best.size);
+      ctx.font = fontAt(size);
     }
-    if (t.stroke && t.stroke !== 'none') {
-      ctx.strokeStyle = t.stroke;
-      ctx.lineWidth = (t.strokeWidth ?? 1) * k * 2;
-      ctx.lineJoin = 'round';
-      ctx.strokeText(t.content, t.x * k, t.y * k);
-    }
-    ctx.fillStyle = t.fill;
-    ctx.fillText(t.content, t.x * k, t.y * k);
+    const lh = size * 1.05;
+    const y0 = t.y * k - ((lines.length - 1) * lh) / 2;
+    lines.forEach((line, i) => {
+      const y = y0 + i * lh;
+      if (t.stroke && t.stroke !== 'none') {
+        ctx.strokeStyle = t.stroke;
+        ctx.lineWidth = (t.strokeWidth ?? 1) * k * 2;
+        ctx.lineJoin = 'round';
+        ctx.strokeText(line, t.x * k, y);
+      }
+      ctx.fillStyle = t.fill;
+      ctx.fillText(line, t.x * k, y);
+    });
     ctx.restore();
   }
+}
+
+/** Reparte las palabras en n líneas lo más parecidas posible de ancho. */
+function splitBalanced(words: string[], n: number, width: (s: string) => number): string[] {
+  if (n <= 1) return [words.join(' ')];
+  const total = width(words.join(' '));
+  const out: string[] = [];
+  let cur: string[] = [];
+  for (let i = 0; i < words.length; i++) {
+    const left = words.length - i;
+    const need = n - out.length - 1;
+    const next = [...cur, words[i]].join(' ');
+    if (cur.length && (width(next) > total / n * 1.05 || left <= need) && out.length < n - 1) {
+      out.push(cur.join(' '));
+      cur = [words[i]];
+    } else cur.push(words[i]);
+  }
+  out.push(cur.join(' '));
+  return out;
 }
 
 export interface DecorOptions {
@@ -156,6 +193,10 @@ function applyOptions(svg: string, texts: SvgText[], o: DecorOptions) {
 }
 
 const canvasCache = new Map<string, Promise<HTMLCanvasElement>>();
+/** Al llegar una letra nueva, lo ya pintado con otra de sustitución se vuelve a pintar. */
+export function forgetDecorCanvases() {
+  canvasCache.clear();
+}
 function cached(key: string, make: () => Promise<HTMLCanvasElement>) {
   let p = canvasCache.get(key);
   if (!p) {
@@ -269,7 +310,25 @@ export function holderDef(id: string): HolderDef | undefined {
 
 /** Miniatura para los selectores (sin textos con fuente propia: basta para elegir). */
 export function thumbUrl(svg: string) {
-  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(fitSvgTexts(trSvg(svg)));
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(fitSvgTexts(trSvg(withFallbackFonts(svg))));
+}
+
+/**
+ * Una imagen SVG no ve las fuentes de la página: sin más, sale una con remates (tipo Times).
+ * Se le dan letras de sustitución del mismo estilo, para que la miniatura se parezca a lo que se pone.
+ */
+const FONT_KIND: Record<string, string> = {
+  Pacifico: 'cursive', Lobster: 'cursive', Caveat: 'cursive', 'Dancing Script': 'cursive', 'Great Vibes': 'cursive', Satisfy: 'cursive',
+  'Permanent Marker': 'cursive', 'Shadows Into Light': 'cursive',
+  'Playfair Display': 'Georgia, serif', 'Abril Fatface': 'Georgia, serif', 'DM Serif Display': 'Georgia, serif', Lora: 'Georgia, serif', Cinzel: 'Georgia, serif',
+  'Space Mono': 'monospace', 'Press Start 2P': 'monospace',
+};
+function withFallbackFonts(svg: string) {
+  return svg.replace(/font-family="([^"]+)"/g, (_m, f: string) => {
+    const name = f.split(',')[0].trim().replace(/^['"]|['"]$/g, '');
+    const kind = FONT_KIND[name] ?? 'Arial, Helvetica, sans-serif';
+    return `font-family="'${name}', ${kind}"`;
+  });
 }
 
 /**
@@ -316,4 +375,20 @@ export function defaultColors(svg: string): [string | null, string | null] {
   const { art, texts } = splitTexts(svg);
   const cols = colorsOf(art + texts.map((t) => ` fill="${t.fill}"`).join(''));
   return [cols[0] ?? null, cols[1] ?? null];
+}
+
+/** El texto cambiado de una pegatina (si se cambió): con él se nombra en Capas y para el lector de pantalla. */
+export function customText(texts: (string | null)[] | null | undefined): string | null {
+  const own = (texts ?? []).filter((t): t is string => !!t && !!t.trim());
+  return own.length ? own.join(' ') : null;
+}
+
+/** El dibujo con los textos cambiados (para su miniatura). */
+export function svgWithTexts(svg: string, texts: (string | null)[] | null | undefined): string {
+  if (!texts?.some((t) => t != null)) return svg;
+  let i = 0;
+  return svg.replace(/(<text[^>]*>)([^<]*)(<\/text>)/g, (m, a: string, c: string, b: string) => {
+    const t = texts[i++];
+    return t == null ? m : a + t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') + b;
+  });
 }

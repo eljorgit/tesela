@@ -61,18 +61,18 @@
         <label>Portada</label>
         <div class="cover-row">
           @if (store.story().cover != null) {
-            <span class="cover-t">En {{ store.story().cover!.toFixed(1) }} s</span>
+            <span class="cover-t">En {{ n1(store.story().cover!) }} s</span>
             <p-button label="Usar el momento actual" size="small" severity="secondary" [outlined]="true" (onClick)="setCover(true)" [disabled]="busy()" />
             <p-button icon="bi bi-x-lg" size="small" severity="secondary" [text]="true" (onClick)="setCover(false)" [disabled]="busy()" ariaLabel="Quitar portada" />
           } @else {
             <span class="cover-t">Primer fotograma</span>
-            <p-button label="Usar el momento actual ({{ store.time().toFixed(1) }} s)" size="small" severity="secondary" [outlined]="true" (onClick)="setCover(true)" [disabled]="busy()" />
+            <p-button label="Usar el momento actual ({{ n1(store.time()) }} s)" size="small" severity="secondary" [outlined]="true" (onClick)="setCover(true)" [disabled]="busy()" />
           }
         </div>
         <span class="hint">El vídeo empieza con ese instante, así la miniatura sale bonita, y además se guarda como imagen para elegirla de portada en Instagram.</span>
       </div>
       <p class="note">
-        MP4 · H.264 · {{ bitrateLabel() }}{{ hasSound() ? ' · audio AAC 256 kbps' : ' · sin sonido' }}. Duración {{ store.duration().toFixed(1) }} s.
+        MP4 · H.264 · {{ bitrateLabel() }}{{ hasSound() ? ' · audio AAC 256 kbps' : ' · sin sonido' }}. Duración {{ n1(store.duration()) }} s.
         @if (!store.isPost() && store.duration() > 59.9) {
           Instagram corta las historias de más de 60 s.
         }
@@ -112,7 +112,7 @@
         }
         <div class="result-actions">
           <p-button data-track="download-all" label="Descargar todo" icon="bi bi-download" (onClick)="downloadAll()" />
-          <p-button label="A otro dispositivo" icon="bi bi-qr-code" severity="secondary" [outlined]="true" (onClick)="offerOpen.set(true)" />
+          <p-button label="A otro dispositivo" icon="bi bi-qr-code" severity="secondary" [outlined]="true" (onClick)="openOffer()" />
           @if (canShare()) {
             <p-button data-track="share-all" label="Compartir todo" [icon]="shareIcon" severity="secondary" [outlined]="true" (onClick)="shareAll()" />
           }
@@ -137,9 +137,9 @@
         }
         <div class="result-actions">
           <a class="p-button p-component download" data-track="download-one" [href]="r.url" [download]="r.name">
-            <i class="bi bi-download"></i>&nbsp; Descargar
+            <i class="bi bi-download"></i><span>Descargar</span>
           </a>
-          <p-button label="A otro dispositivo" icon="bi bi-qr-code" severity="secondary" [outlined]="true" (onClick)="offerOpen.set(true)" />
+          <p-button label="A otro dispositivo" icon="bi bi-qr-code" severity="secondary" [outlined]="true" (onClick)="openOffer()" />
           @if (canShare()) {
             <p-button
               data-track="share"

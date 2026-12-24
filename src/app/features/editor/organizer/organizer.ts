@@ -565,7 +565,8 @@ export class Organizer {
 
   constructor() {
     effect(() => {
-      if (this.waitingAuto() && this.analyzed())
+      // Se aplica en cuanto se sepa cuáles se parecen, o ya mismo si se quita «Juntar las parecidas».
+      if (this.waitingAuto() && (this.analyzed() || !this.bySimilar()))
         untracked(() => {
           this.applyAuto();
           if (this.doneAfterAuto) {

@@ -57,8 +57,8 @@ const TH = 64;
               <span class="tpl-meta">{{ c.t.count }} foto{{ c.t.count === 1 ? '' : 's' }} · {{ c.fmt }}</span>
             </button>
             <div class="tpl-actions">
-              <button (click)="openShare(c.t)" aria-label="Compartir plantilla"><i [class]="shareIcon"></i></button>
-              <button (click)="store.deleteTemplate(c.t.id)" aria-label="Borrar plantilla"><i class="bi bi-trash3"></i></button>
+              <button (click)="openShare(c.t)" [attr.aria-label]="tr('Compartir plantilla') + ': ' + c.t.name" [title]="tr('Compartir plantilla')" data-no-tr><i [class]="shareIcon"></i></button>
+              <button (click)="store.deleteTemplate(c.t.id)" [attr.aria-label]="tr('Borrar plantilla') + ': ' + c.t.name" [title]="tr('Borrar plantilla')" data-no-tr><i class="bi bi-trash3"></i></button>
             </div>
           </div>
         }

@@ -345,3 +345,11 @@
     top: -42px;
   }
 }
+
+/* En el móvil, el botón de plegar el panel asoma por encima del borde: la barra de reproducción
+   baja un poco para que su tirador no quede pegado a él (cada uno se pulsa entero). */
+@media (max-width: 899px) {
+  .side:not(.collapsed) .transport {
+    padding-top: 18px;
+  }
+}

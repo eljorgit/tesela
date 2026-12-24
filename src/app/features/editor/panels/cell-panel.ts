@@ -7,7 +7,7 @@ import { FormsModule } from '@angular/forms';
 import { Button } from 'primeng/button';
 import { AppSlider } from '../../../shared/slider';
 import { EditorStore } from '../../../core/editor-store';
-import { fmtTime } from '../../../core/format';
+import { fmtTime, n1 } from '../../../core/format';
 import { ADJUST_PRESETS, Adjust, NO_ADJUST, isNeutral } from '../../../core/models';
 import { VideoFocus, labelEs } from '../../../core/smart-crop';
 import { lang } from '../../../core/i18n';
@@ -33,7 +33,7 @@ import { warmTouchCutout } from '../../../core/cutout';
       </div>
 
       @if (m.kind === 'video') {
-        <div class="label"><i class="bi bi-scissors"></i> Recortar vídeo · {{ fmt(m.trimStart) }} – {{ fmt(m.trimEnd) }} ({{ fmt(m.trimEnd - m.trimStart) }})</div>
+        <div class="label"><i class="bi bi-scissors"></i> Recortar vídeo · {{ fmt(r1(m.trimStart)) }} – {{ fmt(r1(m.trimEnd)) }} ({{ fmt(r1(m.trimEnd) - r1(m.trimStart)) }})</div>
         <div class="trim">
         <app-slider
           label="Recortar vídeo"
@@ -88,7 +88,7 @@ import { warmTouchCutout } from '../../../core/cutout';
         <div class="slider-row">
           <span>Empieza</span>
           <app-slider [min]="0" [max]="dur()" [step]="0.1" [valueText]="secText" [ngModel]="m.offset" (ngModelChange)="store.setOffset(m.id, $event)" />
-          <b>{{ m.offset.toFixed(1) }} s</b>
+          <b>{{ n1(m.offset) }} s</b>
           <button class="reset" [disabled]="m.offset === 0" (click)="store.setOffset(m.id, 0)" aria-label="Restablecer">
             <i class="bi bi-arrow-counterclockwise"></i>
           </button>
@@ -110,7 +110,7 @@ import { warmTouchCutout } from '../../../core/cutout';
               [ngModel]="[clampT(h[0]), clampT(h[1])]"
               (ngModelChange)="store.setHold(m.id, i, $event[0], $event[1])"
             />
-            <span class="range-text">{{ clampT(h[0]).toFixed(1) }}–{{ clampT(h[1]).toFixed(1) }} s</span>
+            <span class="range-text">{{ n1(clampT(h[0])) }}–{{ n1(clampT(h[1])) }} s</span>
             <p-button icon="bi bi-x-lg" [text]="true" [rounded]="true" severity="secondary" size="small" (onClick)="store.removeHold(m.id, i)" ariaLabel="Quitar pausa" />
           </div>
         } @empty {
@@ -132,7 +132,7 @@ import { warmTouchCutout } from '../../../core/cutout';
               [class.on]="kfNow() === k"
               [style.left.%]="(k.t / dur()) * 100"
               (click)="$event.stopPropagation(); goTo(k.t)"
-              [attr.aria-label]="'Punto en ' + k.t.toFixed(1) + ' s'"
+              [attr.aria-label]="'Punto en ' + n1(k.t) + ' s'"
             ></button>
           }
           <span class="head" [style.left.%]="(store.time() / dur()) * 100"></span>
@@ -144,7 +144,7 @@ import { warmTouchCutout } from '../../../core/cutout';
           @if (kfNow()) {
             <button class="tool row" data-kf-toggle (click)="store.removeKeyframe(m.id); refocus('[data-kf-toggle]')"><i class="bi bi-dash-circle"></i><span>Borrar punto</span></button>
           } @else {
-            <button class="tool row" data-kf-toggle (click)="store.addKeyframe(m.id); refocus('[data-kf-toggle]')"><i class="bi bi-plus-circle"></i><span>Punto en {{ store.time().toFixed(1) }} s</span></button>
+            <button class="tool row" data-kf-toggle (click)="store.addKeyframe(m.id); refocus('[data-kf-toggle]')"><i class="bi bi-plus-circle"></i><span>Punto en {{ n1(store.time()) }} s</span></button>
           }
           <button class="tool row" [disabled]="!m.keyframes.length" (click)="store.jumpKeyframe(m.id, 1)" aria-label="Punto siguiente">
             <i class="bi bi-chevron-bar-right"></i>
@@ -472,7 +472,10 @@ export class CellPanel {
     setTimeout(() => (document.querySelector(sel) as HTMLElement | null)?.focus());
   }
 
-  readonly secText = (v: number) => `${(v ?? 0).toFixed(1)} s`;
+  readonly secText = (v: number) => `${n1(v ?? 0)} s`;
+  readonly n1 = n1;
+  /** Redondeado a décimas como se enseña (así la duración es la resta de lo que se lee). */
+  readonly r1 = (v: number) => Math.round((v ?? 0) * 10) / 10;
 
   onReplace(id: string, input: HTMLInputElement) {
     const f = input.files?.[0];

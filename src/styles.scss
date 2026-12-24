@@ -144,3 +144,9 @@ a:focus-visible {
 }
 .emoji-tabs button,
 .deco-tabs button { scroll-margin-inline: 24px; }
+
+/* En las listas desplegables, la opción en la que están las flechas se ve clara (no solo un fondo casi igual). */
+.p-select-option.p-focus {
+  outline: 2px solid #60a5fa;
+  outline-offset: -2px;
+}

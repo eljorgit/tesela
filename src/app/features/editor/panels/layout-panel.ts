@@ -1,3 +1,4 @@
+import { n1 } from '../../../core/format';
 import { ChipSelect } from '../../../shared/chip-select';
 import { Component, computed, inject } from '@angular/core';
 import { Button } from 'primeng/button';
@@ -56,7 +57,7 @@ const TH = 64;
     <div class="chips">
       @for (s of store.scenes(); track $index) {
         <button class="chip" [class.active]="store.editingScene() === $index" [attr.aria-pressed]="store.editingScene() === $index" (click)="store.selectScene($index)">
-          {{ $index + 1 }} · {{ s.start.toFixed(1) }} s
+          {{ $index + 1 }} · {{ n1(s.start) }} s
         </button>
       }
       <button class="chip" (click)="store.addScene()"><i class="bi bi-plus-lg"></i> Añadir escena</button>
@@ -66,7 +67,7 @@ const TH = 64;
         <div class="slider-row">
           <span>Empieza</span>
           <app-slider #startSl [min]="0" [max]="maxStart()" [step]="0.1" [ngModel]="s.start" (ngModelChange)="setStart($event, startSl)" />
-          <b>{{ s.start.toFixed(1) }} s</b>
+          <b>{{ n1(s.start) }} s</b>
         </div>
         <div class="sub-label">Transición al entrar</div>
         <app-chips label="Transición" [options]="transitions" [value]="s.transition" (valueChange)="store.updateScene(store.editingScene(), { transition: $event })" />
@@ -213,6 +214,7 @@ const TH = 64;
 })
 export class LayoutPanel {
   readonly store = inject(EditorStore);
+  readonly n1 = n1;
   readonly TW = TW;
   readonly TH = TH;
   readonly transitions = [

@@ -225,12 +225,40 @@ export function focusOffset(f: { x: number; y: number } | null | undefined, w: n
   const py = (f.y - 0.5) * dh;
   const rx = px * c - py * sn;
   const ry = px * sn + py * c;
-  const ew = Math.abs(dw * c) + Math.abs(dh * sn);
-  const eh = Math.abs(dw * sn) + Math.abs(dh * c);
-  const maxX = Math.max(0, (ew - w) / 2);
-  const maxY = Math.max(0, (eh - h) / 2);
-  const ox = Math.max(-maxX, Math.min(maxX, -rx));
-  const oy = Math.max(-maxY, Math.min(maxY, -ry));
+  // La celda tiene que quedar entera dentro de la foto girada: sus cuatro esquinas, vistas
+  // desde la foto (deshaciendo el giro), caen dentro de ella. (La caja que rodea la foto girada
+  // es más grande que la foto: con ella quedaban esquinas vacías a 66°.)
+  const fits = (ox: number, oy: number) => {
+    for (const [qx, qy] of [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]]) {
+      const dx = qx - ox;
+      const dy = qy - oy;
+      const lx = dx * c + dy * sn;
+      const ly = -dx * sn + dy * c;
+      if (Math.abs(lx) > dw / 2 + 1e-6 || Math.abs(ly) > dh / 2 + 1e-6) return false;
+    }
+    return true;
+  };
+  let ox = -rx;
+  let oy = -ry;
+  if (!fits(ox, oy)) {
+    // Primero se acerca por cada eje por separado (lo que deje la foto), luego en línea recta.
+    const along = (fx: (t: number) => [number, number]) => {
+      let lo = 0;
+      let hi = 1;
+      for (let i = 0; i < 24; i++) {
+        const m = (lo + hi) / 2;
+        const [x, y] = fx(m);
+        if (fits(x, y)) lo = m;
+        else hi = m;
+      }
+      return fx(lo);
+    };
+    [ox, oy] = along((t) => [-rx * t, -ry * t]);
+    const [x2] = along((t) => [ox + (-rx - ox) * t, oy]);
+    ox = x2;
+    const [, y2] = along((t) => [ox, oy + (-ry - oy) * t]);
+    oy = y2;
+  }
   return { x: ox / w, y: oy / h };
 }
 
