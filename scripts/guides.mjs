@@ -19,6 +19,12 @@ export const guides = [
       answer:
         'La proporción del hueco puede ser distinta a la de la imagen. Prueba a cambiar de diseño antes de recortar una parte importante.',
       steps: ['Elige las fotos', 'Busca la cuadrícula', 'Encuadra y exporta'],
+      // Pie de cada captura (scripts/guide-shots.mjs); los números son los de sus marcas.
+      shots: [
+        'En la portada, elige Post (1) y pulsa Elegir fotos y vídeos (2).',
+        'En Diseño, este reparto deja una franja ancha en el centro.',
+        'Toca una foto y mueve Zoom para encuadrarla en su hueco.',
+      ],
       more: [
         ['¿Cuántas fotos caben en un collage?', 'Hasta 10 en una historia y hasta 20 en un post. Con más de seis por imagen conviene usar detalles sencillos: cada hueco queda pequeño en el móvil.'],
         ['¿Puedo cambiar el orden después?', 'Sí. Mantén pulsada una foto y arrástrala sobre otra para intercambiarlas, sin perder el diseño.'],
@@ -39,6 +45,11 @@ export const guides = [
       answer:
         'A frame can have a different aspect ratio from the original. Try a different layout before cropping out something important.',
       steps: ['Pick the photos', 'Find the grid', 'Crop and export'],
+      shots: [
+        'On the home page, choose Post (1) and press Choose photos and videos (2).',
+        'Under Layout, this grid leaves a wide strip in the middle.',
+        'Tap a photo and move Zoom to fit it in its frame.',
+      ],
       more: [
         ['How many photos fit in a collage?', 'Up to 10 in a story and up to 20 in a post. Above six per image, stick to simple details: each cell gets small on a phone.'],
         ['Can I change the order later?', 'Yes. Press and hold one photo and drag it onto another to swap them and keep the layout.'],
@@ -64,6 +75,11 @@ export const guides = [
       answer:
         'Una imagen fija conserva un solo fotograma. Exporta el montaje como vídeo desde un navegador actualizado para conservar el movimiento.',
       steps: ['Junta foto y clip', 'Recorta la acción', 'Cuida el sonido'],
+      shots: [
+        'En Diseño, Proporción da más espacio a uno de los dos huecos.',
+        'Toca el vídeo y mueve los extremos de Recortar vídeo.',
+        'El altavoz de cada vídeo activa o silencia su sonido.',
+      ],
       more: [
         ['¿Qué pasa si un vídeo dura menos que otro?', 'Tú decides: el más corto puede congelarse en su último fotograma o repetirse hasta que acabe el otro.'],
         ['¿Qué navegador necesito para exportar vídeo?', 'Uno actualizado: Safari, Chrome o Edge. El vídeo se crea en tu dispositivo, así que un clip largo tarda más en un móvil antiguo.'],
@@ -84,6 +100,11 @@ export const guides = [
       answer:
         'An image captures just one frame. Export as a video in an up-to-date browser to keep the motion.',
       steps: ['Pair photo and clip', 'Trim the action', 'Mind the sound'],
+      shots: [
+        'Under Layout, Ratio gives one of the two frames more room.',
+        'Tap the video and drag both ends of the trim bar.',
+        'The speaker on each video turns its sound on or off.',
+      ],
       more: [
         ['What if one video is shorter than the other?', 'You choose: the shorter one can freeze on its last frame or loop until the other ends.'],
         ['Which browser do I need to export video?', 'An up-to-date one: Safari, Chrome or Edge. The video is made on your device, so a long clip takes more time on an older phone.'],
@@ -109,6 +130,11 @@ export const guides = [
       answer:
         'Una sola diapositiva reúne todas las fotos en un archivo. Añade diapositivas solo si quieres que el lector deslice para ver más.',
       steps: ['Elige la proporción', 'Iguala las dos fotos', 'Revisa el recorte'],
+      shots: [
+        'En la portada, las proporciones aparecen al elegir Post.',
+        'En Diseño, elige dos huecos del mismo tamaño.',
+        'Puedes cambiar de proporción en Diseño sin volver a empezar.',
+      ],
       more: [
         ['¿Qué proporción elijo: 1:1, 4:5 o 3:4?', '1:1 es cuadrada, 4:5 gana altura y 3:4 es la más alta de las tres. Elige la que menos recorte tus fotos.'],
         ['¿Se pueden poner textos encima?', 'Sí, y también pegatinas y marcos. Para un antes y un después, basta una palabra corta en cada foto.'],
@@ -129,6 +155,11 @@ export const guides = [
       answer:
         'A single slide combines every photo into one file. Add slides only if you want viewers to swipe through the post.',
       steps: ['Choose the ratio', 'Match both photos', 'Check the crop'],
+      shots: [
+        'On the home page, the ratios appear once you choose Post.',
+        'Under Layout, pick two frames of the same size.',
+        'You can switch ratio under Layout without starting again.',
+      ],
       more: [
         ['Which ratio should I pick: 1:1, 4:5 or 3:4?', '1:1 is square, 4:5 adds height and 3:4 is the tallest of the three. Pick the one that crops your photos least.'],
         ['Can I add text on top?', 'Yes, plus stickers and frames. For a before-and-after, one short word per photo is enough.'],
@@ -154,6 +185,11 @@ export const guides = [
       answer:
         'Comprueba que el horizonte queda a la misma altura en ambos lados de cada corte. Si Instagram recorta una imagen de forma distinta, vuelve a elegir la misma proporción para las tres piezas.',
       steps: ['Prepara las diapositivas', 'Cruza los cortes', 'Publica en orden'],
+      shots: [
+        'En la portada, elige 4:5 (1) y sube Diapositivas a 3 (2).',
+        'Las líneas discontinuas marcan dónde se corta cada diapositiva.',
+        'Pulsa Exportar arriba y confirma aquí.',
+      ],
       more: [
         ['¿Cuántas diapositivas uso?', 'Tres bastan para la mayoría de panorámicas. Con más, la foto se amplía y necesita más resolución para verse nítida.'],
         ['¿Puedo añadir otras fotos sobre la panorámica?', 'Sí. Colócalas dentro de una diapositiva o cruzando un corte, para invitar a seguir deslizando.'],
@@ -174,6 +210,11 @@ export const guides = [
       answer:
         'Check that the horizon meets at the same height on both sides of each seam. If Instagram crops one image differently, select the same ratio for all three.',
       steps: ['Set up the slides', 'Cross the seams', 'Post in order'],
+      shots: [
+        'On the home page, choose 4:5 (1) and raise Slides to 3 (2).',
+        'The dashed lines show where each slide is cut.',
+        'Press Export at the top and confirm here.',
+      ],
       more: [
         ['How many slides should I use?', 'Three are enough for most panoramas. With more, the photo is enlarged and needs a higher resolution to stay sharp.'],
         ['Can I add other photos over the panorama?', 'Yes. Place them inside one slide or across a seam to invite people to keep swiping.'],
@@ -199,6 +240,11 @@ export const guides = [
       answer:
         'Sí, pero cambia a Post y revisa el encuadre de cada imagen. Un recorte cuadrado del archivo vertical puede eliminar el principio o el final de la historia.',
       steps: ['Ordena el relato', 'Reparte las franjas', 'Míralo en el móvil'],
+      shots: [
+        'En la portada, elige Historia (1) y pulsa Elegir fotos y vídeos (2).',
+        'Deja libres estas dos zonas: ahí van el perfil (1) y la respuesta (2).',
+        'Antes de exportar, este botón muestra la historia a pantalla completa.',
+      ],
       more: [
         ['¿Vale para TikTok, Reels y WhatsApp?', 'Sí. El formato 9:16 es el mismo en Stories de Instagram y Facebook, Reels, TikTok, Shorts y estados de WhatsApp.'],
         ['¿Y si tengo fotos para varias historias?', 'Puedes preparar varias en el mismo proyecto y exportarlas todas de una vez.'],
@@ -219,6 +265,11 @@ export const guides = [
       answer:
         'Yes. Switch to Post and check each frame again. Cropping the finished vertical image to a square can cut off the beginning or end of your story.',
       steps: ['Order the story', 'Split the strips', 'Check it on a phone'],
+      shots: [
+        'On the home page, choose Story (1) and press Choose photos and videos (2).',
+        'Keep these two areas clear: the profile (1) and the reply box (2) go there.',
+        'Before exporting, this button shows the story full screen.',
+      ],
       more: [
         ['Does it work for TikTok, Reels and WhatsApp?', 'Yes. 9:16 is the same for Instagram and Facebook Stories, Reels, TikTok, Shorts and WhatsApp Status.'],
         ['What if I have photos for several stories?', 'You can prepare several in one project and export them all at once.'],
@@ -244,6 +295,11 @@ export const guides = [
       answer:
         'No. La exportación es gratuita y no añade logotipo. Las aplicaciones de mensajería pueden comprimir la copia que envías, así que conserva la descarga original.',
       steps: ['Parte del original', 'Revisa el diseño', 'Descarga el archivo'],
+      shots: [
+        'Toca una foto para ver su resolución original.',
+        'En Encima están los textos y pegatinas que hayas añadido.',
+        'Elige la resolución (1) y pulsa Exportar (2).',
+      ],
       more: [
         ['¿Se suben mis fotos para quitar la marca?', 'No hay nada que quitar ni que subir: el collage se crea en tu dispositivo y sale limpio desde el principio.'],
         ['¿Con qué calidad se guarda?', 'Con la mejor que permitan tus archivos, hasta 4K.'],
@@ -264,6 +320,11 @@ export const guides = [
       answer:
         'No. Export is free and adds no logo. Messaging apps may compress the copy you send, so keep the original download.',
       steps: ['Start from the original', 'Check the layout', 'Download the file'],
+      shots: [
+        'Tap a photo to see its original resolution.',
+        'On top lists any text and stickers you added.',
+        'Choose the resolution (1) and press Export (2).',
+      ],
       more: [
         ['Are my photos uploaded to remove the mark?', 'There is nothing to remove or upload: the collage is made on your device and comes out clean from the start.'],
         ['What quality is it saved in?', 'The best your files allow, up to 4K.'],

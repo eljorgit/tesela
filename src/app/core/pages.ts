@@ -70,6 +70,7 @@ async function show(url: URL, mode: 'push' | 'replace' | 'pop', y = 0) {
   // La portada, una vez puesta, se queda (oculta en las guías; setLang la traduce); una guía se cambia entera.
   const next = page ?? (document.getElementById('landing') ? null : doc.querySelector('#landing'));
   if (next) document.querySelector('.l-foot')!.before(document.importNode(next, true));
+  pickShots();
   document.head.querySelectorAll(HEAD).forEach((e) => e.remove());
   if (l !== lang()) setLang(l, false);
   doc.head.querySelectorAll(HEAD).forEach((e) => document.head.append(document.importNode(e, true)));
@@ -112,6 +113,20 @@ export function switchLang(l: Lang) {
   void show(new URL(altHref(l), ROOT), 'replace', window.scrollY);
 }
 
+/** Capturas de las guías en móvil u ordenador: lo último elegido o, si no, lo que use quien lee. */
+const SHOTS = 'tesela.guide-ui';
+function pickShots() {
+  let ui: string | null = null;
+  try {
+    ui = localStorage.getItem(SHOTS);
+  } catch {
+    /* sin almacenamiento */
+  }
+  if (ui !== 'mobile' && ui !== 'desktop') ui = matchMedia('(hover: hover) and (pointer: fine)').matches ? 'desktop' : 'mobile';
+  const input = document.querySelector<HTMLInputElement>(`input[name="guide-ui"][value="${ui}"]`);
+  if (input) input.checked = true;
+}
+
 function linkOf(e: Event) {
   return (e.target as Element | null)?.closest?.<HTMLAnchorElement>('a[data-spa]') ?? null;
 }
@@ -124,6 +139,16 @@ export function startPages() {
     if (!a || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
     void go(a.href);
+  });
+  pickShots();
+  document.addEventListener('change', (e) => {
+    const input = e.target as HTMLInputElement;
+    if (input.name !== 'guide-ui') return;
+    try {
+      localStorage.setItem(SHOTS, input.value);
+    } catch {
+      /* sin almacenamiento */
+    }
   });
   // Se pide al acercarse al enlace: al pulsarlo ya suele estar.
   for (const type of ['pointerover', 'focusin'])

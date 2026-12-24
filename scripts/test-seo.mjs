@@ -51,6 +51,10 @@ for (const url of urls) {
   for (const [, href] of html.matchAll(/<a [^>]*href="(\/[^"]*)"/g))
     assert.ok(urls.includes(site + href.split('#')[0]), href);
   assert.ok(readFileSync(dist + html.match(/<img src="([^"]+)"/)[1]).length > 0);
+  // Tres pasos, cada uno con su captura de móvil y de ordenador (npm run guide-shots).
+  const shots = [...html.matchAll(/src="(\/guides\/[^"]+)"/g)].map((m) => m[1]);
+  assert.equal(shots.length, 6, url);
+  for (const src of shots) assert.ok(readFileSync(dist + src).length > 0, src);
 }
 assert.equal(titles.size, urls.length);
 console.log(

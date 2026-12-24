@@ -23,6 +23,26 @@ const CTA = {
   carousel: ['Crear un carrusel', 'Make a carousel'],
 };
 
+/** Captura de un paso, en móvil y en ordenador (scripts/guide-shots.mjs). El selector o el dispositivo deciden cuál se ve. */
+const DEVICES = [
+  ['mobile', 780, 720],
+  ['desktop', 1600, 1000],
+];
+const shot = (g, lang, i) => {
+  const t = g[lang];
+  const label = lang === 'en' ? 'tesela screenshot' : 'Captura de tesela';
+  const images = DEVICES.map(
+    ([d, w, h]) =>
+      `<img class="g-${d}" src="/guides/${g.image}-${i + 1}-${lang}-${d}.webp" alt="${esc(`${label}: ${t.steps[i]}`)}" width="${w}" height="${h}" loading="lazy" decoding="async">`,
+  );
+  return `<figure>${images.join('')}<figcaption>${esc(t.shots[i])}</figcaption></figure>`;
+};
+const picker = (en) => `<fieldset class="g-pick">
+        <legend>${en ? 'Screenshots on' : 'Capturas en'}</legend>
+        <label><input type="radio" name="guide-ui" value="mobile"><span><i class="bi bi-phone"></i> ${en ? 'Phone' : 'Móvil'}</span></label>
+        <label><input type="radio" name="guide-ui" value="desktop"><span><i class="bi bi-laptop"></i> ${en ? 'Computer' : 'Ordenador'}</span></label>
+      </fieldset>`;
+
 function guide(g, lang, site, dist, alt) {
   const t = g[lang];
   const en = lang === 'en';
@@ -62,10 +82,11 @@ function guide(g, lang, site, dist, alt) {
       </div>
       <figure class="p-art"><picture><source type="image/webp" srcset="${src}.webp"><img src="${src}.jpg" alt="${esc(alt[lang][image])}" width="${w}" height="${h}" decoding="async"></picture></figure>
     </div>
-    <section class="l-sec">
+    <section class="l-sec g-ui">
       <h2>${en ? 'Step by step' : 'Paso a paso'}</h2>
-      <ol class="l-steps">
-        ${steps.map((s, i) => `<li><h3>${esc(t.steps[i])}</h3><p>${esc(s)}</p></li>`).join('\n        ')}
+      ${picker(en)}
+      <ol class="g-steps">
+        ${steps.map((s, i) => `<li><div><h3>${esc(t.steps[i])}</h3><p>${esc(s)}</p></div>${shot(g, lang, i)}</li>`).join('\n        ')}
       </ol>
     </section>
     <section class="l-sec">

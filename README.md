@@ -160,6 +160,7 @@ scripts/
   env.mjs              lee .env y prepara la clave
   icons.mjs            genera el favicon, los iconos de la app y la imagen para redes al compilar
   guides.mjs           guías ES/EN, ejemplos y fecha de revisión de cada par
+  guide-shots.mjs      capturas de la app con flechas y recuadros para las guías (public/guides/)
   publish-guides.mjs   contenido de las guías y sitemap. Al cambiar el contenido revisa las fechas de portada o privacidad.
   test-seo.mjs         valida rutas, enlaces, metadatos y exclusiones de la PWA
   landing.mjs          tras compilar: el molde de toda la web (cabecera, barra y pie), la
@@ -168,6 +169,8 @@ scripts/
 ```
 
 **Páginas:** la portada, las guías y la privacidad son HTML completos que se generan al compilar, así que se leen sin JavaScript. Con la app en marcha, los enlaces con `data-spa` cambian de página sin recargar (`src/app/core/pages.ts`) y el proyecto abierto se conserva.
+
+**Capturas de las guías:** si cambias la interfaz, ejecuta `npm run build` y `npm run guide-shots`: abre la app en el Chrome instalado, repite cada paso en móvil y en ordenador, en los dos idiomas, y guarda las imágenes marcadas en `public/guides/`. Si un control ya no está, falla y dice qué guía revisar. Sin clave de PrimeUI, hazlo sobre la web publicada: `npm run guide-shots -- --url=https://tesela.malvioapps.com`.
 
 **Idiomas:** español en `/` e inglés en `/en/` (`/es/` redirige a `/`). Los textos en inglés están en `src/app/core/i18n-en.ts`.
 

@@ -390,6 +390,34 @@ const CSS = `
   .l-steps li{counter-increment:s;padding:18px;border:1px solid var(--line);border-radius:16px}
   .l-steps li::before{content:counter(s);display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--text);color:var(--bg);font-weight:700;font-size:14px}
   .l-steps h3{margin:10px 0 4px;font-size:16px}
+  .g-steps{list-style:none;counter-reset:s;padding:0;margin:0;display:grid;gap:16px}
+  .g-steps li{counter-increment:s;display:grid;gap:18px;padding:18px;border:1px solid var(--line);border-radius:16px}
+  .g-steps li>div::before{content:counter(s);display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--text);color:var(--bg);font-weight:700;font-size:14px}
+  .g-steps h3{margin:12px 0 6px;font-size:18px}
+  .g-steps p{margin:0;color:var(--muted);font-size:15px}
+  .g-steps figure{margin:0;min-width:0}
+  .g-steps img{width:100%;height:auto;margin:0 auto;border-radius:12px;border:1px solid var(--line);background:var(--surface)}
+  .g-steps .g-mobile{max-width:390px}
+  .g-steps figcaption{margin-top:10px;text-wrap:balance;text-align:center;font-size:13px;color:#c4c4cc}
+  @media (min-width:760px){.g-steps li{grid-template-columns:minmax(0,1fr) minmax(0,1.7fr);gap:32px;align-items:center;padding:24px}}
+  .g-pick{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px;width:max-content;max-width:100%;margin:0 auto 22px;padding:4px;border:1px solid var(--line);border-radius:999px}
+  .g-pick legend{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .g-pick label{position:relative;cursor:pointer}
+  .g-pick input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+  .g-pick span{display:flex;align-items:center;gap:7px;padding:9px 16px;border-radius:999px;font-size:14px;font-weight:600;color:var(--muted)}
+  .g-pick input:focus-visible+span{outline:2px solid #fff;outline-offset:2px}
+  /* Sin elegir nada, manda el dispositivo: con ratón, ordenador; al tacto, móvil. */
+  .g-steps .g-mobile{display:block}
+  .g-steps .g-desktop{display:none}
+  .g-ui:not(:has([value=desktop]:checked)) [value=mobile]+span,.g-ui:has([value=desktop]:checked) [value=desktop]+span{background:var(--text);color:var(--bg)}
+  .g-ui:has([value=desktop]:checked) .g-mobile{display:none}
+  .g-ui:has([value=desktop]:checked) .g-desktop{display:block}
+  @media (hover:hover) and (pointer:fine){
+    .g-ui:not(:has(:checked)) .g-mobile{display:none}
+    .g-ui:not(:has(:checked)) .g-desktop{display:block}
+    .g-ui:not(:has(:checked)) [value=mobile]+span{background:none;color:var(--muted)}
+    .g-ui:not(:has(:checked)) [value=desktop]+span{background:var(--text);color:var(--bg)}
+  }
   .l-privacy{text-align:center}
   .l-privacy i{font-size:30px}
   .l-privacy h2{margin-top:10px}
