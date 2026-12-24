@@ -127,22 +127,63 @@ export interface TextLayout {
 let measureCtx: CanvasRenderingContext2D | null = null;
 
 /** Mide un texto a `px` de tamaño de letra. */
-export function layoutText(t: TextItem, px: number, ctx?: Ctx2D): TextLayout {
+/** Ancho máximo de un texto antes de pasar a la línea siguiente (en la base): casi todo el lienzo
+ *  (en un carrusel, la tira entera: un texto puede seguir cruzando de una diapositiva a otra). */
+export function textWrapWidth(format?: Format) {
+  return baseSize(format).w * 0.9;
+}
+
+/**
+ * Líneas de un texto. Además de los saltos que escribe la persona, una línea que no cabe en
+ * `maxW` (píxeles) se parte entre palabras (y una palabra que no cabe sola, por letras).
+ */
+export function layoutText(t: TextItem, px: number, ctx?: Ctx2D, maxW?: number): TextLayout {
   const c = ctx ?? (measureCtx ??= document.createElement('canvas').getContext('2d')!);
   c.save();
   c.font = textFontCss(t, px);
-  const lines = (t.text || ' ').split('\n');
-  const widths = lines.map((l) => c.measureText(l || ' ').width);
-  c.restore();
   const lineH = px * (t.font === 'display' ? 1.05 : 1.22);
   const pad = t.style === 'box' ? px * 0.4 : px * 0.12;
+  const room = maxW ? Math.max(px * 2, maxW - pad * 2) : Infinity;
+  const fits = (s: string) => c.measureText(s).width <= room;
+  const lines: string[] = [];
+  for (const para of (t.text || ' ').split('\n')) {
+    if (!para || fits(para)) {
+      lines.push(para);
+      continue;
+    }
+    let cur = '';
+    for (const word of para.split(' ')) {
+      const cand = cur ? cur + ' ' + word : word;
+      if (fits(cand)) {
+        cur = cand;
+        continue;
+      }
+      if (cur) lines.push(cur);
+      cur = '';
+      if (fits(word)) {
+        cur = word;
+        continue;
+      }
+      // Una palabra más larga que la línea: se parte por letras.
+      for (const ch of [...word]) {
+        if (cur && !fits(cur + ch)) {
+          lines.push(cur);
+          cur = '';
+        }
+        cur += ch;
+      }
+    }
+    lines.push(cur);
+  }
+  const widths = lines.map((l) => c.measureText(l || ' ').width);
+  c.restore();
   return { lines, widths, lineH, w: Math.max(...widths) + pad * 2, h: lineH * lines.length + pad * 2 - (lineH - px) * 0.3, pad };
 }
 
-function drawText(ctx: Ctx2D, t: TextItem, W: number, H: number, k: number) {
+function drawText(ctx: Ctx2D, t: TextItem, W: number, H: number, k: number, wrap?: number) {
   const px = t.size * k;
   if (px < 1) return;
-  const L = layoutText(t, px, ctx);
+  const L = layoutText(t, px, ctx, wrap ? wrap * k : undefined);
   ctx.save();
   ctx.translate(t.x * W, t.y * H);
   ctx.rotate(t.rotation);
@@ -227,7 +268,9 @@ export function layoutAtBase(layout: LayoutNode, style: StyleSettings, format?: 
   // columnas es la misma que entre filas, cada diapositiva queda centrada y una foto que cruza
   // un corte sigue cruzándolo.
   const S = slideCount(format);
-  if (S > 1 && (style.padding > 0 || style.gap > 0)) {
+  // (También con un marco alrededor —carrete, polaroid, sello—: si no, empuja las fotos sobre los cortes.)
+  const Bw = baseSize(format).w;
+  if (S > 1 && (style.padding > 0 || style.gap > 0 || area.x > 0.5 || area.x + area.w < Bw - 0.5)) {
     const B = baseSize(format);
     const sw = B.w / S;
     const g = style.gap;
@@ -629,6 +672,8 @@ export interface SceneSegment {
   focus: string | null;
   /** Cómo se entra en esta escena desde la anterior. */
   transition: TransitionKind;
+  /** Forma de las celdas de esta escena (si no, la de la historia). */
+  shape?: StyleSettings['shape'];
 }
 
 /** La escena «plana» que corresponde a un segmento. */
@@ -637,7 +682,8 @@ export function segmentScene(scene: Scene, seg: SceneSegment): Scene {
     const it = scene.items.find((i) => i.id === seg.focus);
     if (it) return { ...scene, segments: undefined, layout: { kind: 'leaf', slot: 0 }, creative: null, items: [it] };
   }
-  return { ...scene, segments: undefined, layout: seg.layout, creative: seg.creative };
+  const style = seg.shape !== undefined ? { ...scene.style, shape: seg.shape } : scene.style;
+  return { ...scene, segments: undefined, layout: seg.layout, creative: seg.creative, style };
 }
 
 /** Qué se ve en el instante t: una escena, o el paso de una a otra (p de 0 a 1). */
@@ -1019,7 +1065,7 @@ export function renderScene(
   // (Con `z`, cada capa va en su puesto, sea texto o pegatina.)
   const layers: { z: number; draw: () => void }[] = [
     ...(scene.stickers ?? []).map((s, i) => ({ z: s.z ?? (s.overText ? 2000 : 0) + i, draw: () => drawSticker(s) })),
-    ...(scene.texts ?? []).map((t, i) => ({ z: t.z ?? 1000 + i, draw: () => drawText(ctx, t, W, H, k) })),
+    ...(scene.texts ?? []).map((t, i) => ({ z: t.z ?? 1000 + i, draw: () => drawText(ctx, t, W, H, k, textWrapWidth(scene.format)) })),
   ];
   layers.sort((p, q) => p.z - q.z);
   for (const l of layers) l.draw();

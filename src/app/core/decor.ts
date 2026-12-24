@@ -90,10 +90,13 @@ function svgImage(svg: string): Promise<HTMLImageElement> {
 
 async function loadFonts(texts: SvgText[]) {
   if (!document.fonts) return;
-  await Promise.all(texts.map((t) => document.fonts.load(`${t.weight} ${t.size}px "${t.font}"`, t.content).catch(() => undefined)));
+  // Como mucho un momento: si la letra tarda (primera visita), el marco sale ya con otra
+  // y se vuelve a pintar con la suya en cuanto llega (ver «loadingdone» en el editor).
+  const all = Promise.all(texts.map((t) => document.fonts.load(`${t.weight} ${t.size}px "${t.font}"`, t.content).catch(() => undefined)));
+  await Promise.race([all, new Promise((r) => setTimeout(r, 500))]);
 }
 
-function drawTexts(ctx: CanvasRenderingContext2D, texts: SvgText[], k: number) {
+function drawTexts(ctx: CanvasRenderingContext2D, texts: SvgText[], k: number, maxRoom = Infinity) {
   for (const t of texts) {
     if (!t.content) continue;
     ctx.save();
@@ -111,7 +114,7 @@ function drawTexts(ctx: CanvasRenderingContext2D, texts: SvgText[], k: number) {
     const W = ctx.canvas.width;
     const x = t.x * k;
     const pad = W * 0.04;
-    const room = t.rotate ? Infinity : t.anchor === 'middle' ? 2 * Math.min(x, W - x) - 2 * pad : t.anchor === 'end' ? x - pad : W - x - pad;
+    const room = Math.min(maxRoom, t.rotate ? Infinity : t.anchor === 'middle' ? 2 * Math.min(x, W - x) - 2 * pad : t.anchor === 'end' ? x - pad : W - x - pad);
     let size = t.size * k;
     ctx.font = `${t.weight} ${size.toFixed(1)}px "${t.font}", Inter, sans-serif`;
     const wide = ctx.measureText(t.content).width;
@@ -180,7 +183,8 @@ export function stickerCanvas(id: string, o: DecorOptions = {}): Promise<HTMLCan
     const actx = a.getContext('2d')!;
     actx.translate(pad, pad);
     actx.drawImage(await svgImage(art), 0, 0, 200 * k, 200 * k);
-    drawTexts(actx, texts, k);
+    // En una pegatina (bocadillo, cartel…) el texto cabe dentro de su dibujo, no de todo el cuadro.
+    drawTexts(actx, texts, k, 200 * k * 0.72);
     // Silueta blanca engordada = borde de pegatina.
     const sil = document.createElement('canvas');
     sil.width = sil.height = S;

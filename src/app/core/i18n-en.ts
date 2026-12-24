@@ -885,6 +885,7 @@ export const EN: Record<string, string> = {
   "Gorro de fiesta": "Party hat",
   "Gracias": "Thank you",
   "HOLA": "HELLO",
+  "gracias": "thank you",
   "Hamburguesa": "Burger",
   "Hecho": "Done",
   "Helado": "Ice cream",
