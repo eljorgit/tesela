@@ -339,5 +339,6 @@ export interface Sticker {
   inner?: { x: number; y: number; z: number } | null;
   clear?: boolean;
   /** Marcos con varios huecos (tiras de fotomatón): foto y encuadre de los huecos 2.º en adelante. */
-  extra?: { mediaId: string; inner?: { x: number; y: number; z: number } | null }[];
+  /** Huecos 2.º en adelante: su foto, su encuadre y si está transparente (vacío). */
+  extra?: { mediaId: string; inner?: { x: number; y: number; z: number } | null; clear?: boolean }[];
 }

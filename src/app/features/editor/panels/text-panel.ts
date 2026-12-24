@@ -65,7 +65,7 @@ function splitEmojis(s: string): string[] {
           </div>
         }
         <div class="stk-list">
-          <button class="stk-thumb clear" [class.active]="!slotMedia(s) && s.clear" [attr.aria-pressed]="!slotMedia(s) && s.clear" (click)="store.setHolderClear(s.id, curSlot(s))" title="Transparente" aria-label="Transparente">
+          <button class="stk-thumb clear" [class.active]="!slotMedia(s) && slotClear(s)" [attr.aria-pressed]="!slotMedia(s) && slotClear(s)" (click)="store.setHolderClear(s.id, curSlot(s))" title="Transparente" aria-label="Transparente">
             <i class="bi bi-transparency"></i>
           </button>
           @for (m of projectPhotos(); track m.id; let pi = $index) {
@@ -79,7 +79,7 @@ function splitEmojis(s: string): string[] {
           <button class="stk-thumb add" (click)="holderTarget = s.id; pick(holderInput, remoteHolder(s.id))" aria-label="Otra foto"><i class="bi bi-plus-lg"></i></button>
         </div>
         @if (!slotMedia(s)) {
-          <p class="hint">{{ s.clear ? 'El hueco es transparente: se ve lo que hay debajo.' : 'Toca una de tus fotos, o «+» para poner otra.' }}</p>
+          <p class="hint">{{ !slotMedia(s) && slotClear(s) ? 'El hueco es transparente: se ve lo que hay debajo.' : 'Toca una de tus fotos, o «+» para poner otra.' }}</p>
         } @else {
           <div class="slider-row">
             <span>Zoom</span>
@@ -544,6 +544,11 @@ export class TextPanel {
   curSlot(s: Sticker) {
     return Math.min(this.slot(), this.slotCount(s) - 1);
   }
+  /** Si el hueco elegido está transparente. */
+  slotClear(s: Sticker) {
+    const i = this.curSlot(s);
+    return !!(i ? s.extra?.[i - 1]?.clear : s.clear);
+  }
   slotMedia(s: Sticker) {
     const i = this.curSlot(s);
     return i ? (s.extra?.[i - 1]?.mediaId ?? '') : s.mediaId;
@@ -569,7 +574,7 @@ export class TextPanel {
   }
 
   defaultW(s: Sticker) {
-    return s.kind === 'deco' ? 300 : s.kind === 'holder' ? 620 : Math.round(Math.min(720, 600 * Math.min(1.4, this.aspectOf(s))));
+    return s.kind === 'deco' ? 300 : s.kind === 'holder' ? this.store.holderStartW(s.decoId!) : Math.round(Math.min(720, 600 * Math.min(1.4, this.aspectOf(s))));
   }
   private aspectOf(s: Sticker) {
     const m = this.store.mediaById(s.mediaId);

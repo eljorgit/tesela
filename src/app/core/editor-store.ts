@@ -310,7 +310,16 @@ export class EditorStore {
       el: (this.layerArt.get(s.id)?.canvas as CanvasImageSource | undefined) ?? null,
       vw: hd.w,
       vh: hd.h,
-      slots: holes.map((h, i) => ({ path: holePath(h), x: h.x, y: h.y, w: h.w, h: h.h, mediaId: i ? s.extra?.[i - 1]?.mediaId : s.mediaId, inner: i ? s.extra?.[i - 1]?.inner : s.inner })),
+      slots: holes.map((h, i) => ({
+        path: holePath(h),
+        x: h.x,
+        y: h.y,
+        w: h.w,
+        h: h.h,
+        mediaId: i ? s.extra?.[i - 1]?.mediaId : s.mediaId,
+        inner: i ? s.extra?.[i - 1]?.inner : s.inner,
+        empty: !(i ? s.extra?.[i - 1]?.clear : s.clear),
+      })),
       empty: !s.clear,
       size: Math.max(0.05, s.w / 620),
       rot: s.rotation || 0,
@@ -601,7 +610,9 @@ export class EditorStore {
       if (i === 0) sc[0].start = 0;
     }
     this.scenes.set(sc);
-    if (patch.start !== undefined) this.seek(Math.min(this.duration(), sc[i].start + 0.05));
+    // Se va a donde ya se ve entera (pasada su transición), para que sus barras caigan en sus líneas.
+    if (patch.start !== undefined)
+      this.seek(Math.min(this.duration(), sc[i].start + (i > 0 && sc[i].transition !== 'cut' ? TRANSITION_S : 0) + 0.05));
     this.touch();
   }
 
@@ -686,7 +697,7 @@ export class EditorStore {
           if (!art) return [];
           const hd = s.kind === 'holder' ? holderDef(s.decoId!) : undefined;
           const holder = hd ? { path: holePath(hd.hole), vw: hd.w, vh: hd.h, ...hd.hole } : undefined;
-          const more = (hd?.holes ?? []).map((h, i) => ({ path: holePath(h), x: h.x, y: h.y, w: h.w, h: h.h, mediaId: s.extra?.[i]?.mediaId, inner: s.extra?.[i]?.inner }));
+          const more = (hd?.holes ?? []).map((h, i) => ({ path: holePath(h), x: h.x, y: h.y, w: h.w, h: h.h, mediaId: s.extra?.[i]?.mediaId, inner: s.extra?.[i]?.inner, empty: !s.extra?.[i]?.clear }));
           return [{ ...s, el: art.canvas as unknown as HTMLImageElement, file: undefined as File | undefined, holder, more, empty: !s.clear }];
         }
         const m = this.registry.get(s.mediaId);
@@ -788,12 +799,15 @@ export class EditorStore {
     this.touch();
   }
 
-  addHolder(decoId: string) {
-    // Un marco alto (tira de fotomatón…) entra entero en el lienzo, con sitio para sus tiradores.
+  /** Ancho de un marco al ponerlo (y al restablecer su tamaño): uno alto entra entero, con sitio para sus tiradores. */
+  holderStartW(decoId: string) {
     const hd = holderDef(decoId);
     const H = baseSize(this.format()).h;
-    const w = hd ? Math.min(620, (0.72 * H * hd.w) / hd.h) : 620;
-    const s = this.newLayer('holder', decoId, Math.round(w));
+    return Math.round(hd ? Math.min(620, (0.72 * H * hd.w) / hd.h) : 620);
+  }
+
+  addHolder(decoId: string) {
+    const s = this.newLayer('holder', decoId, this.holderStartW(decoId));
     // Si hay una foto elegida en el collage, se pone dentro.
     const sel = this.selected();
     if (sel && sel.kind === 'image') s.mediaId = sel.id;
@@ -807,18 +821,19 @@ export class EditorStore {
     const m = this.registry.get(mediaId);
     if (m) this.soundOnIfAlone(m);
     this.keepSlot(id, slot, mediaId);
-    if (slot > 0) return this.setSlot(id, slot, { mediaId, inner: null });
+    if (slot > 0) return this.setSlot(id, slot, { mediaId, inner: null, clear: false });
     this.updateSticker(id, { mediaId, clear: false, inner: null });
   }
 
   /** Foto y encuadre de un hueco que no es el primero. */
-  setSlot(id: string, slot: number, p: { mediaId?: string; inner?: { x: number; y: number; z: number } | null }) {
+  setSlot(id: string, slot: number, p: { mediaId?: string; inner?: { x: number; y: number; z: number } | null; clear?: boolean }) {
     const s = this.stickers().find((x) => x.id === id);
     if (!s) return;
     const extra = [...(s.extra ?? [])];
     while (extra.length < slot) extra.push({ mediaId: '' });
     extra[slot - 1] = { ...extra[slot - 1], ...p } as { mediaId: string };
-    this.updateSticker(id, { extra, clear: false });
+    // (Cada hueco guarda si es transparente: tocar uno no cambia los demás.)
+    this.updateSticker(id, { extra });
   }
 
   /** Marco sin foto, con el hueco transparente (se ve lo de debajo). */
@@ -885,9 +900,8 @@ export class EditorStore {
   /** Deja transparente un hueco (solo ese: las fotos de los demás huecos se quedan). */
   setHolderClear(id: string, slot = 0) {
     this.keepSlot(id, slot);
-    if (slot > 0) this.setSlot(id, slot, { mediaId: '', inner: null });
-    else this.updateSticker(id, { mediaId: '', inner: null });
-    this.updateSticker(id, { clear: true });
+    if (slot > 0) this.setSlot(id, slot, { mediaId: '', inner: null, clear: true });
+    else this.updateSticker(id, { mediaId: '', inner: null, clear: true });
   }
 
   /** Un vídeo con sonido que entra en un marco suena, salvo que ya suene otro. */
@@ -2859,7 +2873,10 @@ export class EditorStore {
     sc.forEach((s, j) => {
       if (s.start <= t + 1e-6) i = j;
     });
-    return i === this.editingScene();
+    if (i !== this.editingScene()) return false;
+    // Mientras entra (en plena transición) aún se ve la anterior: sus barras no caerían en sus líneas.
+    const seg = sc[i];
+    return !(i > 0 && seg.transition !== 'cut' && t < seg.start + TRANSITION_S);
   });
 
   private followScene() {

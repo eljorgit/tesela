@@ -28,7 +28,7 @@ export interface SceneItem {
     el: CanvasImageSource | null;
     vw: number;
     vh: number;
-    slots: { path: string; x: number; y: number; w: number; h: number; mediaId?: string; inner?: { x: number; y: number; z: number } | null }[];
+    slots: { path: string; x: number; y: number; w: number; h: number; mediaId?: string; inner?: { x: number; y: number; z: number } | null; empty?: boolean }[];
     empty: boolean;
     /** Tamaño (1 = el normal), giro propio y si llena la celda. */
     size: number;
@@ -104,7 +104,7 @@ export interface Scene {
     kind?: 'photo' | 'deco' | 'holder';
     shape?: 'rect' | 'rounded' | 'circle' | 'heart' | 'star';
     /** Huecos 2.º en adelante, con su foto. */
-    more?: { path: string; x: number; y: number; w: number; h: number; mediaId?: string; inner?: { x: number; y: number; z: number } | null }[];
+    more?: { path: string; x: number; y: number; w: number; h: number; mediaId?: string; inner?: { x: number; y: number; z: number } | null; empty?: boolean }[];
     /** Marco aún sin foto: en el editor se ve «+ foto» (no se exporta). */
     empty?: boolean;
   }[];
@@ -222,46 +222,58 @@ export function contentArea(style: StyleSettings, format?: Format) {
 export function layoutAtBase(layout: LayoutNode, style: StyleSettings, format?: Format) {
   const area = contentArea(style, format);
   // Carrusel: cada diapositiva lleva su propio margen a los lados del corte. La rejilla se calcula
-  // sobre la tira entera y luego cada diapositiva se encoge hacia dentro: las fotos de una
-  // diapositiva no asoman en la siguiente, y una foto que cruza el corte sigue cruzándolo.
+  // sobre una tira hecha solo de los interiores de las diapositivas (sin sus márgenes), con la
+  // separación de siempre, y luego cada trozo se lleva a su diapositiva. Así la separación entre
+  // columnas es la misma que entre filas, cada diapositiva queda centrada y una foto que cruza
+  // un corte sigue cruzándolo.
   const S = slideCount(format);
   if (S > 1 && (style.padding > 0 || style.gap > 0)) {
     const B = baseSize(format);
     const sw = B.w / S;
-    const inner = style.padding > 0 ? style.padding : style.gap / 2;
-    const L = area.x;
-    const R = area.x + area.w;
-    const map = (x: number, end: boolean) => {
-      let s = Math.min(S - 1, Math.max(0, Math.floor(x / sw)));
-      // Un borde derecho justo en el corte es de la diapositiva de antes.
-      if (end && s > 0 && Math.abs(x - s * sw) < 0.5) s -= 1;
-      const lo = s === 0 ? L : s * sw + inner;
-      const hi = s === S - 1 ? R : (s + 1) * sw - inner;
-      return lo + ((x - s * sw) / sw) * (hi - lo);
+    const g = style.gap;
+    const inner = style.padding > 0 ? style.padding : g / 2;
+    const lo = (s: number) => (s === 0 ? area.x : s * sw + inner);
+    const hi = (s: number) => (s === S - 1 ? area.x + area.w : (s + 1) * sw - inner);
+    const vStart: number[] = [];
+    let acc = 0;
+    for (let s = 0; s < S; s++) {
+      vStart.push(acc);
+      acc += hi(s) - lo(s);
+    }
+    const VW = acc;
+    const bounds = vStart.slice(1);
+    const slideOf = (x: number, end: boolean) => {
+      let s = 0;
+      for (let i = 1; i < S; i++) if (end ? x > vStart[i] + 0.01 : x >= vStart[i] - 0.01) s = i;
+      return s;
     };
-    const r = computeLayout(layout, { x: 0, y: area.y, w: B.w, h: area.h }, style.gap);
-    // Un borde que cae junto a un corte se pone justo a `inner` del corte: así cada diapositiva
-    // queda centrada (el mismo margen a los dos lados) y la barra del corte cae en el hueco.
-    const near = style.gap + inner + 1;
-    const cuts = Array.from({ length: S - 1 }, (_, i) => (i + 1) * sw);
-    const snap = (x: number, end: boolean) => {
-      for (const c of cuts) {
-        if (end && x <= c + 0.5 && c - x < near) return c - inner;
-        if (!end && x >= c - 0.5 && x - c < near) return c + inner;
-      }
-      return x;
+    const map = (x: number, end: boolean) => {
+      const s = slideOf(x, end);
+      return lo(s) + (x - vStart[s]);
+    };
+    const r = computeLayout(layout, { x: 0, y: area.y, w: VW, h: area.h }, g);
+    // Un hueco entre fotos que cae sobre un corte se convierte en el corte con su margen a cada lado.
+    const right = (x: number) => {
+      for (let i = 0; i < bounds.length; i++) if (x <= bounds[i] + 0.5 && x + g >= bounds[i] - 0.5) return hi(i);
+      return map(x, true);
+    };
+    const left = (x: number) => {
+      for (let i = 0; i < bounds.length; i++) if (x >= bounds[i] - 0.5 && x - g <= bounds[i] + 0.5) return lo(i + 1);
+      return map(x, false);
     };
     return {
       cells: r.cells.map((c) => {
-        const x0 = snap(map(c.x, false), false);
-        const x1 = snap(map(c.x + c.w, true), true);
+        const x0 = left(c.x);
+        const x1 = right(c.x + c.w);
         return { ...c, x: x0, w: Math.max(1, x1 - x0) };
       }),
       dividers: r.dividers.map((d) => {
-        if (d.dir !== 'h') return { ...d, x: (map(d.x - 1, true) + map(d.x + 1, false)) / 2 };
-        const x = map(d.x, false);
-        const c = cuts.find((c) => Math.abs(c - x) < near + style.gap);
-        return { ...d, x: c ?? x };
+        if (d.dir === 'h') {
+          // La barra va en el centro de su hueco: si el hueco es un corte, en el corte.
+          const i = bounds.findIndex((b) => Math.abs(d.x - b) <= g / 2 + 0.5);
+          if (i >= 0) return { ...d, x: (i + 1) * sw };
+        }
+        return { ...d, x: map(d.x, false) };
       }),
     };
   }
@@ -343,7 +355,9 @@ function drawFrame(ctx: Ctx2D, W: number, H: number, style: StyleSettings, forma
       ctx.font = `700 ${(bw * 0.16).toFixed(1)}px "Space Mono", monospace`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      for (let i = 0, y = H * 0.12; y < H; i++, y += H * 0.25) {
+      // El paso entre números depende de lo que miden (en un formato bajo, con H*0,25 se pisaban).
+      const step = Math.max(H * 0.25, ctx.measureText('24  ▸  24A').width * 1.35);
+      for (let i = 0, y = H * 0.12; y < H; i++, y += step) {
         ctx.save();
         ctx.translate(W - bw * 0.14, y);
         ctx.rotate(Math.PI / 2);
@@ -653,7 +667,7 @@ function drawMedia(ctx: Ctx2D, item: SceneItem, d: Drawable, x: number, y: numbe
   const base = coverScale(w, h, d.w, d.h, t.rotation) * t.scale * (follow ? FOLLOW_ZOOM : 1);
   const dw = d.w * base;
   const dh = d.h * base;
-  const auto = focusOffset(follow ?? item.focus, w, h, dw, dh);
+  const auto = focusOffset(follow ?? item.focus, w, h, dw, dh, t.rotation);
   ctx.translate(x + w / 2 + (t.x + auto.x) * w, y + h / 2 + (t.y + auto.y) * h);
   ctx.rotate(t.rotation);
   ctx.imageSmoothingEnabled = true;
@@ -776,7 +790,8 @@ function drawFrameCell(
   const fy = cy - fh / 2;
   for (const ho of f.slots) {
     const hm = ho.mediaId ? drawables.get(ho.mediaId) : null;
-    if (!hm && !(f.empty && placeholder)) continue;
+    // Cada hueco vacío: «+ foto» o transparente, según ese hueco.
+    if (!hm && !((ho.empty ?? f.empty) && placeholder)) continue;
     ctx.save();
     ctx.translate(fx, fy);
     ctx.scale(fit, fit);
@@ -963,10 +978,12 @@ export function renderScene(
     ctx.save();
     ctx.translate(s.x * W, s.y * H);
     ctx.rotate(s.rotation);
-    const slots = s.holder ? [{ ...s.holder, mediaId: s.mediaId, inner: s.inner }, ...(s.more ?? [])] : [];
+    const slots: { path: string; x: number; y: number; w: number; h: number; mediaId?: string; inner?: { x: number; y: number; z: number } | null; empty?: boolean }[] = s.holder
+      ? [{ ...s.holder, mediaId: s.mediaId, inner: s.inner, empty: s.empty }, ...(s.more ?? [])]
+      : [];
     for (const ho of slots) {
       const hm = ho.mediaId ? drawables.get(ho.mediaId) : null;
-      if (!hm && !(s.empty && placeholder)) continue;
+      if (!hm && !((ho.empty ?? s.empty) && placeholder)) continue;
       const hk = w / s.holder!.vw;
       ctx.save();
       ctx.translate(-w / 2, -h / 2);

@@ -159,16 +159,20 @@
       </div>
     }
     @for (x of guides().v; track $index) {
-      <div class="guide v" [style.left.px]="x"></div>
+      <div class="guide v" [style.left.px]="x" [style.height.px]="h()"></div>
     }
     @for (y of guides().h; track $index) {
-      <div class="guide h" [style.top.px]="y"></div>
+      <div class="guide h" [style.top.px]="y" [style.width.px]="w()"></div>
     }
     @for (x of guides().dv ?? []; track $index) {
-      <div class="guide v dashed" [style.left.px]="x"></div>
+      <div class="guide v dashed" [style.left.px]="x" [style.height.px]="h()"></div>
     }
     @for (y of guides().dh ?? []; track $index) {
-      <div class="guide h dashed" [style.top.px]="y"></div>
+      <div class="guide h dashed" [style.top.px]="y" [style.width.px]="w()"></div>
+    }
+    @if (rotGuide(); as rg) {
+      <div class="guide v rot" [style.left.px]="rg.x" [style.height.px]="h()"></div>
+      <div class="guide h rot" [style.top.px]="rg.y" [style.width.px]="w()"></div>
     }
     <!-- Las barras son de la escena que se edita: durante la reproducción, o si se ve otra escena, no se dibujan. -->
     @for (dv of layerActive() || store.playing() || !store.showsEditing() ? [] : dividers(); track $index) {

@@ -213,12 +213,22 @@ export async function findFocus(src: Source): Promise<Focus | null> {
  * Desplazamiento automático (en fracción del hueco) para que el punto de interés quede lo
  * más centrado posible sin que se vean bordes. `dw`/`dh`: tamaño de la imagen dibujada.
  */
-export function focusOffset(f: { x: number; y: number } | null | undefined, w: number, h: number, dw: number, dh: number) {
+export function focusOffset(f: { x: number; y: number } | null | undefined, w: number, h: number, dw: number, dh: number, rotation = 0) {
   if (!f || !w || !h) return { x: 0, y: 0 };
-  const maxX = Math.max(0, (dw - w) / 2);
-  const maxY = Math.max(0, (dh - h) / 2);
-  const ox = Math.max(-maxX, Math.min(maxX, -(f.x - 0.5) * dw));
-  const oy = Math.max(-maxY, Math.min(maxY, -(f.y - 0.5) * dh));
+  // Con la foto girada, el punto se gira igual (en un giro de 90° la cara pasa de un lado a otro),
+  // y el margen para moverla es el de la foto ya girada.
+  const c = Math.cos(rotation);
+  const sn = Math.sin(rotation);
+  const px = (f.x - 0.5) * dw;
+  const py = (f.y - 0.5) * dh;
+  const rx = px * c - py * sn;
+  const ry = px * sn + py * c;
+  const ew = Math.abs(dw * c) + Math.abs(dh * sn);
+  const eh = Math.abs(dw * sn) + Math.abs(dh * c);
+  const maxX = Math.max(0, (ew - w) / 2);
+  const maxY = Math.max(0, (eh - h) / 2);
+  const ox = Math.max(-maxX, Math.min(maxX, -rx));
+  const oy = Math.max(-maxY, Math.min(maxY, -ry));
   return { x: ox / w, y: oy / h };
 }
 

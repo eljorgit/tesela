@@ -513,7 +513,14 @@ export class CutoutPicker {
     // El mensaje habla del paso al que se ha vuelto (si ya no hay recorte, no dice «Recortado»).
     if (!st.trial) this.status.set('');
     // El foco no se pierde: vuelve a la foto (con teclado se sigue desde ahí).
-    setTimeout(() => (document.querySelector('app-cutout-picker .frame') as HTMLElement | null)?.focus());
+    // (Con un poco de espera: al deshacer el primer recorte, la foto se vuelve a pintar y el botón se apaga.)
+    const refocus = () => {
+      const a = document.activeElement as HTMLElement | null;
+      if (a && a !== document.body && !(a as HTMLButtonElement).disabled && a.closest('app-cutout-picker')) return;
+      (document.querySelector('app-cutout-picker .frame') as HTMLElement | null)?.focus();
+    };
+    setTimeout(refocus, 0);
+    setTimeout(refocus, 120);
     const cv = this.editCv()?.nativeElement;
     if (st.canvas && cv) {
       cv.width = st.canvas.width;
@@ -587,15 +594,21 @@ export class CutoutPicker {
       line(ctx);
       ctx.restore();
     } else if (this.original) {
-      // Recuperar: se pinta la foto original solo por donde pasa el pincel.
+      // Recuperar: la opacidad de cada punto sube lo que pasa el pincel (sumada, sin pasar de 1) y
+      // el color es el de la foto original. Pintarla encima dejaba un aro tenue en el borde del pincel.
       const tmp = document.createElement('canvas');
       tmp.width = cv.width;
       tmp.height = cv.height;
       const t = tmp.getContext('2d')!;
+      t.drawImage(cv, 0, 0);
+      t.globalCompositeOperation = 'lighter';
       line(t);
       t.globalCompositeOperation = 'source-in';
       t.drawImage(this.original, 0, 0);
+      ctx.save();
+      ctx.globalCompositeOperation = 'copy';
       ctx.drawImage(tmp, 0, 0);
+      ctx.restore();
     }
     this.edited.set(true);
   }
