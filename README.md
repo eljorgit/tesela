@@ -170,7 +170,7 @@ scripts/
 
 **Páginas:** la portada, las guías y la privacidad son HTML completos que se generan al compilar, así que se leen sin JavaScript. Con la app en marcha, los enlaces con `data-spa` cambian de página sin recargar (`src/app/core/pages.ts`) y el proyecto abierto se conserva.
 
-**Capturas de las guías:** si cambias la interfaz, ejecuta `npm run build` y `npm run guide-shots`: abre la app en el Chrome instalado, repite cada paso en móvil y en ordenador, en los dos idiomas, y guarda las imágenes marcadas en `public/guides/`. Si un control ya no está, falla y dice qué guía revisar. Sin clave de PrimeUI, hazlo sobre la web publicada: `npm run guide-shots -- --url=https://tesela.malvioapps.com`.
+**Capturas de las guías:** se rehacen solas al publicar. `scripts/guide-shots.mjs` abre la app recién compilada, repite cada paso en móvil y en ordenador, en los dos idiomas, y marca los controles. Si un control ya no está, se publican las de `public/guides/` y el CI deja un aviso con la guía que hay que revisar. En local: `npm run build` y `npm run guide-shots` (necesita `PRIMEUI_LICENSE`), o sobre la web publicada con `npm run guide-shots -- --url=https://tesela.malvioapps.com`.
 
 **Idiomas:** español en `/` e inglés en `/en/` (`/es/` redirige a `/`). Los textos en inglés están en `src/app/core/i18n-en.ts`.
 

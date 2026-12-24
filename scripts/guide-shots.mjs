@@ -4,11 +4,13 @@
 //   npm run guide-shots -- --url=https://tesela.malvioapps.com   la web publicada
 //   npm run guide-shots -- --only=carrusel                   una sola guía
 //
-// Las imágenes se guardan en public/guides/ y se suben al repositorio: al publicar no hace falta un navegador.
+// Al publicar, GitHub Actions las rehace con la compilación nueva (.github/workflows/deploy.yml). Las de public/guides/
+// del repositorio son las de reserva: se publican si allí falla algún paso. Solo se guardan si han salido todas.
 // Cada marca busca su control en la app. Si ya no está, el script falla y dice qué guía hay que revisar.
 // Usa el Chrome instalado y las fotos de ejemplo de .cache/photos (las descarga `npm run build`).
 import { createServer } from 'node:http';
-import { existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { availableParallelism } from 'node:os';
 import { extname } from 'node:path';
 import { chromium } from 'playwright-core';
 import sharp from 'sharp';
@@ -219,6 +221,9 @@ function draw({ marks, clip }) {
   document.body.append(svg);
 }
 
+/** Imágenes hechas, por nombre: se escriben al final. */
+const done = new Map();
+
 async function shoot(page, marks, file, size) {
   const first = marks[0].at;
   await first.scrollIntoViewIfNeeded({ timeout: 4000 });
@@ -255,7 +260,7 @@ async function shoot(page, marks, file, size) {
   await page.evaluate(draw, { marks: boxes, clip });
   const png = await page.screenshot({ clip, animations: 'disabled' });
   await page.evaluate(() => document.getElementById('guide-marks').remove());
-  await sharp(png).webp({ quality: 82 }).toFile(file);
+  done.set(file, await sharp(png).webp({ quality: 82 }).toBuffer());
 }
 
 /** Un clip corto con sonido, hecho en el navegador a partir de una foto. */
@@ -282,9 +287,9 @@ async function makeClip(browser) {
     }, 33);
     rec.start();
     await new Promise((ok) => setTimeout(ok, 6000));
-    const done = new Promise((ok) => (rec.onstop = ok));
+    const stopped = new Promise((ok) => (rec.onstop = ok));
     rec.stop();
-    await done;
+    await stopped;
     clearInterval(timer);
     const bytes = new Uint8Array(await new Blob(chunks).arrayBuffer());
     let s = '';
@@ -313,7 +318,6 @@ if (!base) {
 }
 const only = arg('only');
 if (only && !GUIDES[only]) throw new Error(`No hay guía «${only}». Hay: ${Object.keys(GUIDES).join(', ')}`);
-mkdirSync(OUT, { recursive: true });
 
 const browser = await chromium.launch({ channel: 'chrome', args: ['--autoplay-policy=no-user-gesture-required'] });
 const failed = [];
@@ -365,9 +369,9 @@ try {
     }
   }
 
-  // De seis en seis, para no ahogar el equipo.
+  // Unas pocas a la vez, para no ahogar el equipo.
   const jobs = list.flatMap((entry) => ['es', 'en'].flatMap((lang) => Object.keys(DEVICES).map((device) => () => run(entry, lang, device))));
-  await Promise.all(Array.from({ length: 6 }, async () => { while (jobs.length) await jobs.shift()(); }));
+  await Promise.all(Array.from({ length: Math.min(6, availableParallelism()) }, async () => { while (jobs.length) await jobs.shift()(); }));
 } finally {
   await browser.close();
   server.close();
@@ -377,4 +381,6 @@ if (failed.length) {
   console.error('✘ Hay guías que ya no coinciden con la app:\n' + failed.map((f) => '  - ' + f).join('\n'));
   process.exit(1);
 }
+mkdirSync(OUT, { recursive: true });
+for (const [file, image] of done) writeFileSync(file, image);
 console.log('✔ Capturas de las guías en ' + OUT);

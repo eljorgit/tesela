@@ -27,6 +27,17 @@ jobs:
         run: npm run build
         env:
           PRIMEUI_LICENSE: ${{ secrets.PRIMEUI_LICENSE }}
+      # Las capturas de las guías, de la app recién compilada. Si un paso falla se publican las del repositorio y queda un aviso.
+      - name: Capturas de las guías
+        timeout-minutes: 6
+        continue-on-error: true
+        run: |
+          if npm run guide-shots; then
+            cp public/guides/*.webp dist/tesela/browser/guides/
+            npx ngsw-config dist/tesela/browser ngsw-config.json /
+          else
+            echo "::warning title=Guías::No se han podido rehacer las capturas: se publican las del repositorio. Revisa el paso «Capturas de las guías»."
+          fi
       - run: cp dist/tesela/browser/index.html dist/tesela/browser/404.html
       - uses: actions/upload-pages-artifact@v3
         with:
