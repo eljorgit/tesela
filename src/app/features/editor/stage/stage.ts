@@ -68,6 +68,8 @@ export class Stage implements AfterViewInit, OnDestroy {
 
   /** Guías de alineación visibles mientras se arrastra (en px del lienzo). */
   readonly guides = signal<{ v: number[]; h: number[]; dv?: number[]; dh?: number[] }>({ v: [], h: [] });
+  /** Al girar, cuando queda recto (en horizontal o vertical): una cruz de puntos por su centro. */
+  readonly rotGuide = signal<{ x: number; y: number } | null>(null);
 
   /** Zona que se ve en la cuadrícula del perfil (3:4, centrada en la primera diapositiva). */
   readonly gridCrop = computed(() => {
@@ -594,9 +596,12 @@ export class Stage implements AfterViewInit, OnDestroy {
       const mid0 = { x: (a0.x + b0.x) / 2, y: (a0.y + b0.y) / 2 };
       const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
       g.moved = true;
+      const rot = snapAngle(g.base.rotation + (ang - ang0));
+      const cellR = this.cells().find((c) => c.id === m.id);
+      this.rotGuide.set(isLevel(rot) && Math.abs(rot - g.base.rotation) > 1e-6 && cellR ? { x: cellR.x + cellR.w / 2, y: cellR.y + cellR.h / 2 } : null);
       this.store.applyTransform(m, {
         scale: clamp(g.base.scale * (d / d0), 0.2, 12),
-        rotation: snapAngle(g.base.rotation + (ang - ang0)),
+        rotation: rot,
         x: g.base.x + (mid.x - mid0.x) / g.cellW,
         y: g.base.y + (mid.y - mid0.y) / g.cellH,
       });
@@ -621,6 +626,7 @@ export class Stage implements AfterViewInit, OnDestroy {
     if (!g) return;
     if (this.pointers.size === 0) {
       this.guides.set({ v: [], h: [] });
+      this.rotGuide.set(null);
       if (!g.moved && performance.now() - g.t0 < 400) {
         this.store.select(g.mediaId);
         // Doble toque en la misma foto: rellenar / encajar.
@@ -766,11 +772,15 @@ export class Stage implements AfterViewInit, OnDestroy {
       const mid0 = { x: (a0.x + b0.x) / 2, y: (a0.y + b0.y) / 2 };
       const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
       g.moved = true;
+      const rot = snapAngle(g.base.rotation + (ang - ang0));
+      const nx = g.base.x + (mid.x - mid0.x) / W;
+      const ny = g.base.y + (mid.y - mid0.y) / H;
+      this.rotGuide.set(isLevel(rot) && Math.abs(rot - g.base.rotation) > 1e-6 ? { x: nx * W, y: ny * H } : null);
       this.setLayer(g.kind, g.id, {
         size: clamp(g.base.size * (d / d0), g.kind === 'text' ? 16 : 60, g.kind === 'text' ? 900 : 4000),
-        rotation: snapAngle(g.base.rotation + (ang - ang0)),
-        x: g.base.x + (mid.x - mid0.x) / W,
-        y: g.base.y + (mid.y - mid0.y) / H,
+        rotation: rot,
+        x: nx,
+        y: ny,
       });
     }
   }
@@ -794,6 +804,7 @@ export class Stage implements AfterViewInit, OnDestroy {
         this.store.selectText(g.id);
       }
       this.guides.set({ v: [], h: [] });
+      this.rotGuide.set(null);
       this.tg = null;
     } else {
       const t = this.layerOf(g.kind, g.id);
@@ -903,6 +914,9 @@ export class Stage implements AfterViewInit, OnDestroy {
       // Con Mayús, de 15 en 15 grados.
       if (ev.shiftKey) r = Math.round(r / (Math.PI / 12)) * (Math.PI / 12);
       else r = snapAngle(r);
+      // Recto: cruz de puntos por el centro (en el sistema de coordenadas de las guías).
+      const host = (handle.parentElement!.offsetParent as HTMLElement | null)?.getBoundingClientRect();
+      this.rotGuide.set(isLevel(r) && host ? { x: cx - host.left, y: cy - host.top } : null);
       this.setLayer(kind, id, { rotation: r });
       this.dragLabel.set({ text: `${Math.round(((((r * 180) / Math.PI) % 360) + 540) % 360 - 180)}°`, x: ev.clientX, y: ev.clientY });
     };
@@ -911,6 +925,7 @@ export class Stage implements AfterViewInit, OnDestroy {
       handle.removeEventListener('pointerup', up);
       handle.removeEventListener('pointercancel', up);
       this.dragLabel.set(null);
+      this.rotGuide.set(null);
     };
     handle.addEventListener('pointermove', move);
     handle.addEventListener('pointerup', up);
@@ -1106,6 +1121,12 @@ function snapAngle(r: number) {
   const q = Math.PI / 2;
   const n = Math.round(r / q);
   return Math.abs(r - n * q) < (4 * Math.PI) / 180 ? n * q : r;
+}
+
+/** Si un giro está justo en horizontal o vertical (0°, 90°, 180°, 270°). */
+function isLevel(r: number) {
+  const q = Math.PI / 2;
+  return Math.abs(r - Math.round(r / q) * q) < 1e-6;
 }
 
 interface MenuItem {
