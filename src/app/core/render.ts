@@ -278,13 +278,16 @@ export function layoutAtBase(layout: LayoutNode, style: StyleSettings, format?: 
     const inner = style.padding > 0 ? style.padding : g / 2;
     const lo = (s: number) => (s === 0 ? area.x : s * sw + inner);
     const hi = (s: number) => (s === S - 1 ? area.x + area.w : (s + 1) * sw - inner);
+    // Todas las diapositivas valen lo mismo en la tira (la media de sus interiores): con un marco
+    // (carrete, polaroid, sello) la primera y la última son más estrechas, y si no, las líneas del
+    // diseño ya no caían en los cortes y las fotos los cruzaban. Cada trozo se estira o encoge un
+    // poco al llevarlo a su diapositiva.
+    let total = 0;
+    for (let s = 0; s < S; s++) total += hi(s) - lo(s);
+    const unit = total / S;
     const vStart: number[] = [];
-    let acc = 0;
-    for (let s = 0; s < S; s++) {
-      vStart.push(acc);
-      acc += hi(s) - lo(s);
-    }
-    const VW = acc;
+    for (let s = 0; s < S; s++) vStart.push(s * unit);
+    const VW = total;
     const bounds = vStart.slice(1);
     const slideOf = (x: number, end: boolean) => {
       let s = 0;
@@ -293,16 +296,19 @@ export function layoutAtBase(layout: LayoutNode, style: StyleSettings, format?: 
     };
     const map = (x: number, end: boolean) => {
       const s = slideOf(x, end);
-      return lo(s) + (x - vStart[s]);
+      return lo(s) + ((x - vStart[s]) * (hi(s) - lo(s))) / unit;
     };
     const r = computeLayout(layout, { x: 0, y: area.y, w: VW, h: area.h }, g);
     // Un hueco entre fotos que cae sobre un corte se convierte en el corte con su margen a cada lado.
+    // (Cerca del corte basta: con varias fotos en fila, los huecos desplazan un poco las líneas
+    // del diseño y el hueco ya no cae justo encima del corte, sino a unos píxeles.)
+    const near = (center: number, b: number) => Math.abs(center - b) <= g * 0.75 + 0.5;
     const right = (x: number) => {
-      for (let i = 0; i < bounds.length; i++) if (x <= bounds[i] + 0.5 && x + g >= bounds[i] - 0.5) return hi(i);
+      for (let i = 0; i < bounds.length; i++) if (near(x + g / 2, bounds[i])) return hi(i);
       return map(x, true);
     };
     const left = (x: number) => {
-      for (let i = 0; i < bounds.length; i++) if (x >= bounds[i] - 0.5 && x - g <= bounds[i] + 0.5) return lo(i + 1);
+      for (let i = 0; i < bounds.length; i++) if (near(x - g / 2, bounds[i])) return lo(i + 1);
       return map(x, false);
     };
     return {
@@ -314,7 +320,7 @@ export function layoutAtBase(layout: LayoutNode, style: StyleSettings, format?: 
       dividers: r.dividers.map((d) => {
         if (d.dir === 'h') {
           // La barra va en el centro de su hueco: si el hueco es un corte, en el corte.
-          const i = bounds.findIndex((b) => Math.abs(d.x - b) <= g / 2 + 0.5);
+          const i = bounds.findIndex((b) => Math.abs(d.x - b) <= g * 0.75 + 0.5);
           if (i >= 0) return { ...d, x: (i + 1) * sw };
         }
         return { ...d, x: map(d.x, false) };
@@ -662,6 +668,15 @@ function roundRectPath(ctx: Ctx2D, x: number, y: number, w: number, h: number, r
 /** Duración de las transiciones entre escenas (segundos). */
 export const TRANSITION_S = 0.7;
 
+/**
+ * Lo que dura la transición de entrada de la escena i: 0,7 s, o menos si la escena es más corta
+ * (así siempre queda un rato en que se ve entera, y es ahí donde se edita).
+ */
+export function transitionLen(segs: { start: number }[], i: number): number {
+  const next = segs[i + 1];
+  return next ? Math.max(0.1, Math.min(TRANSITION_S, (next.start - segs[i].start) * 0.6)) : TRANSITION_S;
+}
+
 export type TransitionKind = 'cut' | 'fade' | 'morph';
 
 /**
@@ -698,8 +713,9 @@ export function sceneMoment(scene: Scene, time: number): { a: Scene; b?: Scene; 
   for (let j = 1; j < segs.length; j++) if (time >= segs[j].start) i = j;
   const cur = segmentScene(scene, segs[i]);
   const seg = segs[i];
-  if (i > 0 && seg.transition !== 'cut' && time < seg.start + TRANSITION_S) {
-    const p = Math.max(0, (time - seg.start) / TRANSITION_S);
+  const len = transitionLen(segs, i);
+  if (i > 0 && seg.transition !== 'cut' && time < seg.start + len) {
+    const p = Math.max(0, (time - seg.start) / len);
     return { a: segmentScene(scene, segs[i - 1]), b: cur, p, kind: seg.transition };
   }
   return { a: cur, p: 0, kind: 'cut' };
@@ -759,6 +775,16 @@ function drawUnder(ctx: Ctx2D, W: number, H: number, scene: Scene, drawables: Ma
         const hi = s === S - 1 ? a.x + a.w : (s + 1) * sw - style.padding;
         roundRectPath(ctx, lo * k, a.y * k, (hi - lo) * k, a.h * k, style.radius * k);
         ctx.fill();
+      }
+      // Fotos que cruzan un corte: entre ellas, el hueco también lleva el color (no el fondo del margen).
+      const cells = layoutAtBase(scene.layout, style, scene.format).cells;
+      for (let s = 1; s < S; s++) {
+        const cut = s * sw;
+        const across = cells.filter((c) => c.x < cut - style.padding - 0.5 && c.x + c.w > cut + style.padding + 0.5);
+        if (across.length < 2) continue;
+        const y0 = Math.min(...across.map((c) => c.y));
+        const y1 = Math.max(...across.map((c) => c.y + c.h));
+        ctx.fillRect((cut - style.padding) * k, y0 * k, 2 * style.padding * k, (y1 - y0) * k);
       }
     } else {
       roundRectPath(ctx, a.x * k, a.y * k, a.w * k, a.h * k, style.padding > 0 ? style.radius * k : 0);

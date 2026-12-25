@@ -547,6 +547,10 @@ canvas {
     top: 0;
     right: 0;
   }
+  /* Hueco arriba para el botón redondo: así nunca queda encima del lienzo (ni de su esquina). */
+  :host {
+    padding-top: 32px;
+  }
 }
 
 /* Giro recto (horizontal o vertical): cruz de puntos amarilla por el centro, distinta de las guías rosas. */
@@ -565,4 +569,12 @@ canvas {
   margin-top: -1px;
   background-image: linear-gradient(90deg, #facc15 50%, transparent 50%);
   background-size: 6px 2px;
+}
+
+/* En plena transición (o fuera de la escena que se edita) las celdas no están donde se ven las
+   fotos: ni marco de elegida ni anillo de foco encima. */
+.cell.away,
+.cell.away:focus-visible {
+  outline-color: transparent;
+  box-shadow: none;
 }

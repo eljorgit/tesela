@@ -31,7 +31,6 @@ interface Row {
       [style]="{ width: 'min(640px, 100vw)', height: 'min(100dvh, 900px)', maxHeight: '100dvh' }"
       [contentStyle]="{ display: 'flex', flexDirection: 'column', gap: '12px', minHeight: '0' }"
       styleClass="organizer-dialog"
-      (onShow)="load()"
     >
       <span class="muted">{{ rows().length }} archivos · {{ storyCount() }} {{ storyCount() === 1 ? store.unit() : store.units() }}</span>
 
@@ -574,6 +573,11 @@ export class Organizer {
             this.apply();
           }
         });
+    });
+    // Se carga en cuanto se abre (antes, al terminar de aparecer: el primer instante salían
+    // las cifras de la vez anterior o «0 archivos»).
+    effect(() => {
+      if (this.store.organizerOpen()) untracked(() => this.load());
     });
     // Si se abre con un archivo preseleccionado (desde la pestaña Celda).
     effect(() => {

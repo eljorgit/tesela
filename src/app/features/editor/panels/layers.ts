@@ -1,7 +1,7 @@
 import { tr } from '../../../core/i18n';
 import { Component, computed, inject, signal } from '@angular/core';
 import { EditorStore } from '../../../core/editor-store';
-import { customText, holderDef, holderThumb, stickerDef, svgWithTexts, thumbUrl } from '../../../core/decor';
+import { customText, holderDef, holderThumb, realThumb, stickerDef, svgWithTexts, thumbUrl } from '../../../core/decor';
 import { Sticker, TextItem } from '../../../core/models';
 
 type Row =
@@ -429,7 +429,25 @@ export class Layers {
     return s.cut ? 'Foto sin fondo' : 'Foto';
   }
 
+  /** Miniaturas de pegatinas con texto, pintadas con sus letras y su texto (llegan un poco después). */
+  readonly realThumbs = signal<Record<string, string>>({});
+  private realAsked = new Set<string>();
+  private realOf(s: Sticker): string | null {
+    if (s.kind !== 'deco' || !s.decoId || !/<text/.test(stickerDef(s.decoId)?.svg ?? '')) return null;
+    const o = { color: s.color ?? null, color2: s.color2 ?? null, texts: s.texts ?? null };
+    const key = s.decoId + '|' + JSON.stringify(o);
+    const got = this.realThumbs()[key];
+    if (got) return got;
+    if (!this.realAsked.has(key)) {
+      this.realAsked.add(key);
+      void realThumb('sticker', s.decoId, o).then((url) => url && this.realThumbs.update((r) => ({ ...r, [key]: url })));
+    }
+    return null;
+  }
+
   private thumbOf(s: Sticker): string {
+    const real = this.realOf(s);
+    if (real) return real;
     if (s.kind === 'deco') return thumbUrl(svgWithTexts(stickerDef(s.decoId!)?.svg ?? '', s.texts));
     if (s.kind === 'holder') {
       const h = holderDef(s.decoId!);

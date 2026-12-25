@@ -109,8 +109,10 @@ export async function removeBackground(
     }
   }
   let on = 0;
+  let sure = 0;
   for (let i = 0; i < data.length; i++) {
     const v = data[i];
+    if (v > 0.85) sure++;
     // Curva suave: lo dudoso se difumina, lo claro queda nítido.
     let a = v <= 0.25 ? 0 : v >= 0.75 ? 1 : (v - 0.25) / 0.5;
     if (inside) a *= inside[i] / 255;
@@ -123,6 +125,8 @@ export async function removeBackground(
     on = insideCount;
     for (let i = 0; i < inside.length; i++) img.data[i * 4 + 3] = inside[i];
   }
+  // Solo personas: si apenas hay zonas claras (solo restos borrosos del fondo), no hay nadie.
+  if (!point && !lasso && sure < data.length * 0.02) throw new NoPersonError('No se ha encontrado ninguna persona en esta foto.');
   if (on < data.length * 0.005) {
     if (point) throw new Error('No se ha podido separar eso del fondo. Prueba a tocar más en el centro.');
     throw new NoPersonError('No se ha encontrado ninguna persona en esta foto.');
