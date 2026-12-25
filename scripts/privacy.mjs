@@ -40,7 +40,7 @@ const T = {
       [
         'contacto',
         'Contacto',
-        `<p>tesela está hecha por Jorge, de <a href="https://malvioapps.com" rel="noopener">MalvioApps</a>. Para cualquier duda o petición, escribe a través de la web de MalvioApps.</p>`,
+        `<p><b>Responsable / Titular:</b> MalvioApps (nombre comercial de Jorge Ramírez Campos). Para cualquier duda o petición relacionada con la privacidad, escribe a <a href="mailto:contact@malvioapps.com">contact@malvioapps.com</a> o visita <a href="https://malvioapps.com" rel="noopener">malvioapps.com</a>.</p>`,
       ],
     ],
   },
@@ -79,7 +79,7 @@ const T = {
       [
         'contact',
         'Contact',
-        `<p>tesela is made by Jorge from <a href="https://malvioapps.com" rel="noopener">MalvioApps</a>. For any question or request, get in touch through the MalvioApps website.</p>`,
+        `<p><b>Controller / Owner:</b> MalvioApps (trade name of Jorge Ramírez Campos). For any question or privacy request, write to <a href="mailto:contact@malvioapps.com">contact@malvioapps.com</a> or visit <a href="https://malvioapps.com" rel="noopener">malvioapps.com</a>.</p>`,
       ],
     ],
   },
