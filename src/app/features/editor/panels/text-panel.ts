@@ -7,7 +7,7 @@ import { Layers } from './layers';
 import { LAYER_SHAPES } from '../../../core/crop-shape';
 import { STICKERS } from '../../../core/stickers';
 import { HOLDERS } from '../../../core/holders';
-import { defaultColors, editableTexts, holderDef, holderThumb, stickerDef, thumbUrl } from '../../../core/decor';
+import { defaultColors, editableTexts, holderDef, holderThumb, realThumb, stickerDef, thumbUrl } from '../../../core/decor';
 import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AppSlider } from '../../../shared/slider';
@@ -211,7 +211,7 @@ function splitEmojis(s: string): string[] {
       <div class="deco-grid">
         @for (d of groupStickers(); track d.id) {
           <button (click)="store.addDeco(d.id); decoOpen.set(null)" [attr.aria-label]="d.label" [title]="d.label">
-            <img [src]="d.thumb" alt="" loading="lazy" />
+            <img [src]="real()['sticker|' + d.id] ?? d.thumb" alt="" loading="lazy" />
           </button>
         }
       </div>
@@ -221,7 +221,7 @@ function splitEmojis(s: string): string[] {
       <div class="deco-grid holders">
         @for (h of holders; track h.id) {
           <button (click)="store.addHolder(h.id); decoOpen.set(null)" [attr.aria-label]="h.label">
-            <img [src]="h.thumb" alt="" fetchpriority="high" [class.wait]="!loaded.has(h.id)" (load)="loaded.add(h.id)" (error)="loaded.add(h.id)" />
+            <img [src]="real()['holder|' + h.id] ?? h.thumb" alt="" fetchpriority="high" [class.wait]="!loaded.has(h.id)" (load)="loaded.add(h.id)" (error)="loaded.add(h.id)" />
             <span>{{ h.label }}</span>
           </button>
         }
@@ -264,9 +264,9 @@ function splitEmojis(s: string): string[] {
           <p class="hint">{{ keyboardHint }}</p>
         }
         <div class="emoji-tabs">
-          <button class="chip" [class.active]="emojiTab() === -1" [attr.aria-pressed]="emojiTab() === -1" (click)="emojiTab.set(-1)">Todos</button>
+          <button class="chip" [class.active]="emojiTab() === -1" [attr.aria-pressed]="emojiTab() === -1" (click)="setEmojiTab(-1)">Todos</button>
           @for (g of emojiGroups; track g.label; let i = $index) {
-            <button class="chip" [class.active]="emojiTab() === i" [attr.aria-pressed]="emojiTab() === i" (click)="emojiTab.set(i)"><span data-no-tr>{{ first(g.list) }}</span> {{ g.label }}</button>
+            <button class="chip" [class.active]="emojiTab() === i" [attr.aria-pressed]="emojiTab() === i" (click)="setEmojiTab(i)"><span data-no-tr>{{ first(g.list) }}</span> {{ g.label }}</button>
           }
         </div>
         </div>
@@ -416,6 +416,21 @@ export class TextPanel {
   readonly fonts = TEXT_FONTS;
   /** Miniaturas de marcos ya cargadas (mientras tanto, la casilla late: se ve que está cargando). */
   readonly loaded = new Set<string>();
+  /** Miniaturas pintadas con sus propias letras (las de texto), en cuanto están listas. */
+  readonly real = signal<Record<string, string>>({});
+  private realAsked = new Set<string>();
+  private realFill = effect(() => {
+    const open = this.decoOpen();
+    if (open !== 'deco' && open !== 'holder') return;
+    const kind = open === 'deco' ? 'sticker' : 'holder';
+    const ids = open === 'deco' ? this.stickerItems.map((d) => d.id) : this.holders.map((h) => h.id);
+    for (const id of ids) {
+      const key = kind + '|' + id;
+      if (this.realAsked.has(key)) continue;
+      this.realAsked.add(key);
+      void realThumb(kind, id).then((url) => url && this.real.update((r) => ({ ...r, [key]: url })));
+    }
+  });
   /** El tamaño se maneja en % (lo mismo que se ve y lo que lee el lector de pantalla). */
   nudge(id: string, dx: number, dy: number) {
     const t = this.store.texts().find((x) => x.id === id);
@@ -448,6 +463,12 @@ export class TextPanel {
 
   first(list: string) {
     return splitEmojis(list)[0] ?? '';
+  }
+
+  /** Al cambiar de grupo también se ve desde su primera fila. */
+  setEmojiTab(i: number) {
+    this.emojiTab.set(i);
+    setTimeout(() => (this.emojiField()?.nativeElement.closest('.panel') as HTMLElement | null)?.scrollTo({ top: 0 }));
   }
 
   toggleEmoji() {

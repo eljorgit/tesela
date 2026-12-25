@@ -93,7 +93,7 @@ import { removeBackground } from '../../../core/cutout';
         @if (mode() !== 'cut' && tool() === 'brush') {
           <div class="brush-row">
             <span>Pincel</span>
-            <input type="range" aria-label="Tamaño del pincel" min="0.01" max="0.12" step="0.005" [value]="brush()" (input)="brush.set(+$any($event.target).value)" />
+            <input type="range" aria-label="Tamaño del pincel" min="0.01" max="0.12" step="0.005" [attr.aria-valuetext]="brushText()" [value]="brush()" (input)="brush.set(+$any($event.target).value)" />
           </div>
         }
         <p class="status" role="status" aria-live="polite">{{ busy() ? tr('Buscando…') : status() }}</p>
@@ -534,14 +534,17 @@ export class CutoutPicker {
       if (this.mode() === 'cut') this.mode.set(st.mode && st.mode !== 'cut' ? st.mode : 'erase');
     } else {
       this.edited.set(false);
+      // De vuelta a la foto sin recortar: fuera la marca del toque.
+      if (!st.trial) this.dot.set(null);
       // Se sigue con la misma herramienta (Borrar o Recuperar), sobre el recorte de ese paso
       // (o sobre el recorte que ya tenía la foto al abrir).
       if (this.mode() !== 'cut') {
         if (st.trial || this.media()?.cutoutEl) this.startEdit();
         else {
           this.mode.set('cut');
-          // Sin pincel: no queda su anillo pintado encima de la foto.
+          // Sin pincel: no queda su anillo pintado encima de la foto (ni la marca del toque).
           this.cursor.set(null);
+          this.dot.set(null);
         }
       }
     }
@@ -637,6 +640,11 @@ export class CutoutPicker {
 
   /** Resultado de prueba: no se aplica hasta pulsar «Listo». */
   readonly trial = signal<{ file: File; img: HTMLImageElement; point: { x: number; y: number } | null } | null>(null);
+
+  /** El tamaño del pincel para el lector de pantalla: en % de 1 a 100 (no «0.035»). */
+  brushText() {
+    return Math.round(((this.brush() - 0.01) / 0.11) * 99 + 1) + ' %';
+  }
 
   async run(point: { x: number; y: number } | null, lasso: { x: number; y: number }[] | null = null) {
     const id = this.mediaId();

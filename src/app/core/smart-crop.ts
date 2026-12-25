@@ -401,3 +401,24 @@ const LABELS_ES: Record<string, string> = {
 export function labelEs(l?: string): string {
   return l ? (LABELS_ES[l] ?? l) : '';
 }
+
+/**
+ * ¿Hay una persona en la foto? true / false según los detectores de caras y objetos;
+ * null si no se han podido cargar (entonces no se decide nada por esto).
+ */
+export async function hasPerson(src: Source): Promise<boolean | null> {
+  const c = toCanvas(src);
+  if (!c) return null;
+  const det = await detectors();
+  if (!det?.face && !det?.object) return null;
+  try {
+    if ((det.face?.detect(c).detections ?? []).length) return true;
+  } catch {
+    /* nada */
+  }
+  try {
+    return (det.object?.detect(c).detections ?? []).some((d: any) => d.categories?.[0]?.categoryName === 'person' && (d.categories?.[0]?.score ?? 0) > 0.3);
+  } catch {
+    return null;
+  }
+}

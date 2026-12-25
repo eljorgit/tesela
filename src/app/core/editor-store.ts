@@ -25,9 +25,9 @@ import {
   normalizeFormat,
   slideCount,
 } from './models';
-import { Drawable, Scene, SceneSegment, TRANSITION_S, TransitionKind, containScale, renderScene, sceneGeometry, segmentScene, transformAt, SceneItem } from './render';
+import { Drawable, Scene, SceneSegment, TRANSITION_S, TransitionKind, transitionLen, containScale, renderScene, sceneGeometry, segmentScene, transformAt, SceneItem } from './render';
 import { FillMode, frameAt, naturalSpan, playbackRate } from './timing';
-import { Subject, VideoFocus, findFocus, findFocusVideo, trackAt } from './smart-crop';
+import { Subject, VideoFocus, findFocus, findFocusVideo, hasPerson, trackAt } from './smart-crop';
 import { Template, clearTemplateFromUrl, loadTemplates, sameFormat, saveTemplates, templateFromUrl } from './templates';
 import {
   ProjectSummary,
@@ -51,6 +51,7 @@ import { holePath } from './holders';
 import { alphaBox, croppedCanvas, shapeSvgPath } from './crop-shape';
 import { straightenDeg } from './straighten';
 import { watchErrors } from './report';
+import { n1 } from './format';
 import { startTracking, track } from './stats';
 import { CellShape, CreativeKind, CreativeLayout, creativeSupports } from './shapes';
 
@@ -630,7 +631,7 @@ export class EditorStore {
     const sc = this.scenes();
     const seg = sc[i];
     if (!seg) return 0;
-    let t = seg.start + (i > 0 && seg.transition !== 'cut' ? TRANSITION_S : 0) + 0.05;
+    let t = seg.start + (i > 0 && seg.transition !== 'cut' ? transitionLen(sc, i) : 0) + 0.05;
     if (i < sc.length - 1) t = Math.min(t, sc[i + 1].start - 0.05);
     return Math.max(0, Math.min(this.duration(), t));
   }
@@ -667,6 +668,8 @@ export class EditorStore {
       this.layout.set(only.layout);
       this.creative.set(only.creative);
       this.presetId.set(only.presetId);
+      // Y la forma de sus celdas (si no, volvía la de la escena quitada).
+      if (only.shape !== undefined) this.style.update((st) => ({ ...st, shape: only.shape }));
       this.touch();
       return;
     }
@@ -1019,6 +1022,8 @@ export class EditorStore {
     if (!m || m.kind !== 'image') return null;
     this.cutting.set(m.id);
     try {
+      // Solo personas: si los detectores no ven a nadie (ni cara ni persona), se dice y no se recorta.
+      if (!point && !lasso && (await hasPerson(m.el as HTMLImageElement)) === false) throw new NoPersonError('');
       const file = await removeBackground(m.file, point, m.el as HTMLImageElement, lasso ?? null);
       const img = new Image();
       img.src = URL.createObjectURL(file);
@@ -1726,7 +1731,12 @@ export class EditorStore {
       const cur = parsed.v === 2 ? Math.min(parsed.current ?? 0, stories.length - 1) : 0;
       const ids: string[] = stories.flatMap((s) => {
         const p = JSON.parse(s);
-        return [...(p.media as { id: string }[]).map((m) => m.id), ...((p.stickers ?? []) as Sticker[]).map((x) => x.mediaId).filter(Boolean)];
+        // También las fotos ocultas (el ojo) y las de los otros huecos de un marco: si no, se perdían al reabrir.
+        return [
+          ...(p.media as { id: string }[]).map((m) => m.id),
+          ...((p.stickers ?? []) as Sticker[]).flatMap((x) => [x.mediaId, ...(x.extra ?? []).map((e) => e.mediaId)]),
+          ...((p.parked ?? []) as { id: string }[]).map((x) => x.id),
+        ].filter((x): x is string => !!x);
       });
       const failed: string[] = [];
       for (const id of ids) {
@@ -2120,12 +2130,33 @@ export class EditorStore {
       if (!extra.length) return;
       const room = Math.max(0, this.maxMedia() - this.media().length);
       const put = extra.slice(0, room);
-      if (!put.length) return;
-      this.media.update((l) => [...l, ...put]);
-      this.ensureDefaultAudio();
-      this.relayout();
-      this.committed = this.snapshot();
-      this.notify(put.length === 1 ? 'La foto que añadiste después se queda aquí.' : `Las ${put.length} fotos que añadiste después se quedan aquí.`);
+      // Las que ya no caben aquí van a una historia (o post) nueva al final: nunca se pierden en silencio.
+      const rest = extra.slice(room);
+      if (put.length) {
+        this.media.update((l) => [...l, ...put]);
+        this.ensureDefaultAudio();
+        this.relayout();
+        this.committed = this.snapshot();
+      }
+      if (rest.length) {
+        this.syncCurrent();
+        const base = { style: { ...this.style() }, story: { ...this.story() } };
+        const all = [...this.stories()];
+        for (let i = 0; i < rest.length; i += this.maxMedia()) all.push(this.storyJson(rest.slice(i, i + this.maxMedia()), base));
+        this.stories.set([...all]);
+        this.touch();
+        this.saveSoon();
+      }
+      const n = extra.length;
+      this.notify(
+        rest.length
+          ? n === 1
+            ? `La foto que añadiste después se queda en ${this.isPost() ? 'un post nuevo' : 'una historia nueva'}, al final.`
+            : `Las ${n} fotos que añadiste después se quedan: ${put.length ? 'unas aquí y el resto' : 'todas'} en ${this.isPost() ? 'un post nuevo' : 'una historia nueva'}, al final.`
+          : n === 1
+            ? 'La foto que añadiste después se queda aquí.'
+            : `Las ${n} fotos que añadiste después se quedan aquí.`,
+      );
     };
   }
 
@@ -2700,7 +2731,7 @@ export class EditorStore {
     // La foto girada sigue cubriendo el hueco sola (ver coverScale): el zoom se queda como estaba.
     const scale = t.scale;
     this.applyTransform(m, { ...t, rotation: rot, scale });
-    this.notify(`Enderezada: ${(-deg).toFixed(1).replace('.', lang() === 'en' ? '.' : ',')}°`);
+    this.notify(`Enderezada: ${n1(Math.abs(deg) < 0.05 ? 0 : -deg)}°`); // (sin «-0,0»)
   }
 
   fitInside(id: string) {
@@ -2931,7 +2962,7 @@ export class EditorStore {
     if (i !== this.editingScene()) return false;
     // Mientras entra (en plena transición) aún se ve la anterior: sus barras no caerían en sus líneas.
     const seg = sc[i];
-    return !(i > 0 && seg.transition !== 'cut' && t < seg.start + TRANSITION_S);
+    return !(i > 0 && seg.transition !== 'cut' && t < seg.start + transitionLen(sc, i));
   });
 
   private followScene() {

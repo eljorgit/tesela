@@ -136,7 +136,8 @@ function drawTexts(ctx: CanvasRenderingContext2D, texts: SvgText[], k: number, m
       ctx.font = fontAt(size);
     }
     const lh = size * 1.05;
-    const y0 = t.y * k - ((lines.length - 1) * lh) / 2;
+    // El bloque queda centrado donde estaba el centro de la línea original (la línea base no es el centro de las letras).
+    const y0 = t.y * k - 0.35 * base + 0.35 * size - ((lines.length - 1) * lh) / 2;
     lines.forEach((line, i) => {
       const y = y0 + i * lh;
       if (t.stroke && t.stroke !== 'none') {
@@ -391,4 +392,34 @@ export function svgWithTexts(svg: string, texts: (string | null)[] | null | unde
     const t = texts[i++];
     return t == null ? m : a + t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') + b;
   });
+}
+
+const realThumbs = new Map<string, Promise<string | null>>();
+/**
+ * Miniatura pintada igual que en el lienzo, con sus propias letras (una imagen SVG no ve las
+ * fuentes de la página). Solo para los que llevan texto; null si no hace falta o falla.
+ */
+export function realThumb(kind: 'sticker' | 'holder', id: string, o: DecorOptions = {}): Promise<string | null> {
+  const key = kind + '|' + id + '|' + JSON.stringify(o);
+  if (!realThumbs.has(key)) {
+    realThumbs.set(
+      key,
+      (async () => {
+        const def = kind === 'sticker' ? STICKERS.find((s) => s.id === id) : HOLDERS.find((h) => h.id === id);
+        const svg = def ? ((def as { svg?: string }).svg ?? (def as { body?: string }).body ?? '') : '';
+        if (!def || !/<text/.test(svg)) return null;
+        const c = kind === 'sticker' ? await stickerCanvas(id, o) : await holderCanvas(id, o, false);
+        const max = 200;
+        const f = Math.min(1, max / Math.max(c.width, c.height));
+        const t = document.createElement('canvas');
+        t.width = Math.round(c.width * f);
+        t.height = Math.round(c.height * f);
+        const tctx = t.getContext('2d')!;
+        tctx.imageSmoothingQuality = 'high';
+        tctx.drawImage(c, 0, 0, t.width, t.height);
+        return t.toDataURL('image/png');
+      })().catch(() => null),
+    );
+  }
+  return realThumbs.get(key)!;
 }

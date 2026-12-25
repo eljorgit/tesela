@@ -66,7 +66,7 @@ const TH = 64;
       @if (store.editingScene() > 0) {
         <div class="slider-row">
           <span>Empieza</span>
-          <app-slider #startSl [min]="0" [max]="maxStart()" [step]="0.1" [ngModel]="s.start" (ngModelChange)="setStart($event, startSl)" />
+          <app-slider #startSl label="Empieza (segundos)" [valueText]="secText" [min]="0" [max]="maxStart()" [step]="0.1" [ngModel]="s.start" (ngModelChange)="setStart($event, startSl)" />
           <b>{{ n1(s.start) }} s</b>
         </div>
         <div class="sub-label">Transición al entrar</div>
@@ -126,7 +126,8 @@ const TH = 64;
       <input type="checkbox" [checked]="store.freeDividers()" [disabled]="!!store.creative()" (change)="store.setFreeDividers($any($event.target).checked)" />
       <span>Mover cada celda por separado</span>
     </label>
-    <p class="hint">
+    <!-- Alto fijo de dos líneas: al elegir un diseño creativo el texto se acorta y la lista no debe saltar. -->
+    <p class="hint" style="min-height: 2lh">
       @if (store.creative()) {
         Con un diseño creativo, sus líneas no se mueven.
       } @else if (store.freeDividers()) {
@@ -215,6 +216,7 @@ const TH = 64;
 export class LayoutPanel {
   readonly store = inject(EditorStore);
   readonly n1 = n1;
+  readonly secText = (v: number) => `${n1(v ?? 0)} s`;
   readonly TW = TW;
   readonly TH = TH;
   readonly transitions = [
