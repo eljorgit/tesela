@@ -886,7 +886,7 @@ export class Stage implements AfterViewInit, OnDestroy {
           );
         }
         items.push(
-          { label: m.smart === true ? tr('STAGE.REMOVE_AUTO_FRAMING') : tr('COMMON.FRAME_THIS_ONE'), icon: 'bi-magic', run: () => st.setSmart(m.id, m.smart !== true) },
+          { label: m.smart === true ? tr('STAGE.REMOVE_AUTO_FRAMING') : tr(m.kind === 'video' ? 'COMMON.FRAME_THIS_ONE_2' : 'COMMON.FRAME_THIS_ONE'), icon: 'bi-magic', run: () => st.setSmart(m.id, m.smart !== true) },
           { label: tr('STAGE.FIT_FILL'), icon: 'bi-arrows-angle-expand', run: () => st.toggleFill(m.id) },
           { label: tr('COMMON.ROTATE_90'), icon: 'bi-arrow-clockwise', run: () => st.rotate90(m.id) },
           { sep: true },

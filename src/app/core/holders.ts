@@ -137,7 +137,7 @@ export const HOLDERS: HolderDef[] = [
   H('postcard', 'HOLDERS.POSTCARD', 460, 300, { x: 20, y: 20, w: 420, h: 260 }, (ho) =>
     `<path d="${rr(0, 0, 460, 300, 6)} ${ho}" fill="#fbf6ea" fill-rule="evenodd"/><rect x="360" y="36" width="64" height="76" fill="#fbf6ea" stroke="#d64545" stroke-width="3" stroke-dasharray="6 4"/><text x="392" y="82" text-anchor="middle" font-family="Space Mono" font-weight="700" font-size="16" fill="#d64545">50c</text><text x="40" y="262" font-family="Pacifico" font-size="36" fill="#fff" stroke="#d64545" stroke-width="1.5">Saludos desde…</text>`, { outer: rr(0, 0, 460, 300, 6), inset: true }),
   H('ticket', 'HOLDERS.TICKET', 460, 240, { x: 30, y: 30, w: 300, h: 180, r: 8 }, (ho) =>
-    `<path d="M0 0 H460 V96 a24 24 0 0 0 0 48 V240 H0 V144 a24 24 0 0 0 0 -48Z ${ho}" fill="#ffd166" fill-rule="evenodd"/><path d="M356 16 V224" stroke="#1b1b1b" stroke-width="3" stroke-dasharray="8 8"/><text x="404" y="120" text-anchor="middle" font-family="Bebas Neue" font-size="34" fill="#1b1b1b" transform="rotate(90 404 120)">ADMIT ONE</text>`),
+    `<path d="M0 0 H460 V96 a24 24 0 0 0 0 48 V240 H0 V144 a24 24 0 0 0 0 -48Z ${ho}" fill="#ffd166" fill-rule="evenodd"/><path d="M356 16 V224" stroke="#1b1b1b" stroke-width="3" stroke-dasharray="8 8"/><text x="404" y="120" text-anchor="middle" font-family="Bebas Neue" font-size="34" fill="#1b1b1b" transform="rotate(90 404 120)">ENTRADA</text>`),
   H('stamp', 'COMMON.STAMP', 300, 360, { x: 34, y: 34, w: 232, h: 250 }, (ho) => {
     let holes = '';
     const c = (x: number, y: number) => `M${x - 9} ${y} a9 9 0 1 0 18 0 a9 9 0 1 0 -18 0Z `;

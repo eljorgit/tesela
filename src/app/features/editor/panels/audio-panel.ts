@@ -55,7 +55,7 @@ import { MAX_STORY_SECONDS, MediaItem } from '../../../core/models';
             <img [src]="v.m.thumb" alt="" />
             <div class="grow">
               <div class="name">{{ 'AUDIO_PANEL.VIDEO' | translate: { p1: v.index + 1 } }}</div>
-              <div class="meta">{{ v.m.hasAudio ? (v.on ? ('AUDIO_PANEL.PLAYS_IN_RANGE_S' | translate: { p1: v.ranges.length }) : ('AUDIO_PANEL.MUTED' | translate)) : ('AUDIO_PANEL.NO_AUDIO_TRACK' | translate) }}</div>
+              <div class="meta">{{ v.m.hasAudio ? (v.on ? ((v.ranges.length === 1 ? 'AUDIO_PANEL.PLAYS_IN_RANGE' : 'AUDIO_PANEL.PLAYS_IN_RANGES') | translate: { p1: v.ranges.length }) : ('AUDIO_PANEL.MUTED' | translate)) : ('AUDIO_PANEL.NO_AUDIO_TRACK' | translate) }}</div>
             </div>
             @if (v.m.hasAudio) {
               <button class="link" (click)="store.soloAudio(v.m.id)">{{ 'AUDIO_PANEL.ONLY_THIS_ONE' | translate }}</button>

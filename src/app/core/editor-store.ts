@@ -1329,6 +1329,8 @@ export class EditorStore {
         (p) => this.smartBusy.set(`${Math.round(p * 100)}%`),
         s && c ? { t: atSourceTime, kind: s.kind, label: s.label, x: c.x, y: c.y } : undefined,
       );
+      // El aviso nombra lo elegido («Centrado en: persona»), también cuando era una cara.
+      if (s && m.focus && m.focus.kind === 'object' && !m.focus.label) m.focus = { ...m.focus, label: s.kind === 'face' ? 'face' : s.label };
       m.transform = { ...m.transform, x: 0, y: 0 };
     } finally {
       this.smartBusy.set(null);

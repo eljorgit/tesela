@@ -176,7 +176,7 @@ export class ReceiveDialog {
           this.store.receiveHandler = null;
           if (handler) handler(files);
           else await this.store.addFiles(files);
-          this.store.notify(() => tr('RECEIVE_DIALOG.RECEIVED_FILE_S_FROM_THE_OTHER', { p1: files.length }));
+          this.store.notify(() => tr(files.length === 1 ? 'RECEIVE_DIALOG.RECEIVED_FILE_FROM_THE_OTHER_DEVICE' : 'RECEIVE_DIALOG.RECEIVED_FILES_FROM_THE_OTHER_DEVICE', { p1: files.length }));
         },
         onError: (msg) => {
           this.error.set(msg);

@@ -83,7 +83,7 @@ import { warmTouchCutout } from '../../../core/cutout';
         <div class="sub">{{ (store.isPost() ? 'CELL_PANEL.IF_IT_IS_SHORTER_THAN_THE_2' : 'CELL_PANEL.IF_IT_IS_SHORTER_THAN_THE') | translate }}</div>
         <app-chips [label]="'CELL_PANEL.IF_THE_VIDEO_IS_SHORTER' | translate" [options]="fillOptions" [value]="m.fill" (valueChange)="store.setFill(m.id, $event)" />
         @if (m.fill === 'stretch') {
-          <p class="hint">{{ 'CELL_PANEL.SPEED_TO_FILL_THE_WHOLE_TIME' | translate: { p1: rate().toFixed(2), p2: rate() < 1 ? ' ' + ('CELL_PANEL.SLOWER' | translate) : rate() > 1 ? ' ' + ('CELL_PANEL.FASTER' | translate) : '' } }}</p>
+          <p class="hint">{{ 'CELL_PANEL.SPEED_TO_FILL_THE_WHOLE_TIME' | translate: { p1: n2(rate()), p2: rate() < 1 ? ' ' + ('CELL_PANEL.SLOWER' | translate) : rate() > 1 ? ' ' + ('CELL_PANEL.FASTER' | translate) : '' } }}</p>
         }
 
         <div class="slider-row">
@@ -186,7 +186,7 @@ import { warmTouchCutout } from '../../../core/cutout';
       <div class="tools two">
         <button class="tool row" [class.active]="m.smart === true" [attr.aria-pressed]="m.smart === true" (click)="store.setSmart(m.id, m.smart !== true)">
           <i [class]="m.smart === true ? 'bi bi-bullseye' : 'bi bi-magic'"></i>
-          <span>{{ m.smart === true ? ('CELL_PANEL.FRAMED_UNDO' | translate) : ('COMMON.FRAME_THIS_ONE' | translate) }}</span>
+          <span>{{ (m.smart === true ? (m.kind === 'video' ? 'CELL_PANEL.FRAMED_UNDO_2' : 'CELL_PANEL.FRAMED_UNDO') : m.kind === 'video' ? 'COMMON.FRAME_THIS_ONE_2' : 'COMMON.FRAME_THIS_ONE') | translate }}</span>
         </button>
         @if (m.kind === 'video' && m.smart === true) {
           <button class="tool row" (click)="pickerOpen.set(true)" [disabled]="!!store.smartBusy()">

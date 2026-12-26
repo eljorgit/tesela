@@ -160,12 +160,15 @@ type State = 'connecting' | 'ready' | 'sending' | 'done' | 'error';
       border-radius: 8px;
       background: #18181b;
     }
+    /* Hasta dos líneas: en inglés la fecha con «PM» no cabe en una */
     .pname {
       font-size: 12px;
       font-weight: 600;
       overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow-wrap: anywhere;
     }
     .pmeta {
       font-size: 11px;

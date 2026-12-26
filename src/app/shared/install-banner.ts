@@ -83,6 +83,10 @@ import { IS_IOS, canPrompt, dismissInstall, dismissedRecently, installed, iosHel
       color: var(--muted);
       font-size: 12px;
     }
+    /* El icono va pegado a su palabra pero con aire (el espacio entre </b> y <i> no llega a la página). */
+    .steps .bi {
+      margin-left: 0.3em;
+    }
     .x {
       border: 0;
       background: none;

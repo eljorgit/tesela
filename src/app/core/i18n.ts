@@ -59,6 +59,14 @@ export function trDrawing(es: string): string {
   return key ? es.replace(es.trim(), tr('DRAWINGS.' + key)) : es;
 }
 
+/**
+ * El texto de muestra que pone la app al añadir un texto («Tu texto»), mientras nadie lo cambie,
+ * sale en el idioma de la página; cualquier otro texto, tal cual.
+ */
+export function shownText(s: string): string {
+  return LANGS.some((l) => lookup(dicts[l], 'STORE.YOUR_TEXT') === s) ? tr('STORE.YOUR_TEXT') : s;
+}
+
 /** Quienes quieren saber que ha cambiado el idioma (ngx-translate, los arreglos de accesibilidad…). */
 const listeners: ((l: Lang, d: Dict) => void)[] = [];
 export function onLangChange(fn: (l: Lang, d: Dict) => void) {

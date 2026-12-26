@@ -1,4 +1,4 @@
-import { lang, tr } from './i18n';
+import { lang, tr, shownText } from './i18n';
 import { Adjust, BASE_H, BASE_W, CellTransform, Ease, Format, Keyframe, StyleSettings, TextItem, baseSize, frameDefaultColor, frameInsets, isNeutral, slideCount, textFontCss } from './models';
 import { CellRect, LayoutNode, LayoutResult, computeLayout } from './layout';
 import { focusOffset } from './smart-crop';
@@ -147,7 +147,7 @@ export function layoutText(t: TextItem, px: number, ctx?: Ctx2D, maxW?: number):
   const room = maxW ? Math.max(px * 2, maxW - pad * 2) : Infinity;
   const fits = (s: string) => c.measureText(s).width <= room;
   const lines: string[] = [];
-  for (const para of (t.text || ' ').split('\n')) {
+  for (const para of (shownText(t.text) || ' ').split('\n')) {
     if (!para || fits(para)) {
       lines.push(para);
       continue;

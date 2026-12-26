@@ -1,5 +1,5 @@
 import { TranslatePipe } from '@ngx-translate/core';
-import { lang, tr } from '../../../core/i18n';
+import { lang, tr, shownText } from '../../../core/i18n';
 import { Component, computed, inject, signal } from '@angular/core';
 import { EditorStore } from '../../../core/editor-store';
 import { customText, holderDef, holderThumb, realThumb, stickerDef, svgWithTexts, thumbUrl } from '../../../core/decor';
@@ -400,7 +400,7 @@ export class Layers {
       kind: 'text',
       id: t.id,
       t,
-      name: t.text.split('\n')[0] || '…',
+      name: shownText(t.text).split('\n')[0] || '…',
       hidden: !!t.hidden,
     }));
     const stickers: Row[] = [...this.store.stickers()].filter((s) => !s.cell).reverse().map((s) => {

@@ -33,7 +33,7 @@ interface Row {
       [contentStyle]="{ display: 'flex', flexDirection: 'column', gap: '12px', minHeight: '0' }"
       styleClass="organizer-dialog"
     >
-      <span class="muted">{{ (store.isPost() ? (storyCount() === 1 ? 'ORGANIZER.FILES_POST' : 'ORGANIZER.FILES_POSTS') : storyCount() === 1 ? 'ORGANIZER.FILES_STORY' : 'ORGANIZER.FILES_STORIES') | translate: { p1: rows().length, p2: storyCount() } }}</span>
+      <span class="muted">{{ (store.isPost() ? (storyCount() === 1 ? 'ORGANIZER.FILES_POST' : 'ORGANIZER.FILES_POSTS') : storyCount() === 1 ? 'ORGANIZER.FILES_STORY' : 'ORGANIZER.FILES_STORIES') | translate: { p1: ((rows().length === 1 ? 'COMMON.FILE' : 'COMMON.FILES') | translate: { p1: rows().length }), p2: storyCount() } }}</span>
 
       <!-- Repetidas: se buscan solas al abrir (en el dispositivo) -->
       @if (analyzing()) {

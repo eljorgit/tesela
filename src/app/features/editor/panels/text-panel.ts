@@ -15,7 +15,7 @@ import { AppSlider } from '../../../shared/slider';
 import { EditorStore } from '../../../core/editor-store';
 import { Sticker, TEXT_FONTS, TextStyle } from '../../../core/models';
 import { ColorField } from '../../../shared/color-field';
-import { lang, tr } from '../../../core/i18n';
+import { lang, tr, shownText } from '../../../core/i18n';
 
 /** Emojis a mano, por temas (el teclado del dispositivo tiene todos). */
 const EMOJI_GROUPS: { label: string; list: string }[] = [
@@ -299,7 +299,7 @@ function splitEmojis(s: string): string[] {
         rows="2"
        
         [attr.aria-label]="tr('TEXT_PANEL.TEXT')"
-        [value]="t.text"
+        [value]="shown(t.text)"
         (input)="store.updateText(t.id, { text: $any($event.target).value })"
       ></textarea>
 
@@ -609,6 +609,7 @@ export class TextPanel {
   }
   readonly shapes = LAYER_SHAPES;
   readonly lang = lang;
+  readonly shown = shownText;
   readonly stickerGroups = [...new Set(STICKERS.map((s) => s.group))];
   /** '' = todas las pegatinas. */
   readonly decoGroup = signal('');
