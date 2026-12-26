@@ -440,7 +440,7 @@ export class Layers {
     if (got) return got;
     if (!this.realAsked.has(key)) {
       this.realAsked.add(key);
-      void realThumb('sticker', s.decoId, o).then((url) => url && this.realThumbs.update((r) => ({ ...r, [key]: url })));
+      void realThumb('sticker', s.decoId, o).then((url) => (url ? this.realThumbs.update((r) => ({ ...r, [key]: url })) : this.realAsked.delete(key)));
     }
     return null;
   }

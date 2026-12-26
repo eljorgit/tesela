@@ -408,6 +408,19 @@ export function realThumb(kind: 'sticker' | 'holder', id: string, o: DecorOption
         const def = kind === 'sticker' ? STICKERS.find((s) => s.id === id) : HOLDERS.find((h) => h.id === id);
         const svg = def ? ((def as { svg?: string }).svg ?? (def as { body?: string }).body ?? '') : '';
         if (!def || !/<text/.test(svg)) return null;
+        // Primero sus letras, del todo (en la primera visita tardan): si no, la miniatura salía
+        // con otra letra y se quedaba así hasta recargar.
+        const texts = splitTexts(svg).texts;
+        const fonts = texts.map((t) => `${t.weight} ${t.size}px "${t.font}"`);
+        const ready = () => !document.fonts || fonts.every((f) => document.fonts.check(f));
+        if (!ready()) {
+          await Promise.race([
+            Promise.all(texts.map((t, i) => document.fonts.load(fonts[i], t.content).catch(() => undefined))),
+            new Promise((r) => setTimeout(r, 10000)),
+          ]);
+          if (!ready()) throw new Error('letras sin cargar'); // no se guarda: se intenta otra vez
+          forgetDecorCanvases(); // lo pintado antes con letras de sustitución, fuera
+        }
         const c = kind === 'sticker' ? await stickerCanvas(id, o) : await holderCanvas(id, o, false);
         const max = 200;
         const f = Math.min(1, max / Math.max(c.width, c.height));
@@ -418,7 +431,10 @@ export function realThumb(kind: 'sticker' | 'holder', id: string, o: DecorOption
         tctx.imageSmoothingQuality = 'high';
         tctx.drawImage(c, 0, 0, t.width, t.height);
         return t.toDataURL('image/png');
-      })().catch(() => null),
+      })().catch(() => {
+        realThumbs.delete(key);
+        return null;
+      }),
     );
   }
   return realThumbs.get(key)!;

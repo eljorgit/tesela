@@ -428,7 +428,7 @@ export class TextPanel {
       const key = kind + '|' + id;
       if (this.realAsked.has(key)) continue;
       this.realAsked.add(key);
-      void realThumb(kind, id).then((url) => url && this.real.update((r) => ({ ...r, [key]: url })));
+      void realThumb(kind, id).then((url) => (url ? this.real.update((r) => ({ ...r, [key]: url })) : this.realAsked.delete(key)));
     }
   });
   /** El tamaño se maneja en % (lo mismo que se ve y lo que lee el lector de pantalla). */

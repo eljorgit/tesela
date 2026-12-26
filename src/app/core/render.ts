@@ -784,7 +784,7 @@ function drawUnder(ctx: Ctx2D, W: number, H: number, scene: Scene, drawables: Ma
         if (across.length < 2) continue;
         const y0 = Math.min(...across.map((c) => c.y));
         const y1 = Math.max(...across.map((c) => c.y + c.h));
-        ctx.fillRect((cut - style.padding) * k, y0 * k, 2 * style.padding * k, (y1 - y0) * k);
+        ctx.fillRect(Math.floor((cut - style.padding) * k) - 1, y0 * k, Math.ceil(2 * style.padding * k) + 2, (y1 - y0) * k); // (1 px de más por lado: sin rayas de unión)
       }
     } else {
       roundRectPath(ctx, a.x * k, a.y * k, a.w * k, a.h * k, style.padding > 0 ? style.radius * k : 0);
