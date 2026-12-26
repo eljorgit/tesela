@@ -44,7 +44,7 @@ interface Got {
                 } @else {
                   <video [src]="f.url" muted playsinline preload="metadata"></video>
                 }
-                <span class="name">{{ f.file.name }}<small>{{ size(f.file.size) }}</small></span>
+                <span class="name"><span class="fname">{{ f.file.name }}</span><small>{{ size(f.file.size) }}</small></span>
                 @if (canShare() && files().length > 1) {
                   <button class="dl" (click)="share([f.file])" [attr.aria-label]="'COMMON.SHARE' | translate"><i [class]="shareIcon"></i></button>
                 }
@@ -57,7 +57,7 @@ interface Got {
             @if (shareError()) {
               <p class="share-err">{{ shareError() }}</p>
             }
-            <p class="muted small">{{ 'FETCH.FROM_SHARE_YOU_CAN_OPEN_IT' | translate }}</p>
+            <p class="muted small">{{ (files().length > 1 ? 'FETCH.FROM_SHARE_YOU_CAN_OPEN_THEM' : 'FETCH.FROM_SHARE_YOU_CAN_OPEN_IT') | translate }}</p>
           }
           <p-button
             [label]="files().length === 1 ? ('COMMON.DOWNLOAD' | translate) : ('COMMON.DOWNLOAD_ALL' | translate)"
@@ -164,6 +164,12 @@ interface Got {
       white-space: nowrap;
       display: flex;
       flex-direction: column;
+    }
+    /* El nombre se corta con «…» (en un flex el corte se hace en un hijo, no en el propio flex) */
+    .name .fname {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
     .name small {
       color: var(--muted);

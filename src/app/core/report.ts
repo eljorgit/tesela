@@ -60,12 +60,12 @@ export class ReportingErrorHandler extends ErrorHandler {
 }
 
 /** Si algo falla sin control, ofrece avisar (como mucho una vez por minuto). */
-export function watchErrors(notify: (text: string, action: { label: string; icon: string; run: () => void }) => void) {
+export function watchErrors(notify: (text: () => string, action: { label: string; icon: string; run: () => void }) => void) {
   let last = 0;
   const on = (err: unknown) => {
     if (ignorable(err) || Date.now() - last < 60_000) return;
     last = Date.now();
-    notify(tr('REPORT.SOMETHING_WENT_WRONG_IF_IT_HAPPENS'), {
+    notify(() => tr('REPORT.SOMETHING_WENT_WRONG_IF_IT_HAPPENS'), {
       get label() {
         return tr('REPORT.REPORT');
       },

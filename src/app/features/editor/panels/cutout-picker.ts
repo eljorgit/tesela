@@ -1,3 +1,4 @@
+import { pct } from '../../../core/format';
 import { TranslatePipe } from '@ngx-translate/core';
 import { tr } from '../../../core/i18n';
 import { Component, ElementRef, computed, effect, inject, input, model, output, signal, viewChild } from '@angular/core';
@@ -514,7 +515,7 @@ export class CutoutPicker {
     this.trial.set(st.trial);
     this.stroke.set([]);
     // El mensaje habla del paso al que se ha vuelto (si ya no hay recorte, no dice «Recortado»).
-    if (!st.trial) this.status.set('');
+    this.status.set(st.trial ? tr('CUTOUT_PICKER.CUT_OUT_PRESS_DONE_TO_USE') : '');
     // El foco no se pierde: vuelve a la foto (con teclado se sigue desde ahí).
     // (Con un poco de espera: al deshacer el primer recorte, la foto se vuelve a pintar y el botón se apaga.)
     const refocus = () => {
@@ -644,7 +645,7 @@ export class CutoutPicker {
 
   /** El tamaño del pincel para el lector de pantalla: en % de 1 a 100 (no «0.035»). */
   brushText() {
-    return Math.round(((this.brush() - 0.01) / 0.11) * 99 + 1) + ' %';
+    return pct(((this.brush() - 0.01) / 0.11) * 99 + 1);
   }
 
   async run(point: { x: number; y: number } | null, lasso: { x: number; y: number }[] | null = null) {

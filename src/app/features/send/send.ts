@@ -294,6 +294,9 @@ export class Send implements OnInit, OnDestroy {
       if (!this.sender?.connected) return;
     }
     const sender = this.sender;
+    // El total se sabe ya: que no salga «Enviando 1 de 0» hasta el primer aviso de progreso.
+    this.idx.set(0);
+    this.total.set(files.length);
     this.state.set('sending');
     // Que la pantalla no se apague mientras se envía (si el navegador lo permite).
     try {

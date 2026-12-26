@@ -130,7 +130,7 @@ export function fmtEta(s: number | null): string {
   if (s < 60) return tr('TRANSFER.S_LEFT', { p1: Math.ceil(s / 5) * 5 });
   const m = Math.floor(s / 60);
   const r = Math.round((s % 60) / 10) * 10;
-  return r ? tr('TRANSFER.MIN_S_LEFT', { p1: m, p2: r }) : tr('TRANSFER.MIN_LEFT', { p1: m });
+  return r ? tr('TRANSFER.MIN_S_LEFT', { p1: m, p2: r }) : tr(m === 1 ? 'TRANSFER.MIN_LEFT_ONE' : 'TRANSFER.MIN_LEFT', { p1: m });
 }
 
 const unavailable = () => tr('TRANSFER.THE_SERVICE_FOR_SENDING_FILES_BETWEEN');

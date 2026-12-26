@@ -150,7 +150,7 @@
         (pointercancel)="onTextUp($event)"
         (wheel)="onTextWheel($event, b.t.id)"
         role="img"
-        [attr.aria-label]="tr('STAGE.TEXT', { p1: b.t.text })"
+        [attr.aria-label]="tr('STAGE.TEXT', { p1: shown(b.t.text) })"
        
       >
         @if (store.selectedTextId() === b.t.id) {

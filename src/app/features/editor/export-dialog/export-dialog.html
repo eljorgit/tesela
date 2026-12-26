@@ -97,9 +97,9 @@
 
     @if (batch().length && !busy()) {
       <div class="result">
-        <div class="ok"><i class="bi bi-check-circle-fill"></i> {{ 'EXPORT_DIALOG.FILES_READY' | translate: { p1: batch().length } }}</div>
+        <div class="ok"><i class="bi bi-check-circle-fill"></i> {{ (batch().length === 1 ? 'EXPORT_DIALOG.FILE_READY' : 'EXPORT_DIALOG.FILES_READY') | translate: { p1: batch().length } }}</div>
         @if (store.isPost() && store.slides() > 1) {
-          <span class="hint">{{ (batch().length > store.slides() ? 'EXPORT_DIALOG.UPLOAD_EACH_POST_SEPARATELY_ITS_IMAGES' : 'EXPORT_DIALOG.UPLOAD_THEM_TOGETHER_AND_IN_THIS') | translate }}</span>
+          <span class="hint">{{ (scope() === 'all' && store.stories().length > 1 ? 'EXPORT_DIALOG.UPLOAD_EACH_POST_SEPARATELY_ITS_IMAGES' : 'EXPORT_DIALOG.UPLOAD_THEM_TOGETHER_AND_IN_THIS') | translate }}</span>
         }
         @for (r of batch(); track r.url) {
           <div class="batch-row">

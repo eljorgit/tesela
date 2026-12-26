@@ -25,3 +25,8 @@ export function fmtBytes(b: number): string {
   const mb = (b / 1024 / 1024).toFixed(1);
   return `${lang() === 'en' ? mb : mb.replace('.', ',')} MB`;
 }
+
+/** Un porcentaje como se escribe en cada idioma: «50 %» en español, "50%" en inglés. */
+export function pct(n: number): string {
+  return lang() === 'en' ? `${Math.round(n)}%` : `${Math.round(n)} %`;
+}

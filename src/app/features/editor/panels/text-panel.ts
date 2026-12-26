@@ -1,3 +1,4 @@
+import { pct } from '../../../core/format';
 import { TranslatePipe } from '@ngx-translate/core';
 import { openPicker } from '../../../core/pick';
 import { ChipSelect } from '../../../shared/chip-select';
@@ -441,7 +442,7 @@ export class TextPanel {
     this.store.updateText(id, { x: c(t.x + dx * 0.02), y: c(t.y + dy * 0.02) });
   }
 
-  readonly pctText = (p: number) => `${Math.round(p)} %`;
+  readonly pctText = (p: number) => pct(p);
   pctOf(w: number) {
     return Math.round((w / 1080) * 100);
   }

@@ -70,7 +70,7 @@ const TH = 64;
     }
 
     <p-dialog
-      [header]="tr('TEMPLATES_SECTION.SHARE', { p1: sharing()?.name ?? '' })"
+      [header]="tr('TEMPLATES_SECTION.SHARE', { p1: sharedName })"
       [visible]="!!sharing()"
       (visibleChange)="!$event && sharing.set(null)"
       [modal]="true"
@@ -211,6 +211,8 @@ export class TemplatesSection {
   readonly naming = signal(false);
   readonly name = signal('');
   readonly sharing = signal<Template | null>(null);
+  /** Nombre de la última plantilla compartida: el título lo conserva mientras el cuadro se cierra. */
+  sharedName = '';
   readonly qr = signal('');
   readonly copied = signal(false);
   readonly canShareLink = typeof navigator !== 'undefined' && !!navigator.share;
@@ -269,6 +271,7 @@ export class TemplatesSection {
   async openShare(t: Template) {
     this.copied.set(false);
     this.qr.set('');
+    this.sharedName = t.name;
     this.sharing.set(t);
     const mod = (await import('qrcode')) as unknown as { default?: typeof import('qrcode') } & typeof import('qrcode');
     const QR = mod.default ?? mod;

@@ -19,7 +19,7 @@ import { CellTransform, TextItem, slideHeight, sourceEl } from '../../../core/mo
 import { previewDrawable } from '../../../core/frame-cache';
 import { Drawable, layoutAtBase, layoutText, textWrapWidth, renderScene, sceneGeometry } from '../../../core/render';
 import { polyToSvg } from '../../../core/shapes';
-import { tr } from '../../../core/i18n';
+import { tr, shownText } from '../../../core/i18n';
 
 interface Pt {
   x: number;
@@ -47,6 +47,7 @@ const SNAPS = [1 / 4, 1 / 3, 1 / 2, 2 / 3, 3 / 4];
 })
 export class Stage implements AfterViewInit, OnDestroy {
   readonly tr = tr;
+  readonly shown = shownText;
 
   /** El nombre de una capa suelta, como en Capas («Pelota de béisbol», «Marco Polaroid», «Foto»). */
   stickerName(s: { kind?: string; decoId?: string; cut?: boolean; texts?: (string | null)[] | null }) {

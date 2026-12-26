@@ -137,6 +137,15 @@ function canon(v: unknown): string {
 
 type ProjectStep = { run: () => (() => void) | void; depth: number[] };
 
+/** «Encuadre inteligente: 1 con caras, 2 con objetos…», en el idioma de ahora (se rehace al cambiarlo). */
+function smartSummary(c: { face?: number; object?: number; salient?: number }) {
+  const parts: string[] = [];
+  if (c.face) parts.push(tr('STORE.WITH_FACES', { p1: String(c.face) }));
+  if (c.object) parts.push(tr('STORE.WITH_OBJECTS', { p1: String(c.object) }));
+  if (c.salient) parts.push(tr('STORE.BY_WHAT_STANDS_OUT', { p1: String(c.salient) }));
+  return tr('STORE.SMART_FRAMING', { p1: parts.join(', ') || tr('STORE.NOTHING_TO_FRAME') });
+}
+
 @Injectable({ providedIn: 'root' })
 export class EditorStore {
   readonly media = signal<MediaItem[]>([]);
@@ -1002,7 +1011,7 @@ export class EditorStore {
       m.cutPoint = point ?? null;
       return true;
     } catch (e) {
-      this.notify(e instanceof NoPersonError ? tr('COMMON.NO_PERSON_WAS_FOUND_IN_THIS') : (e as Error).message);
+      this.notify(e instanceof NoPersonError ? () => tr('COMMON.NO_PERSON_WAS_FOUND_IN_THIS') : (e as Error).message);
       return false;
     } finally {
       this.cutting.set(null);
@@ -1036,7 +1045,7 @@ export class EditorStore {
       await img.decode();
       return { file, img, point };
     } catch (e) {
-      this.notify(e instanceof NoPersonError ? tr('COMMON.NO_PERSON_WAS_FOUND_IN_THIS') : (e as Error).message);
+      this.notify(e instanceof NoPersonError ? () => tr('COMMON.NO_PERSON_WAS_FOUND_IN_THIS') : (e as Error).message);
       return null;
     } finally {
       this.cutting.set(null);
@@ -1267,11 +1276,7 @@ export class EditorStore {
       idle(() => prefetchCutoutModels());
       this.saveSoon();
       if (opts.force) {
-        const parts: string[] = [];
-        if (found.face) parts.push(tr('STORE.WITH_FACES', { p1: String(found.face) }));
-        if (found.object) parts.push(tr('STORE.WITH_OBJECTS', { p1: String(found.object) }));
-        if (found.salient) parts.push(tr('STORE.BY_WHAT_STANDS_OUT', { p1: String(found.salient) }));
-        this.notify(() => tr('STORE.SMART_FRAMING', { p1: parts.join(', ') || tr('STORE.NOTHING_TO_FRAME') }));
+        this.notify(() => smartSummary(found));
       }
     });
     return this.smartChain;
@@ -1288,11 +1293,7 @@ export class EditorStore {
     this.analyze(this.media()).then(() => {
       const c = { face: 0, object: 0, salient: 0 };
       for (const m of this.media()) if (m.focus) c[m.focus.kind]++;
-      const parts: string[] = [];
-      if (c.face) parts.push(tr('STORE.WITH_FACES', { p1: String(c.face) }));
-      if (c.object) parts.push(tr('STORE.WITH_OBJECTS', { p1: String(c.object) }));
-      if (c.salient) parts.push(tr('STORE.BY_WHAT_STANDS_OUT', { p1: String(c.salient) }));
-      this.notify(() => tr('STORE.SMART_FRAMING', { p1: parts.join(', ') || tr('STORE.NOTHING_TO_FRAME') }));
+      this.notify(() => smartSummary(c));
       this.touch();
     });
   }

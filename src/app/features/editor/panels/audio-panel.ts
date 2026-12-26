@@ -30,8 +30,9 @@ import { MAX_STORY_SECONDS, MediaItem } from '../../../core/models';
             [step]="0.5"
             [ngModel]="store.story().manualDuration"
             (ngModelChange)="store.setStory({ manualDuration: $event })"
+            [valueText]="secondsText"
           />
-          <b>{{ store.story().manualDuration }}</b>
+          <b>{{ n1(store.story().manualDuration) }} s</b>
         <button class="reset" [disabled]="store.story().manualDuration === 15" (click)="store.setStory({ manualDuration: 15 })" [attr.aria-label]="'COMMON.RESET' | translate"><i class="bi bi-arrow-counterclockwise"></i></button>
         </div>
       }
@@ -95,6 +96,7 @@ import { MAX_STORY_SECONDS, MediaItem } from '../../../core/models';
                     [step]="0.1"
                     [ngModel]="[clamp(r[0]), clamp(r[1])]"
                     (ngModelChange)="store.setRange(v.m.id, i, $event[0], $event[1])"
+                    [valueText]="secondsText"
                   />
                   <span class="range-text">{{ n1(clamp(r[0])) }}–{{ n1(clamp(r[1])) }} s</span>
                   @if (v.m.audioRanges.length > 1) {
@@ -123,6 +125,8 @@ export class AudioPanel {
   readonly store = inject(EditorStore);
   readonly fmt = fmtTime;
   readonly n1 = n1;
+  /** Lo que oye un lector de pantalla en los deslizadores de tiempo: «6,5 s». */
+  readonly secondsText = (v: number) => n1(v) + ' s';
   readonly maxSeconds = MAX_STORY_SECONDS;
   readonly modes = [
     { get label() { return tr('AUDIO_PANEL.AUTOMATIC'); }, value: 'auto' },
