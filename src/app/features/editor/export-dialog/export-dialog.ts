@@ -154,7 +154,7 @@ export class ExportDialog {
   readonly scope = signal<'one' | 'all'>('all');
   readonly scopeOptions = computed(() => [
     { label: this.store.isPost() ? tr('EXPORT_DIALOG.THIS_POST') : tr('EXPORT_DIALOG.THIS_STORY'), value: 'one' },
-    { label: `${this.store.isPost() ? tr('COMMON.ALL') : 'Todas'} (${this.store.stories().length})`, value: 'all' },
+    { label: `${tr(this.store.isPost() ? 'COMMON.ALL' : 'COMMON.ALL_2')} (${this.store.stories().length})`, value: 'all' },
   ]);
   readonly batch = signal<Result[]>([]);
 

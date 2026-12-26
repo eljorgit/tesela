@@ -15,7 +15,7 @@ import { AppSlider } from '../../../shared/slider';
 import { EditorStore } from '../../../core/editor-store';
 import { Sticker, TEXT_FONTS, TextStyle } from '../../../core/models';
 import { ColorField } from '../../../shared/color-field';
-import { tr } from '../../../core/i18n';
+import { lang, tr } from '../../../core/i18n';
 
 /** Emojis a mano, por temas (el teclado del dispositivo tiene todos). */
 const EMOJI_GROUPS: { label: string; list: string }[] = [
@@ -212,7 +212,7 @@ function splitEmojis(s: string): string[] {
       <div class="deco-grid">
         @for (d of groupStickers(); track d.id) {
           <button (click)="store.addDeco(d.id); decoOpen.set(null)" [attr.aria-label]="d.label" [title]="d.label">
-            <img [src]="real()['sticker|' + d.id] ?? d.thumb" alt="" loading="lazy" />
+            <img [src]="real()['sticker|' + d.id + '|' + lang()] ?? d.thumb" alt="" loading="lazy" />
           </button>
         }
       </div>
@@ -220,9 +220,9 @@ function splitEmojis(s: string): string[] {
     @if (decoOpen() === 'holder') {
       <p class="hint">{{ 'TEXT_PANEL.A_FRAME_WITH_A_WINDOW_PLACE' | translate }}</p>
       <div class="deco-grid holders">
-        @for (h of holders; track h.id) {
+        @for (h of holders(); track h.id) {
           <button (click)="store.addHolder(h.id); decoOpen.set(null)" [attr.aria-label]="h.label">
-            <img [src]="real()['holder|' + h.id] ?? h.thumb" alt="" fetchpriority="high" [class.wait]="!loaded.has(h.id)" (load)="loaded.add(h.id)" (error)="loaded.add(h.id)" />
+            <img [src]="real()['holder|' + h.id + '|' + lang()] ?? h.thumb" alt="" fetchpriority="high" [class.wait]="!loaded.has(h.id)" (load)="loaded.add(h.id)" (error)="loaded.add(h.id)" />
             <span>{{ h.label }}</span>
           </button>
         }
@@ -424,9 +424,10 @@ export class TextPanel {
     const open = this.decoOpen();
     if (open !== 'deco' && open !== 'holder') return;
     const kind = open === 'deco' ? 'sticker' : 'holder';
-    const ids = open === 'deco' ? this.stickerItems.map((d) => d.id) : this.holders.map((h) => h.id);
+    const ids = open === 'deco' ? this.stickerItems().map((d) => d.id) : this.holders().map((h) => h.id);
+    const l = lang();
     for (const id of ids) {
-      const key = kind + '|' + id;
+      const key = kind + '|' + id + '|' + l;
       if (this.realAsked.has(key)) continue;
       this.realAsked.add(key);
       void realThumb(kind, id).then((url) => (url ? this.real.update((r) => ({ ...r, [key]: url })) : this.realAsked.delete(key)));
@@ -607,20 +608,29 @@ export class TextPanel {
     return m ? m.width / m.height : 1;
   }
   readonly shapes = LAYER_SHAPES;
+  readonly lang = lang;
   readonly stickerGroups = [...new Set(STICKERS.map((s) => s.group))];
   /** '' = todas las pegatinas. */
   readonly decoGroup = signal('');
-  private readonly stickerItems = STICKERS.map((s) => ({ ...s, thumb: thumbUrl(s.svg) }));
-  readonly groupStickers = computed(() => (this.decoGroup() ? this.stickerItems.filter((s) => s.group === this.decoGroup()) : this.stickerItems));
+  /** Nombres y miniaturas en el idioma de la página (las palabras de los dibujos también). */
+  private readonly stickerItems = computed(() => {
+    lang();
+    return STICKERS.map((s) => ({ id: s.id, label: s.label, group: s.group, svg: s.svg, thumb: thumbUrl(s.svg) }));
+  });
+  readonly groupStickers = computed(() => (this.decoGroup() ? this.stickerItems().filter((s) => s.group === this.decoGroup()) : this.stickerItems()));
   holderShine(id?: string) {
     return !!(id && holderDef(id)?.shine);
   }
 
   /** Primero los marcos realistas (las cámaras delante), luego los dibujados. */
-  readonly holders = [...HOLDERS]
+  private readonly holderOrder = [...HOLDERS]
     .map((h, i) => ({ h, i, rank: h.img ? (/camera|compact|mirrorless|film/.test(h.id) ? 0 : 1) : 2 }))
     .sort((a, b) => a.rank - b.rank || a.i - b.i)
-    .map(({ h }) => ({ id: h.id, label: h.label, thumb: holderThumb(h) }));
+    .map(({ h }) => h);
+  readonly holders = computed(() => {
+    lang();
+    return this.holderOrder.map((h) => ({ id: h.id, label: h.label, thumb: holderThumb(h) }));
+  });
   readonly hasPhotos = computed(() => this.store.stickers().some((s) => !s.kind || s.kind === 'photo'));
   readonly projectPhotos = computed(() => {
     this.store.version();
@@ -656,7 +666,7 @@ export class TextPanel {
 
   /** Textos y colores de serie de una pegatina o un marco. */
   decoInfo(s: Sticker) {
-    const key = s.kind + ':' + s.decoId;
+    const key = s.kind + ':' + s.decoId + ':' + lang();
     let info = this.infoCache.get(key);
     if (!info) {
       const svg = s.kind === 'deco' ? (stickerDef(s.decoId!)?.svg ?? '') : `<svg>${holderDef(s.decoId!)?.body ?? ''}</svg>`;

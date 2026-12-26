@@ -68,7 +68,7 @@ interface Row {
           <button [attr.aria-label]="'COMMON.FEWER' | translate" [disabled]="value() <= minValue()" (click)="bump(-1)"><i class="bi bi-dash"></i></button>
           <b>{{ value() }}</b>
           <button [attr.aria-label]="'COMMON.MORE' | translate" [disabled]="value() >= maxValue()" (click)="bump(1)"><i class="bi bi-plus"></i></button>
-          <span class="muted">{{ mode() === 'count' ? (value() === 1 ? store.unit() : store.units()) : (value() === 1 ? ('ORGANIZER.PHOTO_IN_EACH' | translate) : ('ORGANIZER.PHOTOS_IN_EACH' | translate)) }}</span>
+          <span class="muted">{{ mode() === 'count' ? (value() === 1 ? store.unit() : store.units()) : ((value() === 1 ? (store.isPost() ? 'ORGANIZER.PHOTO_IN_EACH_2' : 'ORGANIZER.PHOTO_IN_EACH') : store.isPost() ? 'ORGANIZER.PHOTOS_IN_EACH_2' : 'ORGANIZER.PHOTOS_IN_EACH') | translate) }}</span>
         </div>
         <label class="similar">
           <input type="checkbox" [checked]="bySimilar()" (change)="bySimilar.set($any($event.target).checked)" />
@@ -124,7 +124,7 @@ interface Row {
                 </button>
               }
               @if (!countOf(s)) {
-                <span class="muted empty">{{ 'ORGANIZER.EMPTY' | translate }}</span>
+                <span class="muted empty">{{ (store.isPost() ? 'ORGANIZER.EMPTY_2' : 'ORGANIZER.EMPTY') | translate }}</span>
               }
             </div>
           </section>
@@ -138,7 +138,7 @@ interface Row {
             @for (s of storyIdx(); track s) {
               <button class="tgt" [style.--c]="color(s)" (click)="moveTo(s)">{{ s + 1 }}</button>
             }
-            <button class="tgt new" (click)="moveTo(storyCount())"><i class="bi bi-plus-lg"></i> {{ 'ORGANIZER.NEW' | translate }}</button>
+            <button class="tgt new" (click)="moveTo(storyCount())"><i class="bi bi-plus-lg"></i> {{ (store.isPost() ? 'ORGANIZER.NEW_2' : 'ORGANIZER.NEW') | translate }}</button>
           </div>
         } @else {
           <span class="muted">{{ (store.isPost() ? 'ORGANIZER.BY_HAND_TAP_PHOTOS_AND_CHOOSE_2' : 'ORGANIZER.BY_HAND_TAP_PHOTOS_AND_CHOOSE') | translate }}</span>
@@ -488,7 +488,7 @@ export class Organizer {
     this.analyzed.set(false);
     this.analyzing.set('');
     try {
-      const { infos, model } = await analyzePhotos(items, (d, t) => this.analyzing.set(t > 6 ? `${d}/${t}` : '…'));
+      const { infos, model } = await analyzePhotos(items, (d, t) => this.analyzing.set(t > 6 ? `${d}/${t}` : ' '));
       this.model = model;
       this.infos = new Map(infos.map((i) => [i.id, i]));
       const kinds = new Map(items.map((m) => [m.id, m.kind]));

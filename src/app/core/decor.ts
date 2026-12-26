@@ -6,7 +6,7 @@
  * - Los marcos con hueco llevan dentro la foto elegida, recortada a la forma del hueco.
  */
 import { HOLDERS, HolderDef, holePath } from './holders';
-import { tr, trDrawing } from './i18n';
+import { tr, trDrawing, lang } from './i18n';
 import { STICKERS, StickerDef } from './stickers';
 
 export interface SvgText {
@@ -199,6 +199,8 @@ export function forgetDecorCanvases() {
   canvasCache.clear();
 }
 function cached(key: string, make: () => Promise<HTMLCanvasElement>) {
+  // Con el idioma en la clave: las palabras de los dibujos cambian con él.
+  key = lang() + '|' + key;
   let p = canvasCache.get(key);
   if (!p) {
     p = make();
@@ -400,7 +402,7 @@ const realThumbs = new Map<string, Promise<string | null>>();
  * fuentes de la página). Solo para los que llevan texto; null si no hace falta o falla.
  */
 export function realThumb(kind: 'sticker' | 'holder', id: string, o: DecorOptions = {}): Promise<string | null> {
-  const key = kind + '|' + id + '|' + JSON.stringify(o);
+  const key = kind + '|' + id + '|' + JSON.stringify(o) + '|' + lang();
   if (!realThumbs.has(key)) {
     realThumbs.set(
       key,

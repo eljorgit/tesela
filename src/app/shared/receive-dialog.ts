@@ -169,14 +169,14 @@ export class ReceiveDialog {
             // Un proyecto entero: se guarda en «Recientes» y se abre.
             const p = await importProject(files);
             await this.store.openProject(p.id);
-            this.store.notify(tr('RECEIVE_DIALOG.PROJECT_RECEIVED_FROM_THE_OTHER_DEVICE'));
+            this.store.notify(() => tr('RECEIVE_DIALOG.PROJECT_RECEIVED_FROM_THE_OTHER_DEVICE'));
             return;
           }
           const handler = this.store.receiveHandler;
           this.store.receiveHandler = null;
           if (handler) handler(files);
           else await this.store.addFiles(files);
-          this.store.notify(tr('RECEIVE_DIALOG.RECEIVED_FILE_S_FROM_THE_OTHER', { p1: files.length }));
+          this.store.notify(() => tr('RECEIVE_DIALOG.RECEIVED_FILE_S_FROM_THE_OTHER', { p1: files.length }));
         },
         onError: (msg) => {
           this.error.set(msg);

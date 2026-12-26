@@ -191,7 +191,7 @@
         tabindex="0"
         role="separator"
         [attr.aria-orientation]="dv.d.dir === 'h' ? 'vertical' : 'horizontal'"
-        [attr.aria-label]="dv.d.dir === 'h' ? tr(('STAGE.LINE_BETWEEN_PHOTOS_LEFT_AND_RIGHT' | translate)) : tr(('STAGE.LINE_BETWEEN_PHOTOS_TOP_AND_BOTTOM' | translate))"
+        [attr.aria-label]="dv.d.dir === 'h' ? ('STAGE.LINE_BETWEEN_PHOTOS_LEFT_AND_RIGHT' | translate) : ('STAGE.LINE_BETWEEN_PHOTOS_TOP_AND_BOTTOM' | translate)"
         [attr.aria-valuenow]="dividerPct(dv.d)"
         aria-valuemin="0"
         aria-valuemax="100"

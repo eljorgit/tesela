@@ -66,7 +66,9 @@ export function watchErrors(notify: (text: string, action: { label: string; icon
     if (ignorable(err) || Date.now() - last < 60_000) return;
     last = Date.now();
     notify(tr('REPORT.SOMETHING_WENT_WRONG_IF_IT_HAPPENS'), {
-      label: tr('REPORT.REPORT'),
+      get label() {
+        return tr('REPORT.REPORT');
+      },
       icon: 'bi bi-github',
       run: () => window.open(issueUrl(err), '_blank', 'noopener'),
     });

@@ -29,6 +29,7 @@ async function runtimeLicense(): Promise<string> {
 }
 
 // Antes de arrancar, el diccionario del idioma de la página (los textos salen ya traducidos).
-Promise.all([runtimeLicense(), loadLang(LANG)])
+// El español se carga siempre: con él se reconocen los textos de los dibujos (trDrawing).
+Promise.all([runtimeLicense(), loadLang(LANG), loadLang('es')])
   .then(([key]) => bootstrapApplication(App, appConfig(key)))
   .catch((err) => console.error(err));

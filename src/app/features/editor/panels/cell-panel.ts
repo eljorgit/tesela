@@ -354,7 +354,7 @@ export class CellPanel {
     if (f === undefined) return tr('CELL_PANEL.WAITING_TO_BE_ANALYZED');
     if (!f) return tr('CELL_PANEL.COULD_NOT_BE_ANALYZED');
     if (f.kind === 'face') return tr('CELL_PANEL.CENTERED_ON_THE_FACES');
-    if (f.kind === 'object') return tr('CELL_PANEL.CENTERED_ON', { p1: objectLabel(f.label) });
+    if (f.kind === 'object') return f.label ? tr('CELL_PANEL.CENTERED_ON', { p1: objectLabel(f.label) }) : tr('CELL_PANEL.CENTERED_ON_WHAT_YOU_CHOSE');
     return tr('CELL_PANEL.CENTERED_ON_WHAT_STANDS_OUT_MOST');
   });
   readonly hasTrack = computed(() => {

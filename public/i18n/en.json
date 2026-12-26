@@ -35,6 +35,7 @@
     "CENTERED_ON": "Centered on: {{p1}}.",
     "CENTERED_ON_THE_FACES": "Centered on the faces.",
     "CENTERED_ON_WHAT_STANDS_OUT_MOST": "Centered on what stands out most.",
+    "CENTERED_ON_WHAT_YOU_CHOSE": "Centered on what you chose.",
     "COLOR_ADJUSTMENTS": "Color adjustments",
     "CONTRAST": "Contrast",
     "COULD_NOT_BE_ANALYZED": "Could not be analyzed.",
@@ -99,6 +100,7 @@
   },
   "COMMON": {
     "ALL": "All",
+    "ALL_2": "All",
     "BACKGROUND": "Background",
     "BACKWARD": "Backward",
     "CALCULATING": "calculating…",
@@ -207,7 +209,7 @@
   "CUTOUT_PICKER": {
     "AGAIN": "Again",
     "BRUSH": "Brush",
-    "BRUSH_OVER_WHAT_YOU_DON_T": "Brush over what you don't want to erase it.",
+    "BRUSH_OVER_WHAT_YOU_DON_T": "Brush over what's left over to erase it.",
     "BRUSH_SIZE": "Brush size",
     "COULDN_T_CUT_OUT_THERE_TRY": "Couldn’t cut out there. Try tapping nearer the middle or drawing around it.",
     "CUTTING_OUT": "Cutting out…",
@@ -288,6 +290,7 @@
     "EACH_STORY_IS_EXPORTED_SEPARATELY_NAMED": "Each story is exported separately, named with its number.",
     "EXPORT_AGAIN": "Export again",
     "EXPORT_ALL": "Export all",
+    "EXPORT_ALL_2": "Export all",
     "EXPORT_FAILED": "Export failed",
     "EXPORT_POST": "Export post",
     "EXPORT_PROGRESS": "Export progress",
@@ -310,6 +313,7 @@
     "THIS_POST": "This post",
     "THIS_STORY": "This story",
     "TO_ANOTHER_DEVICE": "To another device",
+    "UPLOAD_EACH_POST_SEPARATELY_ITS_IMAGES": "Upload each post separately: its images together and in order, as a carousel.",
     "UPLOAD_THEM_TOGETHER_AND_IN_THIS": "Upload them together and in this order as a carousel: when swiping, the image flows from one to the next.",
     "USE_THE_CURRENT_MOMENT": "Use the current moment",
     "USE_THE_CURRENT_MOMENT_S": "Use the current moment ({{p1}} s)",
@@ -400,6 +404,7 @@
     "COLLAGE_HIDDEN": "Collage · {{p1}} (+{{p2}} hidden)",
     "COLLAGE_HIDDEN_2": "Collage · {{p1}} (+{{p2}} hidden)",
     "DELETE": "Delete",
+    "DRAG": "Drag",
     "DRAG_ABOVE_THE_LAYERS_ONTO_A": "Drag above the layers, onto a frame or onto the canvas",
     "DRAG_TO_REORDER_ONTO_A_FRAME": "Drag to reorder, onto a frame to put a photo in it, or onto the canvas to place it. The eye hides without deleting.",
     "DRAG_TO_TAKE_IT_OUT_OF": "Drag to take it out of the frame",
@@ -557,8 +562,8 @@
     "ZEBRA": "zebra"
   },
   "OFFER_DIALOG": {
-    "SCAN_THE_CODE_WITH_THE_OTHER": "Scan the code with the other device camera. The file will arrive there directly.",
-    "SCAN_THE_CODE_WITH_THE_OTHER_2": "Scan the code with the other device camera. The {{p1}} files will arrive there directly.",
+    "SCAN_THE_CODE_WITH_THE_OTHER": "Scan the code with the other device's camera. The file will arrive there directly.",
+    "SCAN_THE_CODE_WITH_THE_OTHER_2": "Scan the code with the other device's camera. The {{p1}} files will arrive there directly.",
     "SEND_TO_ANOTHER_DEVICE": "Send to another device",
     "SENT_IT_IS_NOW_ON_THE": "Sent. It is now on the other device.",
     "YOU_CAN_SCAN_THE_CODE_AGAIN": "You can scan the code again from another device."
@@ -576,6 +581,7 @@
     "DUPLICATE_PHOTO": "{{p1}} duplicate photo",
     "DUPLICATE_PHOTOS": "{{p1}} duplicate photos",
     "EMPTY": "Empty",
+    "EMPTY_2": "Empty",
     "FILES_POST": "{{p1}} files · {{p2}} post",
     "FILES_POSTS": "{{p1}} files · {{p2}} posts",
     "FILES_STORIES": "{{p1}} files · {{p2}} stories",
@@ -588,12 +594,15 @@
     "LOOKING_FOR_DUPLICATE_PHOTOS": "Looking for duplicate photos… {{p1}}",
     "MAX": " · max. {{p1}}",
     "NEW": "New",
+    "NEW_2": "New",
     "ORGANIZE_POSTS": "Organize posts",
     "ORGANIZE_STORIES": "Organize stories",
     "PHOTOS_IN_EACH": "photos in each",
+    "PHOTOS_IN_EACH_2": "photos in each",
     "PHOTOS_PER_POST": "Photos per post",
     "PHOTOS_PER_STORY": "Photos per story",
     "PHOTO_IN_EACH": "photo in each",
+    "PHOTO_IN_EACH_2": "photo in each",
     "REMOVE_DUPLICATES": "Remove duplicates",
     "RESULT": "Result: {{p1}}",
     "SELECTED_MOVE_TO": "{{p1}} selected → move to",
@@ -892,7 +901,7 @@
     "EVERYONE_TOGETHER": "Everyone together",
     "LOOKING_FOR_FACES_AND_OBJECTS_IN": "Looking for faces and objects in this frame…",
     "NOBODY_WAS_FOUND_IN_THIS_FRAME": "Nobody was found in this frame. Try another moment of the video.",
-    "TAP_WHO_YOU_WANT_TO_FOLLOW": "Tap who you want to follow. It will be tracked through the whole video."
+    "TAP_WHO_YOU_WANT_TO_FOLLOW": "Tap who you want to follow. They will be looked for through the whole video, near where they are."
   },
   "TEMPLATES": {
     "CAROUSEL": "Carousel {{p1}} · {{p2}}"

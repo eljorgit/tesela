@@ -917,11 +917,13 @@
   grid-template-columns: repeat(5, minmax(0, 1fr));
   .tool span {
     font-size: 11px;
-    /* Etiquetas largas («Another photo») pasan a dos líneas en vez de salirse del botón */
+    /* Etiquetas largas («Another photo») pasan a dos líneas en vez de salirse del botón. Una
+       palabra que no cabe se parte por sílabas, con guion («Pega-tina»), no en cualquier letra. */
     white-space: normal;
     text-align: center;
     line-height: 1.15;
-    overflow-wrap: anywhere;
+    hyphens: auto;
+    overflow-wrap: break-word;
   }
 }
 .deco-tabs {

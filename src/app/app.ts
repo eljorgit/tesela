@@ -105,8 +105,10 @@ export class App {
           return;
         }
         if (e.type === 'VERSION_READY') {
-          this.store.notify(tr('APP.A_NEW_VERSION_OF_TESELA_IS'), {
-            label: tr('APP.RELOAD_NOW'),
+          this.store.notify(() => tr('APP.A_NEW_VERSION_OF_TESELA_IS'), {
+            get label() {
+        return tr('APP.RELOAD_NOW');
+      },
             icon: 'bi bi-arrow-clockwise',
             run: async () => {
               await this.store.saveNow(); // no se pierde nada de la historia

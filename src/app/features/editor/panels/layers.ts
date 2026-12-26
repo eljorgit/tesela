@@ -1,5 +1,5 @@
 import { TranslatePipe } from '@ngx-translate/core';
-import { tr } from '../../../core/i18n';
+import { lang, tr } from '../../../core/i18n';
 import { Component, computed, inject, signal } from '@angular/core';
 import { EditorStore } from '../../../core/editor-store';
 import { customText, holderDef, holderThumb, realThumb, stickerDef, svgWithTexts, thumbUrl } from '../../../core/decor';
@@ -43,7 +43,7 @@ type Drag =
           (contextmenu)="openMenu($event, { row: r })"
           (pointerdown)="start($event, { what: 'row', row: r })"
         >
-          <span class="grip" title="Arrastrar"><i class="bi bi-grip-vertical"></i></span>
+          <span class="grip" [title]="'LAYERS.DRAG' | translate"><i class="bi bi-grip-vertical"></i></span>
           @if (r.kind === 'text') {
             <span class="th txt">{{ glyph(r.t) }}</span>
           } @else {
@@ -437,7 +437,7 @@ export class Layers {
   private realOf(s: Sticker): string | null {
     if (s.kind !== 'deco' || !s.decoId || !/<text/.test(stickerDef(s.decoId)?.svg ?? '')) return null;
     const o = { color: s.color ?? null, color2: s.color2 ?? null, texts: s.texts ?? null };
-    const key = s.decoId + '|' + JSON.stringify(o);
+    const key = s.decoId + '|' + JSON.stringify(o) + '|' + lang();
     const got = this.realThumbs()[key];
     if (got) return got;
     if (!this.realAsked.has(key)) {

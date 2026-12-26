@@ -99,12 +99,12 @@
       <div class="result">
         <div class="ok"><i class="bi bi-check-circle-fill"></i> {{ 'EXPORT_DIALOG.FILES_READY' | translate: { p1: batch().length } }}</div>
         @if (store.isPost() && store.slides() > 1) {
-          <span class="hint">{{ 'EXPORT_DIALOG.UPLOAD_THEM_TOGETHER_AND_IN_THIS' | translate }}</span>
+          <span class="hint">{{ (batch().length > store.slides() ? 'EXPORT_DIALOG.UPLOAD_EACH_POST_SEPARATELY_ITS_IMAGES' : 'EXPORT_DIALOG.UPLOAD_THEM_TOGETHER_AND_IN_THIS') | translate }}</span>
         }
         @for (r of batch(); track r.url) {
           <div class="batch-row">
             <span class="info"><span class="nm" [title]="r.name">{{ shortName(r.name) }}</span><span class="sz">{{ r.info }}</span></span>
-            <a class="dl" data-track="download" [href]="r.url" [download]="r.name" [attr.aria-label]="tr(('COMMON.DOWNLOAD' | translate)) + ' ' + r.name"><i class="bi bi-download"></i></a>
+            <a class="dl" data-track="download" [href]="r.url" [download]="r.name" [attr.aria-label]="('COMMON.DOWNLOAD' | translate) + ' ' + r.name"><i class="bi bi-download"></i></a>
           </div>
           @for (w of r.warnings; track $index) {
             <div class="warn">{{ w }}</div>
@@ -178,7 +178,7 @@
       <p-button [label]="'COMMON.CLOSE' | translate" severity="secondary" [text]="true" (onClick)="close()" />
       <p-button
         data-track="export-start"
-        [label]="result() || batch().length ? ('EXPORT_DIALOG.EXPORT_AGAIN' | translate) : scope() === 'all' && store.stories().length > 1 ? ('EXPORT_DIALOG.EXPORT_ALL' | translate) : ('COMMON.EXPORT' | translate)"
+        [label]="result() || batch().length ? ('EXPORT_DIALOG.EXPORT_AGAIN' | translate) : scope() === 'all' && store.stories().length > 1 ? ((store.isPost() ? 'EXPORT_DIALOG.EXPORT_ALL_2' : 'EXPORT_DIALOG.EXPORT_ALL') | translate) : ('COMMON.EXPORT' | translate)"
         [icon]="result() || batch().length ? 'bi bi-arrow-repeat' : store.isVideo() ? 'bi bi-film' : 'bi bi-image'"
         [severity]="result() || batch().length ? 'secondary' : 'primary'"
         [outlined]="!!result() || !!batch().length"

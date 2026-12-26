@@ -44,7 +44,7 @@ import {
   storageUse,
 } from './persistence';
 import { previewDrawable } from './frame-cache';
-import { lang, tr } from './i18n';
+import { lang, onLangChange, tr } from './i18n';
 import { NoPersonError, removeBackground, prefetchCutoutModels } from './cutout';
 import { holderCanvas, holderDef, holderThumb, stickerCanvas, forgetDecorCanvases } from './decor';
 import { holePath } from './holders';
@@ -70,6 +70,8 @@ function defaultStyle(): StyleSettings {
 
 export interface NoticeAction {
   label: string;
+  /** Es el «Deshacer» de un cambio (con un diálogo abierto, esos avisos esperan a que se cierre). */
+  undo?: boolean;
   icon?: string;
   run: () => void;
   /** Mientras dé true, el aviso sigue; cuando ya no se puede deshacer, se quita solo. */
@@ -77,7 +79,8 @@ export interface NoticeAction {
 }
 
 export interface Notice {
-  text: string;
+  /** El texto, o cómo sacarlo: así un aviso que sigue en pantalla cambia de idioma con la página. */
+  text: string | (() => string);
   action?: NoticeAction;
 }
 
@@ -181,7 +184,7 @@ export class EditorStore {
     };
     this.setTemplates([t, ...this.templates()]);
     // El nombre es del usuario: no se traduce (una plantilla «Rosa» no pasa a «Rose»).
-    this.notify(tr('STORE.TEMPLATE_SAVED', { p1: t.name }));
+    this.notify(() => tr('STORE.TEMPLATE_SAVED', { p1: t.name }));
   }
 
   applyTemplate(t: Template) {
@@ -204,8 +207,11 @@ export class EditorStore {
     const t = before.find((x) => x.id === id);
     this.setTemplates(before.filter((x) => x.id !== id));
     if (t)
-      this.notify(tr('STORE.TEMPLATE_DELETED', { p1: t.name }), {
-        label: tr('COMMON.UNDO'),
+      this.notify(() => tr('STORE.TEMPLATE_DELETED', { p1: t.name }), {
+        get label() {
+          return tr('COMMON.UNDO');
+        },
+        undo: true,
         icon: 'bi bi-arrow-counterclockwise',
         run: () => this.setTemplates(before),
       });
@@ -221,7 +227,7 @@ export class EditorStore {
     if (!t) return;
     clearTemplateFromUrl();
     if (t === 'bad') {
-      this.notify(tr('STORE.THE_TEMPLATE_LINK_IS_INCOMPLETE_OR'));
+      this.notify(() => tr('STORE.THE_TEMPLATE_LINK_IS_INCOMPLETE_OR'));
       return;
     }
     const exists = this.templates().some(
@@ -235,12 +241,12 @@ export class EditorStore {
         canon({ ...x.style, blurSourceId: null }) === canon({ ...t.style, blurSourceId: null }),
     );
     if (exists) {
-      this.notify(tr('STORE.YOU_ALREADY_HAD_THE_TEMPLATE', { p1: t.name }));
+      this.notify(() => tr('STORE.YOU_ALREADY_HAD_THE_TEMPLATE', { p1: t.name }));
       return;
     }
     this.setTemplates([{ ...t, id: `t${Date.now().toString(36)}`, createdAt: Date.now() }, ...this.templates()]);
     // El nombre no se traduce (es del usuario).
-    this.notify(
+    this.notify(() =>
       tr(t.count === 1 ? 'STORE.TEMPLATE_ADDED_TO_YOUR_TEMPLATES_FOR' : 'STORE.TEMPLATE_ADDED_TO_YOUR_TEMPLATES_FOR_2', { p1: t.name, p2: String(t.count) }),
     );
   }
@@ -790,7 +796,7 @@ export class EditorStore {
   private building = new Set<string>();
 
   private artKey(s: Sticker) {
-    return JSON.stringify([s.kind, s.decoId, s.color ?? null, s.color2 ?? null, s.texts ?? null, !!s.plain]);
+    return JSON.stringify([s.kind, s.decoId, s.color ?? null, s.color2 ?? null, s.texts ?? null, !!s.plain, lang()]);
   }
 
   /** Prepara el dibujo de una pegatina o un marco (en segundo plano) y repinta al acabar. */
@@ -804,6 +810,8 @@ export class EditorStore {
       this.version.update((v) => v + 1);
     };
     document.fonts.addEventListener('loadingdone', redo);
+    // Al cambiar de idioma, las palabras de los marcos y pegatinas del lienzo también cambian.
+    onLangChange(() => redo());
     return redo;
   })();
 
@@ -1263,7 +1271,7 @@ export class EditorStore {
         if (found.face) parts.push(tr('STORE.WITH_FACES', { p1: String(found.face) }));
         if (found.object) parts.push(tr('STORE.WITH_OBJECTS', { p1: String(found.object) }));
         if (found.salient) parts.push(tr('STORE.BY_WHAT_STANDS_OUT', { p1: String(found.salient) }));
-        this.notify(tr('STORE.SMART_FRAMING', { p1: parts.join(', ') || tr('STORE.NOTHING_TO_FRAME') }));
+        this.notify(() => tr('STORE.SMART_FRAMING', { p1: parts.join(', ') || tr('STORE.NOTHING_TO_FRAME') }));
       }
     });
     return this.smartChain;
@@ -1284,7 +1292,7 @@ export class EditorStore {
       if (c.face) parts.push(tr('STORE.WITH_FACES', { p1: String(c.face) }));
       if (c.object) parts.push(tr('STORE.WITH_OBJECTS', { p1: String(c.object) }));
       if (c.salient) parts.push(tr('STORE.BY_WHAT_STANDS_OUT', { p1: String(c.salient) }));
-      this.notify(tr('STORE.SMART_FRAMING', { p1: parts.join(', ') || tr('STORE.NOTHING_TO_FRAME') }));
+      this.notify(() => tr('STORE.SMART_FRAMING', { p1: parts.join(', ') || tr('STORE.NOTHING_TO_FRAME') }));
       this.touch();
     });
   }
@@ -1584,7 +1592,7 @@ export class EditorStore {
   private warnSave() {
     if (this.saveWarned) return;
     this.saveWarned = true;
-    this.notify(tr('STORE.COULD_NOT_SAVE_IN_THE_BROWSER'));
+    this.notify(() => tr('STORE.COULD_NOT_SAVE_IN_THE_BROWSER'));
   }
 
   // --- Proyectos (historial de «Recientes») ---
@@ -1765,7 +1773,7 @@ export class EditorStore {
       }
       if (failed.length) {
         track('reopen-file-failed');
-        this.notify(
+        this.notify(() =>
           failed.length === 1
             ? tr('STORE.COULDN_T_OPEN_IN_THIS_BROWSER', { p1: failed[0] })
             : tr('STORE.COULDN_T_OPEN_FILES_IN_THIS', { p1: failed.length }),
@@ -1799,7 +1807,7 @@ export class EditorStore {
       this.analyze([...this.registry.values()]);
       if (restoring) {
         const post = this.isPost();
-        this.notify(
+        this.notify(() =>
           stories.length > 1
             ? post ? tr('STORE.YOUR_POSTS_HAVE_BEEN_RESTORED', { p1: stories.length }) : tr('STORE.YOUR_STORIES_HAVE_BEEN_RESTORED', { p1: stories.length })
             : post ? tr('STORE.YOUR_LAST_POST_HAS_BEEN_RESTORED') : tr('STORE.YOUR_LAST_STORY_HAS_BEEN_RESTORED'),
@@ -1869,7 +1877,10 @@ export class EditorStore {
     this.storyHistory.forEach((h) => (h.redo = []));
     if (text)
       this.notify(text, {
-        label: tr('COMMON.UNDO'),
+        get label() {
+          return tr('COMMON.UNDO');
+        },
+        undo: true,
         icon: 'bi bi-arrow-counterclockwise',
         // El «Deshacer» del aviso es el mismo que el de arriba (así luego se puede rehacer).
         run: () => {
@@ -2012,7 +2023,7 @@ export class EditorStore {
   });
   private readonly clicks = startTracking();
 
-  notify(text: string, action?: NoticeAction) {
+  notify(text: string | (() => string), action?: NoticeAction) {
     this.messages.update((m) => [...m, { text, action }]);
   }
 
@@ -2024,7 +2035,7 @@ export class EditorStore {
     const list = Array.from(files).filter(isSupportedFile);
     const total = this.allIds().length;
     const room = MAX_TOTAL - total;
-    if (list.length > room) this.notify(tr('STORE.MAXIMUM_FILES_IN_TOTAL_WERE_ADDED', { p1: MAX_TOTAL, p2: Math.max(0, room) }));
+    if (list.length > room) this.notify(() => tr('STORE.MAXIMUM_FILES_IN_TOTAL_WERE_ADDED', { p1: MAX_TOTAL, p2: Math.max(0, room) }));
     const take = list.slice(0, Math.max(0, room));
     if (!take.length) return;
     if (!total) track(this.format().kind === 'post' ? 'project-new-post' : 'project-new-story');
@@ -2159,7 +2170,7 @@ export class EditorStore {
         this.saveSoon();
       }
       const n = extra.length;
-      this.notify(
+      this.notify(() =>
         rest.length
           ? n === 1
             ? tr(this.isPost() ? 'STORE.THE_PHOTO_YOU_ADDED_AFTERWARDS_STAYS_2' : 'STORE.THE_PHOTO_YOU_ADDED_AFTERWARDS_STAYS_3')
@@ -2454,7 +2465,7 @@ export class EditorStore {
     if (this.media().length === 1) {
       // La última foto de la única historia: no se tira el proyecto sin preguntar.
       if (this.stories().length > 1) return this.deleteStory(this.current());
-      this.notify(this.isPost() ? tr('STORE.IT_IS_THE_ONLY_PHOTO_OF') : tr('STORE.IT_IS_THE_ONLY_PHOTO_OF_2'));
+      this.notify(() => (this.isPost() ? tr('STORE.IT_IS_THE_ONLY_PHOTO_OF') : tr('STORE.IT_IS_THE_ONLY_PHOTO_OF_2')));
       return;
     }
     // Quitar un marco del collage lo borra (con su foto, que si no es de otra celda pasa a oculta).
@@ -2730,7 +2741,7 @@ export class EditorStore {
     const el = m.el as HTMLImageElement | HTMLVideoElement;
     const deg = straightenDeg(el, m.width, m.height);
     if (deg === null) {
-      this.notify(tr('STORE.I_CAN_T_FIND_CLEAR_LINES'));
+      this.notify(() => tr('STORE.I_CAN_T_FIND_CLEAR_LINES'));
       return;
     }
     const t = this.currentTransform(m);
@@ -2738,13 +2749,13 @@ export class EditorStore {
     const q = Math.round(t.rotation / (Math.PI / 2));
     const rot = (q * Math.PI) / 2 + (-deg * Math.PI) / 180;
     if (Math.abs(rot - t.rotation) < 0.005) {
-      this.notify(tr('STORE.IT_IS_ALREADY_STRAIGHT'));
+      this.notify(() => tr('STORE.IT_IS_ALREADY_STRAIGHT'));
       return;
     }
     // La foto girada sigue cubriendo el hueco sola (ver coverScale): el zoom se queda como estaba.
     const scale = t.scale;
     this.applyTransform(m, { ...t, rotation: rot, scale });
-    this.notify(tr('STORE.STRAIGHTENED', { p1: n1(Math.abs(deg) < 0.05 ? 0 : -deg) })); // (sin «-0,0»)
+    this.notify(() => tr('STORE.STRAIGHTENED', { p1: n1(Math.abs(deg) < 0.05 ? 0 : -deg) })); // (sin «-0,0»)
   }
 
   fitInside(id: string) {
