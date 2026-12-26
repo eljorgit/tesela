@@ -90,8 +90,8 @@ export function fmtTransfer(eta: number | null): string {
   const parts = [tr(fmtEta(eta))];
   const es = lang() === 'es';
   if (link.speed > 0) parts.push(`${(link.speed / 1048576).toFixed(1).replace('.', es ? ',' : '.')} MB/s`);
-  if (link.route === 'relay') parts.push(tr('por un servidor (más lento)'));
-  else if (link.route === 'direct') parts.push(tr('conexión directa'));
+  if (link.route === 'relay') parts.push(tr('TRANSFER.THROUGH_A_SERVER_SLOWER'));
+  else if (link.route === 'direct') parts.push(tr('TRANSFER.DIRECT_CONNECTION'));
   return parts.join(' · ');
 }
 const OPEN_TIMEOUT = 10000;
@@ -125,16 +125,15 @@ export class Eta {
 }
 
 export function fmtEta(s: number | null): string {
-  if (s === null || !isFinite(s)) return 'calculando…';
-  if (s < 5) return 'casi listo';
-  if (s < 60) return `quedan ~${Math.ceil(s / 5) * 5} s`;
+  if (s === null || !isFinite(s)) return tr('COMMON.CALCULATING');
+  if (s < 5) return tr('TRANSFER.ALMOST_DONE');
+  if (s < 60) return tr('TRANSFER.S_LEFT', { p1: Math.ceil(s / 5) * 5 });
   const m = Math.floor(s / 60);
   const r = Math.round((s % 60) / 10) * 10;
-  return `quedan ~${m} min${r ? ` ${r} s` : ''}`;
+  return r ? tr('TRANSFER.MIN_S_LEFT', { p1: m, p2: r }) : tr('TRANSFER.MIN_LEFT', { p1: m });
 }
 
-export const UNAVAILABLE =
-  'Ahora mismo no se puede conectar con el servicio para pasar archivos entre dispositivos. Inténtalo más tarde.';
+const unavailable = () => tr('TRANSFER.THE_SERVICE_FOR_SENDING_FILES_BETWEEN');
 
 type Ctrl =
   | { t: 'file'; name: string; mime: string; size: number; index: number; total: number; before: number; totalBytes: number; v?: number }
@@ -220,13 +219,13 @@ async function lanesOf(main: DataConnection, ms = 2500): Promise<DataConnection[
 }
 
 async function createPeer(id?: string): Promise<PeerT> {
-  if (typeof RTCPeerConnection === 'undefined') throw new Error('Este navegador no permite conexiones directas entre dispositivos.');
+  if (typeof RTCPeerConnection === 'undefined') throw new Error(tr('TRANSFER.THIS_BROWSER_DOES_NOT_ALLOW_DIRECT'));
   const { Peer } = await import('peerjs');
   return new Promise((resolve, reject) => {
     const peer = id ? new Peer(id, { debug: 0 }) : new Peer({ debug: 0 });
     const timer = setTimeout(() => {
       peer.destroy();
-      reject(new Error(UNAVAILABLE));
+      reject(new Error(unavailable()));
     }, OPEN_TIMEOUT);
     peer.on('open', () => {
       clearTimeout(timer);
@@ -235,7 +234,7 @@ async function createPeer(id?: string): Promise<PeerT> {
     peer.on('error', (e) => {
       clearTimeout(timer);
       peer.destroy();
-      reject(new Error(e.type === 'browser-incompatible' ? 'Este navegador no es compatible.' : UNAVAILABLE));
+      reject(new Error(e.type === 'browser-incompatible' ? tr('TRANSFER.THIS_BROWSER_IS_NOT_SUPPORTED') : unavailable()));
     });
   });
 }
@@ -389,7 +388,7 @@ function receiveOn(conn: DataConnection, ev: ReceiverEvents, carry: File[] = [])
   conn.on('close', flush);
   conn.on('error', () => {
     flush();
-    ev.onError('Se ha cortado la conexión con el otro dispositivo.');
+    ev.onError(tr('TRANSFER.THE_CONNECTION_WITH_THE_OTHER_DEVICE'));
   });
   if (conn.open) hello();
   // Lo que llega por las conexiones extra (siempre trozos con cabecera).
@@ -404,7 +403,7 @@ type SendProgress = (index: number, total: number, pct: number, name: string, et
 
 /** Envía archivos por una conexión abierta, a trozos y sin desbordar el canal. */
 async function sendOver(conn: DataConnection, files: File[], onProgress: SendProgress, from = 0, lanes: DataConnection[] | null = null) {
-  const CUT = 'Se ha cortado la conexión.';
+  const CUT = tr('COMMON.THE_CONNECTION_WAS_LOST');
   const channel = () => {
     const ch = conn.dataChannel;
     if (!conn.open || !ch || ch.readyState !== 'open') throw new Error(CUT);
@@ -480,7 +479,7 @@ async function sendParallel(
   before: number,
   eta: Eta,
 ) {
-  const CUT = 'Se ha cortado la conexión.';
+  const CUT = tr('COMMON.THE_CONNECTION_WAS_LOST');
   const chOf = (c: DataConnection) => {
     const ch = c.dataChannel;
     if (!c.open || !ch || ch.readyState !== 'open') throw new Error(CUT);
@@ -586,7 +585,7 @@ export class Receiver {
       if (!takeLane(conn)) r.accept(conn, ev);
     });
     r.peer.on('error', (e) => {
-      if (e.type !== 'peer-unavailable') ev.onError(UNAVAILABLE);
+      if (e.type !== 'peer-unavailable') ev.onError(unavailable());
     });
     return r;
   }
@@ -622,7 +621,7 @@ export class Sender {
     s.peer = await createPeer();
     s.conn = await new Promise<DataConnection>((resolve, reject) => {
       const conn = s.peer!.connect(targetId, { reliable: true, serialization: 'raw' });
-      const timer = setTimeout(() => reject(new Error('No se encuentra el otro dispositivo. Vuelve a escanear el QR.')), OPEN_TIMEOUT);
+      const timer = setTimeout(() => reject(new Error(tr('TRANSFER.THE_OTHER_DEVICE_CANNOT_BE_FOUND'))), OPEN_TIMEOUT);
       conn.on('open', () => {
         clearTimeout(timer);
         resolve(conn);
@@ -646,8 +645,8 @@ export class Sender {
         reject(
           new Error(
             e.type === 'peer-unavailable'
-              ? 'No se encuentra el otro dispositivo. Comprueba que la pantalla del QR sigue abierta y vuelve a escanearlo.'
-              : UNAVAILABLE,
+              ? tr('TRANSFER.THE_OTHER_DEVICE_CANNOT_BE_FOUND_2')
+              : unavailable(),
           ),
         );
       });
@@ -735,10 +734,10 @@ export class Offer {
           ev.onError((e as Error).message);
         }
       });
-      conn.on('error', () => ev.onError('Se ha cortado la conexión con el otro dispositivo.'));
+      conn.on('error', () => ev.onError(tr('TRANSFER.THE_CONNECTION_WITH_THE_OTHER_DEVICE')));
     });
     o.peer.on('error', (e) => {
-      if (e.type !== 'peer-unavailable') ev.onError(UNAVAILABLE);
+      if (e.type !== 'peer-unavailable') ev.onError(unavailable());
     });
     return o;
   }
@@ -762,7 +761,7 @@ export class Fetcher {
     f.peer = await createPeer();
     await new Promise<void>((resolve, reject) => {
       const conn = f.peer!.connect(targetId, { reliable: true, serialization: 'raw' });
-      const timer = setTimeout(() => reject(new Error('No se encuentra el otro dispositivo. Vuelve a escanear el QR.')), OPEN_TIMEOUT);
+      const timer = setTimeout(() => reject(new Error(tr('TRANSFER.THE_OTHER_DEVICE_CANNOT_BE_FOUND'))), OPEN_TIMEOUT);
       const feed = receiveOn(conn, ev);
       conn.on('open', () => {
         clearTimeout(timer);
@@ -777,8 +776,8 @@ export class Fetcher {
         reject(
           new Error(
             e.type === 'peer-unavailable'
-              ? 'No se encuentra el otro dispositivo. Comprueba que la pantalla del QR sigue abierta y vuelve a escanearlo.'
-              : UNAVAILABLE,
+              ? tr('TRANSFER.THE_OTHER_DEVICE_CANNOT_BE_FOUND_2')
+              : unavailable(),
           ),
         );
       });

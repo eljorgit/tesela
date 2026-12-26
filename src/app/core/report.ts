@@ -4,7 +4,7 @@
  */
 import { APP_BUILD, APP_VERSION } from '../license.generated';
 import { ErrorHandler } from '@angular/core';
-import { lang } from './i18n';
+import { lang, tr } from './i18n';
 
 export const REPO = 'https://github.com/eljorgit/tesela';
 
@@ -21,12 +21,11 @@ function describe(err: unknown): string {
 }
 
 export function issueUrl(err?: unknown): string {
-  const es = lang() !== 'en';
   const lines = [
-    es ? '**¿Qué estabas haciendo?**' : '**What were you doing?**',
+    tr('REPORT.WHAT_WERE_YOU_DOING'),
     '',
     '',
-    es ? '**¿Qué esperabas y qué pasó?**' : '**What did you expect, and what happened?**',
+    tr('REPORT.WHAT_DID_YOU_EXPECT'),
     '',
     '',
     '---',
@@ -66,8 +65,8 @@ export function watchErrors(notify: (text: string, action: { label: string; icon
   const on = (err: unknown) => {
     if (ignorable(err) || Date.now() - last < 60_000) return;
     last = Date.now();
-    notify('Algo ha fallado. Si se repite, avísanos y lo arreglamos.', {
-      label: 'Avisar',
+    notify(tr('REPORT.SOMETHING_WENT_WRONG_IF_IT_HAPPENS'), {
+      label: tr('REPORT.REPORT'),
       icon: 'bi bi-github',
       run: () => window.open(issueUrl(err), '_blank', 'noopener'),
     });

@@ -67,12 +67,18 @@ async function show(url: URL, mode: 'push' | 'replace' | 'pop', y = 0) {
 
   const page = doc.querySelector('#page');
   document.getElementById('page')?.remove();
-  // La portada, una vez puesta, se queda (oculta en las guías; setLang la traduce); una guía se cambia entera.
+  // La portada, una vez puesta, se queda (oculta en las guías) salvo al cambiar de idioma: entonces
+  // se pone la del otro idioma, que ya viene escrita en el HTML. Una guía se cambia entera.
+  if (l !== lang()) {
+    document.getElementById('landing')?.remove();
+    const foot = doc.querySelector('.l-foot');
+    if (foot) document.querySelector('.l-foot')?.replaceWith(document.importNode(foot, true));
+  }
   const next = page ?? (document.getElementById('landing') ? null : doc.querySelector('#landing'));
   if (next) document.querySelector('.l-foot')!.before(document.importNode(next, true));
   pickShots();
   document.head.querySelectorAll(HEAD).forEach((e) => e.remove());
-  if (l !== lang()) setLang(l, false);
+  if (l !== lang()) await setLang(l, false);
   doc.head.querySelectorAll(HEAD).forEach((e) => document.head.append(document.importNode(e, true)));
 
   document.body.classList.toggle('page', !!page);
@@ -102,14 +108,14 @@ export function go(href: string) {
   return show(url, 'push');
 }
 
-/** Cambia de idioma sin recargar: la portada se traduce al momento; una guía se cambia por su versión. */
+/** Cambia de idioma sin recargar: la portada o la guía se cambian por su versión en el otro idioma. */
 export function switchLang(l: Lang) {
-  if (!onPage() || l === lang()) return setLang(l);
   try {
     localStorage.setItem('tesela.lang', l);
   } catch {
     /* sin almacenamiento */
   }
+  if (l === lang()) return;
   void show(new URL(altHref(l), ROOT), 'replace', window.scrollY);
 }
 

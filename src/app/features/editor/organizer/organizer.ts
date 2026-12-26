@@ -1,3 +1,4 @@
+import { TranslatePipe } from '@ngx-translate/core';
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Button } from 'primeng/button';
@@ -18,10 +19,10 @@ interface Row {
  */
 @Component({
   selector: 'app-organizer',
-  imports: [FormsModule, Button, Dialog],
+  imports: [TranslatePipe, FormsModule, Button, Dialog],
   template: `
     <p-dialog
-      [header]="'Organizar ' + store.units()"
+      [header]="(store.isPost() ? 'ORGANIZER.ORGANIZE_POSTS' : 'ORGANIZER.ORGANIZE_STORIES') | translate"
       [visible]="store.organizerOpen()"
       (visibleChange)="!$event && close()"
       [modal]="true"
@@ -32,57 +33,57 @@ interface Row {
       [contentStyle]="{ display: 'flex', flexDirection: 'column', gap: '12px', minHeight: '0' }"
       styleClass="organizer-dialog"
     >
-      <span class="muted">{{ rows().length }} archivos · {{ storyCount() }} {{ storyCount() === 1 ? store.unit() : store.units() }}</span>
+      <span class="muted">{{ (store.isPost() ? (storyCount() === 1 ? 'ORGANIZER.FILES_POST' : 'ORGANIZER.FILES_POSTS') : storyCount() === 1 ? 'ORGANIZER.FILES_STORY' : 'ORGANIZER.FILES_STORIES') | translate: { p1: rows().length, p2: storyCount() } }}</span>
 
       <!-- Repetidas: se buscan solas al abrir (en el dispositivo) -->
       @if (analyzing()) {
-        <div class="dup-box muted"><i class="bi bi-arrow-repeat spin"></i> Buscando fotos repetidas… {{ analyzing() }}</div>
+        <div class="dup-box muted"><i class="bi bi-arrow-repeat spin"></i> {{ 'ORGANIZER.LOOKING_FOR_DUPLICATE_PHOTOS' | translate: { p1: analyzing() } }}</div>
       } @else if (dupCount()) {
         <div class="dup-box">
           <div>
-            <b><i class="bi bi-files"></i> {{ dupCount() }} {{ dupCount() === 1 ? 'foto repetida' : 'fotos repetidas' }}</b>
-            <span class="muted">De cada grupo de fotos casi iguales se queda la más nítida (<i class="bi bi-star-fill"></i>).</span>
+            <b><i class="bi bi-files"></i> {{ (dupCount() === 1 ? 'ORGANIZER.DUPLICATE_PHOTO' : 'ORGANIZER.DUPLICATE_PHOTOS') | translate: { p1: dupCount() } }}</b>
+            <span class="muted">{{ 'ORGANIZER.FROM_EACH_GROUP_OF_NEAR_IDENTICAL' | translate }}<i class="bi bi-star-fill"></i>).</span>
           </div>
-          <p-button label="Quitar repetidas" icon="bi bi-trash3" size="small" (onClick)="removeDuplicates()" />
+          <p-button [label]="'ORGANIZER.REMOVE_DUPLICATES' | translate" icon="bi bi-trash3" size="small" (onClick)="removeDuplicates()" />
         </div>
       } @else if (analyzed() && removedDup()) {
-        <div class="dup-box muted"><i class="bi bi-check2-circle"></i> Repetidas quitadas: {{ removedDup() }}. Se aplica al pulsar Listo.</div>
+        <div class="dup-box muted"><i class="bi bi-check2-circle"></i> {{ 'ORGANIZER.DUPLICATES_REMOVED_APPLIED_WHEN_YOU_TAP' | translate: { p1: removedDup() } }}</div>
       }
 
       <div class="auto-box">
         <button class="auto-title" (click)="autoOpen.set(!autoOpen())" [attr.aria-expanded]="autoOpen()">
-          <span>Reparto automático</span>
+          <span>{{ 'ORGANIZER.AUTOMATIC_SPLIT' | translate }}</span>
           <i [class]="autoOpen() ? 'bi bi-chevron-up' : 'bi bi-chevron-down'"></i>
         </button>
         @if (autoOpen()) {
-        <div class="modes" role="radiogroup" aria-label="Cómo repartir" (keydown)="modeKey($event)">
+        <div class="modes" role="radiogroup" [attr.aria-label]="'ORGANIZER.HOW_TO_SPLIT' | translate" (keydown)="modeKey($event)">
           <button role="radio" [attr.aria-checked]="mode() === 'count'" [attr.tabindex]="mode() === 'count' ? 0 : -1" [class.on]="mode() === 'count'" (click)="mode.set('count')">
-            {{ store.isPost() ? 'Cuántos posts' : 'Cuántas historias' }}
+            {{ store.isPost() ? ('ORGANIZER.HOW_MANY_POSTS' | translate) : ('ORGANIZER.HOW_MANY_STORIES' | translate) }}
           </button>
           <button role="radio" [attr.aria-checked]="mode() === 'per'" [attr.tabindex]="mode() === 'per' ? 0 : -1" [class.on]="mode() === 'per'" (click)="mode.set('per')">
-            Fotos en cada {{ store.unit() }}
+            {{ (store.isPost() ? 'ORGANIZER.PHOTOS_PER_POST' : 'ORGANIZER.PHOTOS_PER_STORY') | translate }}
           </button>
         </div>
         <div class="step">
-          <button aria-label="Menos" [disabled]="value() <= minValue()" (click)="bump(-1)"><i class="bi bi-dash"></i></button>
+          <button [attr.aria-label]="'COMMON.FEWER' | translate" [disabled]="value() <= minValue()" (click)="bump(-1)"><i class="bi bi-dash"></i></button>
           <b>{{ value() }}</b>
-          <button aria-label="Más" [disabled]="value() >= maxValue()" (click)="bump(1)"><i class="bi bi-plus"></i></button>
-          <span class="muted">{{ mode() === 'count' ? (value() === 1 ? store.unit() : store.units()) : (value() === 1 ? 'foto en cada una' : 'fotos en cada una') }}</span>
+          <button [attr.aria-label]="'COMMON.MORE' | translate" [disabled]="value() >= maxValue()" (click)="bump(1)"><i class="bi bi-plus"></i></button>
+          <span class="muted">{{ mode() === 'count' ? (value() === 1 ? store.unit() : store.units()) : (value() === 1 ? ('ORGANIZER.PHOTO_IN_EACH' | translate) : ('ORGANIZER.PHOTOS_IN_EACH' | translate)) }}</span>
         </div>
         <label class="similar">
           <input type="checkbox" [checked]="bySimilar()" (change)="bySimilar.set($any($event.target).checked)" />
-          <span>Juntar las parecidas</span>
-          <span class="muted">(playa con playa, comida con comida…)</span>
+          <span>{{ 'ORGANIZER.GROUP_SIMILAR_ONES' | translate }}</span>
+          <span class="muted">{{ 'ORGANIZER.BEACH_WITH_BEACH_FOOD_WITH_FOOD' | translate }}</span>
         </label>
         <div class="preview">
           <span class="muted">
             @if (bySimilar() && !analyzed() && rows().length > 1) {
-              <span data-no-tr>{{ tr('Mirando cuáles se parecen…') }}</span>
+              <span>{{ tr('ORGANIZER.CHECKING_WHICH_ONES_LOOK_ALIKE') }}</span>
             } @else {
-              <span data-no-tr>{{ tr('Quedaría: {}').replace('{}', shownPreview().join(' · ')) }}</span>
+              <span>{{ tr('ORGANIZER.RESULT', { p1: shownPreview().join(' · ') }) }}</span>
             }
           </span>
-          <p-button label="Aplicar" size="small" [loading]="waitingAuto()" (onClick)="applyAuto()" />
+          <p-button [label]="'ORGANIZER.APPLY' | translate" size="small" [loading]="waitingAuto()" (onClick)="applyAuto()" />
         </div>
         }
       </div>
@@ -93,9 +94,9 @@ interface Row {
           <section class="group" [style.--c]="color(s)">
             <header>
               <span class="dot"></span>
-              <b>{{ store.isPost() ? 'Post' : 'Historia' }} {{ s + 1 }}</b>
+              <b>{{ store.isPost() ? 'Post' : ('COMMON.STORY' | translate) }} {{ s + 1 }}</b>
               <span class="count" [class.full]="countOf(s) > max">
-                {{ countOf(s) }} {{ countOf(s) === 1 ? 'archivo' : 'archivos' }}{{ countOf(s) > max ? ' · máx. ' + max : '' }}
+                {{ (countOf(s) === 1 ? 'COMMON.FILE' : 'COMMON.FILES') | translate: { p1: countOf(s) } }}{{ countOf(s) > max ? ('ORGANIZER.MAX' | translate: { p1: max }) : '' }}
               </span>
             </header>
             <div class="grid">
@@ -113,9 +114,9 @@ interface Row {
                     <i class="bi bi-camera-video-fill vid"></i>
                   }
                   @if (dupBest().has(r.item.id)) {
-                    <i class="bi bi-star-fill best" title="La más nítida"></i>
+                    <i class="bi bi-star-fill best" [title]="'ORGANIZER.THE_SHARPEST_2' | translate"></i>
                   } @else if (dupExtra().has(r.item.id)) {
-                    <span class="dup-tag">Repetida</span>
+                    <span class="dup-tag">{{ 'ORGANIZER.DUPLICATE_2' | translate }}</span>
                   }
                   @if (selected().has(r.item.id)) {
                     <i class="bi bi-check-circle-fill check"></i>
@@ -123,7 +124,7 @@ interface Row {
                 </button>
               }
               @if (!countOf(s)) {
-                <span class="muted empty">Vacía</span>
+                <span class="muted empty">{{ 'ORGANIZER.EMPTY' | translate }}</span>
               }
             </div>
           </section>
@@ -132,21 +133,21 @@ interface Row {
 
       <div class="bar">
         @if (selected().size) {
-          <span class="muted">{{ selected().size }} seleccionada{{ selected().size === 1 ? '' : 's' }} → mover a</span>
+          <span class="muted">{{ (selected().size === 1 ? 'ORGANIZER.SELECTED_MOVE_TO' : 'ORGANIZER.SELECTED_MOVE_TO_2') | translate: { p1: selected().size } }}</span>
           <div class="targets">
             @for (s of storyIdx(); track s) {
               <button class="tgt" [style.--c]="color(s)" (click)="moveTo(s)">{{ s + 1 }}</button>
             }
-            <button class="tgt new" (click)="moveTo(storyCount())"><i class="bi bi-plus-lg"></i> Nueva</button>
+            <button class="tgt new" (click)="moveTo(storyCount())"><i class="bi bi-plus-lg"></i> {{ 'ORGANIZER.NEW' | translate }}</button>
           </div>
         } @else {
-          <span class="muted">A mano: toca las fotos y elige a qué {{ store.unit() }} van.</span>
+          <span class="muted">{{ (store.isPost() ? 'ORGANIZER.BY_HAND_TAP_PHOTOS_AND_CHOOSE_2' : 'ORGANIZER.BY_HAND_TAP_PHOTOS_AND_CHOOSE') | translate }}</span>
         }
       </div>
 
       <ng-template #footer>
-        <p-button label="Cancelar" severity="secondary" [text]="true" (onClick)="close()" />
-        <p-button label="Listo" icon="bi bi-check-lg" [disabled]="overfull()" (onClick)="apply()" />
+        <p-button [label]="'COMMON.CANCEL' | translate" severity="secondary" [text]="true" (onClick)="close()" />
+        <p-button [label]="'COMMON.DONE' | translate" icon="bi bi-check-lg" [disabled]="overfull()" (onClick)="apply()" />
       </ng-template>
     </p-dialog>
   `,
@@ -612,11 +613,11 @@ export class Organizer {
 
   /** «Foto 3 de la historia 2» (o «Vídeo…»), para el lector de pantalla. */
   phLabel(item: { kind: string; id: string }, i: number, s: number) {
-    const tag = this.dupBest().has(item.id) ? ` · ${tr('la más nítida')}` : this.dupExtra().has(item.id) ? ` · ${tr('repetida')}` : '';
-    return `${tr(item.kind === 'video' ? 'Vídeo' : 'Foto')} ${i + 1} · ${tr(this.isPostWord())} ${s + 1}${tag}`;
+    const tag = this.dupBest().has(item.id) ? ` · ${tr('ORGANIZER.THE_SHARPEST')}` : this.dupExtra().has(item.id) ? ` · ${tr('ORGANIZER.DUPLICATE')}` : '';
+    return `${tr(item.kind === 'video' ? 'COMMON.VIDEO' : 'COMMON.PHOTO_2')} ${i + 1} · ${this.isPostWord()} ${s + 1}${tag}`;
   }
   private isPostWord() {
-    return this.store.isPost() ? 'post' : 'historia';
+    return this.store.isPost() ? 'post' : tr('COMMON.STORY_2');
   }
 
   toggle(id: string) {

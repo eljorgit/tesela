@@ -1,24 +1,26 @@
+import { TranslatePipe } from '@ngx-translate/core';
 import { Component, inject, signal, ElementRef } from '@angular/core';
 import { EditorStore } from '../../core/editor-store';
 import { fmtBytes } from '../../core/format';
-import { lang } from '../../core/i18n';
+import { lang, tr } from '../../core/i18n';
 import { ProjectSummary } from '../../core/persistence';
 
 /** Historial: proyectos guardados en este navegador, para volver a abrirlos. */
 @Component({
   selector: 'app-recents',
+  imports: [TranslatePipe],
   template: `
     @if (store.projects().length) {
       <section class="recents">
         <div class="head">
           @if (store.storage(); as s) {
-            <span class="use">{{ bytes(s.used) }} usados en este navegador</span>
+            <span class="use">{{ 'RECENTS.USED_IN_THIS_BROWSER' | translate: { p1: bytes(s.used) } }}</span>
           }
         </div>
         <div class="list">
           @for (p of store.projects(); track p.id) {
             <div class="item">
-              <button class="open" (click)="store.openProject(p.id)" [attr.aria-label]="'Abrir ' + title(p)">
+              <button class="open" (click)="store.openProject(p.id)" [attr.aria-label]="'RECENTS.OPEN' | translate: { p1: title(p) }">
                 <span class="thumb" [class.story]="p.kind !== 'post'">
                   @if (p.thumb) {
                     <img [src]="p.thumb" alt="" />
@@ -41,16 +43,16 @@ import { ProjectSummary } from '../../core/persistence';
                     autofocus
                   />
                 } @else {
-                  <span class="name" data-no-tr>{{ title(p) }}</span>
+                  <span class="name">{{ title(p) }}</span>
                 }
                 <span class="sub">{{ summary(p) }}</span>
                 <span class="actions">
                   @if (confirm() === p.id) {
-                    <button class="danger" [attr.data-confirm]="p.id" (click)="remove(p.id)" [attr.aria-label]="'Borrar: ' + title(p)">Borrar</button>
-                    <button (click)="cancelDelete(p.id)">Cancelar</button>
+                    <button class="danger" [attr.data-confirm]="p.id" (click)="remove(p.id)" [attr.aria-label]="'RECENTS.DELETE' | translate: { p1: title(p) }">{{ 'COMMON.DELETE' | translate }}</button>
+                    <button (click)="cancelDelete(p.id)">{{ 'COMMON.CANCEL' | translate }}</button>
                   } @else {
-                    <button (click)="startEdit(p.id)" [attr.data-rename]="p.id" [attr.aria-label]="'Cambiar el nombre: ' + title(p)"><i class="bi bi-pencil"></i></button>
-                    <button (click)="askDelete(p.id)" [attr.data-del]="p.id" [attr.aria-label]="'Borrar: ' + title(p)"><i class="bi bi-trash3"></i></button>
+                    <button (click)="startEdit(p.id)" [attr.data-rename]="p.id" [attr.aria-label]="'RECENTS.RENAME' | translate: { p1: title(p) }"><i class="bi bi-pencil"></i></button>
+                    <button (click)="askDelete(p.id)" [attr.data-del]="p.id" [attr.aria-label]="'RECENTS.DELETE' | translate: { p1: title(p) }"><i class="bi bi-trash3"></i></button>
                   }
                 </span>
               </div>
@@ -193,8 +195,8 @@ export class Recents {
 
   summary(p: ProjectSummary) {
     const unit =
-      p.kind === 'post' ? (p.units === 1 ? 'post' : 'posts') : p.units === 1 ? 'historia' : 'historias';
-    return `${p.units} ${unit} · ${p.files} ${p.files === 1 ? 'archivo' : 'archivos'}${p.bytes ? ' · ' + fmtBytes(p.bytes) : ''}`;
+      p.kind === 'post' ? (p.units === 1 ? 'post' : 'posts') : p.units === 1 ? tr('COMMON.STORY_2') : tr('COMMON.STORIES');
+    return `${p.units} ${unit} · ${tr(p.files === 1 ? 'COMMON.FILE' : 'COMMON.FILES', { p1: p.files })}${p.bytes ? ' · ' + fmtBytes(p.bytes) : ''}`;
   }
 
   private readonly host = inject(ElementRef<HTMLElement>);

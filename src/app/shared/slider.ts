@@ -103,9 +103,9 @@ export class AppSlider implements ControlValueAccessor {
   /** Cómo se lee el valor (p. ej. «28 %» cuando el número interno es otro). */
   readonly valueText = input<((v: number) => string) | null>(null);
   private readonly rowLabel = signal('');
-  readonly name = computed(() => (this.label() ? tr(this.label()) : '') || this.rowLabel() || tr('Valor'));
-  readonly startWord = () => tr('inicio');
-  readonly endWord = () => tr('fin');
+  readonly name = computed(() => (this.label() ? tr(this.label()) : '') || this.rowLabel() || tr('SLIDER.VALUE'));
+  readonly startWord = () => tr('SLIDER.START');
+  readonly endWord = () => tr('SLIDER.END');
   /** Sin decimales de más (9.155999 → 9.16). */
   round(v: number) {
     // Sin restos de coma flotante («0.05000000074505806» → 0.05).

@@ -1,18 +1,19 @@
+import { TranslatePipe } from '@ngx-translate/core';
 import { Component, effect, inject, input, model, signal } from '@angular/core';
 import { Button } from 'primeng/button';
 import { Dialog } from 'primeng/dialog';
 import { EditorStore } from '../../../core/editor-store';
 import { lang } from '../../../core/i18n';
 import { MediaItem } from '../../../core/models';
-import { Subject, detectAll, labelEs } from '../../../core/smart-crop';
+import { Subject, detectAll, objectLabel } from '../../../core/smart-crop';
 
 /** Elegir a quién (o qué) sigue el encuadre en un vídeo: se ve el fotograma con un recuadro en cada cosa encontrada. */
 @Component({
   selector: 'app-subject-picker',
-  imports: [Button, Dialog],
+  imports: [TranslatePipe, Button, Dialog],
   template: `
     <p-dialog
-      header="Elegir a quién seguir"
+      [header]="'COMMON.CHOOSE_WHO_TO_FOLLOW' | translate"
       [visible]="visible()"
       (visibleChange)="visible.set($event)"
       [modal]="true"
@@ -23,9 +24,9 @@ import { Subject, detectAll, labelEs } from '../../../core/smart-crop';
       [style]="{ width: 'min(520px, 94vw)' }"
     >
       @if (busy()) {
-        <p class="muted"><i class="bi bi-arrow-repeat spin"></i> Buscando caras y objetos en este fotograma…</p>
+        <p class="muted"><i class="bi bi-arrow-repeat spin"></i> {{ 'SUBJECT_PICKER.LOOKING_FOR_FACES_AND_OBJECTS_IN' | translate }}</p>
       } @else if (frame()) {
-        <p class="muted">Toca a quien quieras seguir. Se buscará en todo el vídeo cerca de donde está.</p>
+        <p class="muted">{{ 'SUBJECT_PICKER.TAP_WHO_YOU_WANT_TO_FOLLOW' | translate }}</p>
         <div class="frame" [style.aspect-ratio]="ratio()">
           <img [src]="frame()" alt="" />
           @for (s of subjects(); track $index) {
@@ -38,15 +39,15 @@ import { Subject, detectAll, labelEs } from '../../../core/smart-crop';
               [style.height.%]="s.box.h * 100"
               (click)="pick(s)"
             >
-              <span data-no-tr>{{ name(s) }}</span>
+              <span>{{ name(s) }}</span>
             </button>
           }
         </div>
         @if (!subjects().length) {
-          <p class="muted">No se ha encontrado a nadie en este fotograma. Prueba en otro momento del vídeo.</p>
+          <p class="muted">{{ 'SUBJECT_PICKER.NOBODY_WAS_FOUND_IN_THIS_FRAME' | translate }}</p>
         }
         <div class="actions">
-          <p-button label="Todos juntos" icon="bi bi-people" severity="secondary" [outlined]="true" (onClick)="pick(null)" />
+          <p-button [label]="'SUBJECT_PICKER.EVERYONE_TOGETHER' | translate" icon="bi bi-people" severity="secondary" [outlined]="true" (onClick)="pick(null)" />
         </div>
       }
     </p-dialog>
@@ -128,8 +129,8 @@ export class SubjectPicker {
   }
 
   name(s: Subject) {
-    if (s.kind === 'face') return lang() === 'en' ? 'face' : 'cara';
-    return lang() === 'en' ? s.label : labelEs(s.label);
+    if (s.kind === 'face') return objectLabel('face');
+    return objectLabel(s.label);
   }
 
   private async scan() {

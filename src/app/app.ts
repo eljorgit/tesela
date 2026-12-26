@@ -1,7 +1,8 @@
+import { TranslatePipe } from '@ngx-translate/core';
 import { Component, effect, inject, untracked } from '@angular/core';
 import { SwUpdate } from '@angular/service-worker';
 import { PrimeNG } from 'primeng/config';
-import { lang } from './core/i18n';
+import { lang, tr } from './core/i18n';
 import { go, homeHref, onPage } from './core/pages';
 import { EditorStore } from './core/editor-store';
 import { Editor } from './features/editor/editor';
@@ -14,7 +15,7 @@ import { Fetch } from './features/fetch/fetch';
 
 @Component({
   selector: 'app-root',
-  imports: [Home, Editor, Toasts, Send, Fetch, TopBar],
+  imports: [TranslatePipe, Home, Editor, Toasts, Send, Fetch, TopBar],
   template: `
     @if (sending) {
       @defer {
@@ -34,7 +35,7 @@ import { Fetch } from './features/fetch/fetch';
       } @loading (minimum 0ms) {
         <div class="boot-editor" role="status">
           <span class="spin" aria-hidden="true"></span>
-          <span>Abriendo el editor…</span>
+          <span>{{ 'APP.OPENING_THE_EDITOR' | translate }}</span>
         </div>
       }
     } @else {
@@ -60,13 +61,13 @@ export class App {
     // Lo que PrimeNG dice solo al lector de pantalla (nombre de la lista, «1 elegido»…), en el idioma de la página.
     const png = inject(PrimeNG);
     effect(() => {
-      const es = lang() === 'es';
+      lang();
       png.setTranslation({
-        selectionMessage: es ? '{0} elegido' : '{0} selected',
-        emptySelectionMessage: es ? 'Nada elegido' : 'Nothing selected',
-        emptyMessage: es ? 'Sin opciones' : 'No options',
-        emptyFilterMessage: es ? 'Sin resultados' : 'No results',
-        aria: { listLabel: es ? 'Opciones' : 'Options', close: es ? 'Cerrar' : 'Close' },
+        selectionMessage: tr('PRIMENG.SELECTED'),
+        emptySelectionMessage: tr('PRIMENG.NOTHING_SELECTED'),
+        emptyMessage: tr('PRIMENG.NO_OPTIONS'),
+        emptyFilterMessage: tr('PRIMENG.NO_RESULTS'),
+        aria: { listLabel: tr('PRIMENG.OPTIONS'), close: tr('COMMON.CLOSE') },
       });
     });
     if (!this.sending && !this.fetching) {
@@ -104,8 +105,8 @@ export class App {
           return;
         }
         if (e.type === 'VERSION_READY') {
-          this.store.notify('Hay una versión nueva de tesela.', {
-            label: 'Recargar ahora',
+          this.store.notify(tr('APP.A_NEW_VERSION_OF_TESELA_IS'), {
+            label: tr('APP.RELOAD_NOW'),
             icon: 'bi bi-arrow-clockwise',
             run: async () => {
               await this.store.saveNow(); // no se pierde nada de la historia

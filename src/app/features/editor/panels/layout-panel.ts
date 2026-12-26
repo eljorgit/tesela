@@ -1,3 +1,4 @@
+import { TranslatePipe } from '@ngx-translate/core';
 import { n1 } from '../../../core/format';
 import { ChipSelect } from '../../../shared/chip-select';
 import { Component, computed, inject } from '@angular/core';
@@ -16,13 +17,13 @@ const TH = 64;
 
 @Component({
   selector: 'app-layout-panel',
-  imports: [ChipSelect, Button, TemplatesSection, FormsModule, AppSlider],
+  imports: [TranslatePipe, ChipSelect, Button, TemplatesSection, FormsModule, AppSlider],
   template: `
-    <div class="label first">Formato</div>
+    <div class="label first">{{ 'COMMON.FORMAT' | translate }}</div>
     <!-- Historia o post se elige al empezar y no se cambia; en un post sí la proporción y las diapositivas. -->
     <div class="chips">
       @if (!store.isPost()) {
-        <button class="chip active" disabled><i class="bi bi-phone"></i> Historia 9:16</button>
+        <button class="chip active" disabled><i class="bi bi-phone"></i> {{ 'LAYOUT_PANEL.STORY_9_16' | translate }}</button>
       } @else {
         @for (r of postRatios; track r.value) {
           <button class="chip" [class.active]="store.format().ratio === r.value" [attr.aria-pressed]="store.format().ratio === r.value" (click)="store.setFormat({ kind: 'post', ratio: r.value })">
@@ -33,73 +34,71 @@ const TH = 64;
     </div>
     @if (store.isPost()) {
       <div class="stepper">
-        <span>Diapositivas del carrusel</span>
-        <button aria-label="Menos" [disabled]="store.slides() <= 1" (click)="store.setFormat({ slides: store.slides() - 1 })"><i class="bi bi-dash"></i></button>
+        <span>{{ 'LAYOUT_PANEL.CAROUSEL_SLIDES' | translate }}</span>
+        <button [attr.aria-label]="'COMMON.FEWER' | translate" [disabled]="store.slides() <= 1" (click)="store.setFormat({ slides: store.slides() - 1 })"><i class="bi bi-dash"></i></button>
         <b>{{ store.slides() }}</b>
-        <button aria-label="Más" [disabled]="store.slides() >= maxSlides" (click)="store.setFormat({ slides: store.slides() + 1 })"><i class="bi bi-plus"></i></button>
+        <button [attr.aria-label]="'COMMON.MORE' | translate" [disabled]="store.slides() >= maxSlides" (click)="store.setFormat({ slides: store.slides() + 1 })"><i class="bi bi-plus"></i></button>
       </div>
       @if (store.slides() > 1) {
-        <p class="hint">Las líneas discontinuas marcan dónde se corta cada diapositiva. Una foto que cruza la línea continúa al deslizar.</p>
+        <p class="hint">{{ 'LAYOUT_PANEL.DASHED_LINES_SHOW_WHERE_EACH_SLIDE' | translate }}</p>
       }
     }
 
-    <div class="label">Encuadre inteligente</div>
+    <div class="label">{{ 'COMMON.SMART_FRAMING' | translate }}</div>
     <div class="tools wide-one">
       <!-- Se puede pulsar aunque aún se esté preparando: cada foto se encuadra en cuanto está lista. -->
       <button class="tool row" (click)="store.reframeAll()" [attr.aria-busy]="!!store.smartBusy()">
         <i [class]="store.smartBusy() ? 'bi bi-arrow-repeat spin' : 'bi bi-magic'"></i>
-        <span>{{ store.smartBusy() === 'first' ? 'Preparando (solo la primera vez)…' : store.smartBusy() ? 'Buscando… ' + store.smartBusy() : 'Encuadrar todo' }}</span>
+        <span>{{ store.smartBusy() === 'first' ? ('COMMON.GETTING_READY_FIRST_TIME_ONLY' | translate) : store.smartBusy() ? ('COMMON.SEARCHING' | translate: { p1: store.smartBusy() }) : ('LAYOUT_PANEL.FRAME_EVERYTHING' | translate) }}</span>
       </button>
     </div>
-    <p class="hint">Busca caras, personas y objetos en cada foto y vídeo y los centra en su hueco. Solo se aplica cuando lo pulsas (o en cada foto, desde Selección).</p>
+    <p class="hint">{{ 'LAYOUT_PANEL.FINDS_FACES_PEOPLE_AND_OBJECTS_IN' | translate }}</p>
 
-    <div class="label">Escenas</div>
+    <div class="label">{{ 'LAYOUT_PANEL.SCENES' | translate }}</div>
     <div class="chips">
       @for (s of store.scenes(); track $index) {
         <button class="chip" [class.active]="store.editingScene() === $index" [attr.aria-pressed]="store.editingScene() === $index" (click)="store.selectScene($index)">
           {{ $index + 1 }} · {{ n1(s.start) }} s
         </button>
       }
-      <button class="chip" (click)="store.addScene()"><i class="bi bi-plus-lg"></i> Añadir escena</button>
+      <button class="chip" (click)="store.addScene()"><i class="bi bi-plus-lg"></i> {{ 'LAYOUT_PANEL.ADD_SCENE' | translate }}</button>
     </div>
     @if (seg(); as s) {
       @if (store.editingScene() > 0) {
         <div class="slider-row">
-          <span>Empieza</span>
-          <app-slider #startSl label="Empieza (segundos)" [valueText]="secText" [min]="0" [max]="maxStart()" [step]="0.1" [ngModel]="s.start" (ngModelChange)="setStart($event, startSl)" />
+          <span>{{ 'COMMON.STARTS' | translate }}</span>
+          <app-slider #startSl [label]="'LAYOUT_PANEL.STARTS_SECONDS' | translate" [valueText]="secText" [min]="0" [max]="maxStart()" [step]="0.1" [ngModel]="s.start" (ngModelChange)="setStart($event, startSl)" />
           <b>{{ n1(s.start) }} s</b>
         </div>
-        <div class="sub-label">Transición al entrar</div>
-        <app-chips label="Transición" [options]="transitions" [value]="s.transition" (valueChange)="store.updateScene(store.editingScene(), { transition: $event })" />
+        <div class="sub-label">{{ 'LAYOUT_PANEL.TRANSITION_IN' | translate }}</div>
+        <app-chips [label]="'LAYOUT_PANEL.TRANSITION' | translate" [options]="transitions" [value]="s.transition" (valueChange)="store.updateScene(store.editingScene(), { transition: $event })" />
       }
-      <div class="sub-label">Qué se ve</div>
+      <div class="sub-label">{{ 'LAYOUT_PANEL.WHAT_SHOWS' | translate }}</div>
       <div class="focus-row">
         <button class="chip" [class.active]="!s.focus" [attr.aria-pressed]="!s.focus" (click)="store.updateScene(store.editingScene(), { focus: null })">
           <i class="bi bi-grid-1x2"></i> Collage
         </button>
         @for (m of store.media(); track m.id) {
-          <button class="focus-thumb" [class.active]="s.focus === m.id" (click)="store.updateScene(store.editingScene(), { focus: m.id })" [attr.aria-pressed]="s.focus === m.id" [attr.aria-label]="tr('Solo la foto') + ' ' + ($index + 1)">
+          <button class="focus-thumb" [class.active]="s.focus === m.id" (click)="store.updateScene(store.editingScene(), { focus: m.id })" [attr.aria-pressed]="s.focus === m.id" [attr.aria-label]="tr('LAYOUT_PANEL.ONLY_PHOTO') + ' ' + ($index + 1)">
             <img [src]="m.thumb" alt="" />
           </button>
         }
       </div>
-      <button class="link danger-link" (click)="store.removeScene(store.editingScene())"><i class="bi bi-trash3"></i> Quitar esta escena</button>
+      <button class="link danger-link" (click)="store.removeScene(store.editingScene())"><i class="bi bi-trash3"></i> {{ 'LAYOUT_PANEL.REMOVE_THIS_SCENE' | translate }}</button>
     } @else {
       @if (store.isPost()) {
         <p class="hint">
-          Cambia de diseño durante el post: por ejemplo, una foto a pantalla completa que a los 3 s se convierte en el collage.
-          Con escenas se exporta como vídeo.
+          {{ 'LAYOUT_PANEL.CHANGE_LAYOUT_DURING_THE_POST_FOR' | translate }}
         </p>
       } @else {
         <p class="hint">
-          Cambia de diseño durante la historia: por ejemplo, una foto a pantalla completa que a los 3 s se convierte en el collage.
-          Con escenas se exporta como vídeo.
+          {{ 'LAYOUT_PANEL.CHANGE_LAYOUT_DURING_THE_STORY_FOR' | translate }}
         </p>
       }
     }
 
     @if (!seg()?.focus) {
-    <div class="label">Diseños</div>
+    <div class="label">{{ 'LAYOUT_PANEL.LAYOUTS' | translate }}</div>
     <div class="presets grid" [style.--min.px]="box().min">
       @for (p of thumbs(); track p.preset.id) {
         <button
@@ -124,21 +123,21 @@ const TH = 64;
     <!-- Siempre en su sitio (sin uso con un creativo): así la lista de abajo no salta al elegir uno. -->
     <label class="switch-row" [class.off]="!!store.creative()">
       <input type="checkbox" [checked]="store.freeDividers()" [disabled]="!!store.creative()" (change)="store.setFreeDividers($any($event.target).checked)" />
-      <span>Mover cada celda por separado</span>
+      <span>{{ 'LAYOUT_PANEL.MOVE_EACH_CELL_SEPARATELY' | translate }}</span>
     </label>
     <!-- Alto fijo de dos líneas: al elegir un diseño creativo el texto se acorta y la lista no debe saltar. -->
     <p class="hint" style="min-height: 2lh">
       @if (store.creative()) {
-        Con un diseño creativo, sus líneas no se mueven.
+        {{ 'LAYOUT_PANEL.WITH_A_CREATIVE_LAYOUT_ITS_LINES' | translate }}
       } @else if (store.freeDividers()) {
-          Cada línea se parte en tramos: arrastra el de una celda para hacerla más alta o más ancha sin mover las demás (tipo viñetas de cómic).
+          {{ 'LAYOUT_PANEL.EACH_LINE_SPLITS_INTO_PIECES_DRAG' | translate }}
         } @else {
-          Al arrastrar una línea se mueve entera, y la rejilla sigue alineada.
+          {{ 'LAYOUT_PANEL.DRAGGING_A_LINE_MOVES_IT_ALL' | translate }}
       }
     </p>
 
     @if (creatives().length) {
-      <div class="label">Creativos</div>
+      <div class="label">{{ 'LAYOUT_PANEL.CREATIVE' | translate }}</div>
       <div class="presets grid" [style.--min.px]="box().min">
         @for (c of creatives(); track c.kind) {
           <button
@@ -158,12 +157,12 @@ const TH = 64;
         }
       </div>
       @if (store.creative()) {
-        <p class="hint">Vuelve a tocar el mismo para generar otra variación.</p>
+        <p class="hint">{{ 'LAYOUT_PANEL.TAP_IT_AGAIN_TO_GENERATE_ANOTHER' | translate }}</p>
       }
     }
 
     @if (!store.creative()) {
-      <div class="label">Forma de las celdas</div>
+      <div class="label">{{ 'LAYOUT_PANEL.CELL_SHAPE' | translate }}</div>
       <div class="shapes">
         @for (sh of shapes; track sh.id) {
           <button class="shape" [class.active]="(store.style().shape ?? 'rect') === sh.id" [attr.aria-pressed]="(store.style().shape ?? 'rect') === sh.id" (click)="store.setShape(sh.id)">
@@ -175,7 +174,7 @@ const TH = 64;
     }
 
     @if (twoBlocks() && !store.creative()) {
-      <div class="label">Proporción</div>
+      <div class="label">{{ 'COMMON.RATIO' | translate }}</div>
       <div class="chips">
         @for (r of ratios; track r.v) {
           <button class="chip" [class.active]="isRatio(r.v)" [attr.aria-pressed]="isRatio(r.v)" (click)="store.setRootRatio(r.v)">{{ r.label }}</button>
@@ -186,7 +185,7 @@ const TH = 64;
     @if (!store.creative()) {
     <div class="actions">
       <p-button
-        label="Girar diseño"
+        [label]="'LAYOUT_PANEL.ROTATE_LAYOUT' | translate"
         icon="bi bi-arrow-repeat"
         severity="secondary"
         size="small"
@@ -194,7 +193,7 @@ const TH = 64;
         (onClick)="store.rotateLayout()"
       />
       <p-button
-        label="Igualar"
+        [label]="'LAYOUT_PANEL.EQUALIZE' | translate"
         icon="bi bi-distribute-vertical"
         severity="secondary"
         size="small"
@@ -207,8 +206,7 @@ const TH = 64;
     <app-templates-section />
 
     <p class="hint">
-      Arrastra las barras blancas para cambiar el tamaño. Pellizca una foto para ampliarla o girarla, y tócala dos veces para que vuelva a llenar su hueco.
-      Mantén pulsada una celda y arrástrala encima de otra para intercambiarlas; tócala para ver sus opciones.
+      {{ 'LAYOUT_PANEL.DRAG_THE_WHITE_BARS_TO_RESIZE' | translate }}
     </p>
   `,
   styleUrl: './panels.scss',
@@ -220,9 +218,9 @@ export class LayoutPanel {
   readonly TW = TW;
   readonly TH = TH;
   readonly transitions = [
-    { label: 'Corte', value: 'cut' },
-    { label: 'Fundido', value: 'fade' },
-    { label: 'Movimiento', value: 'morph' },
+    { get label() { return tr('LAYOUT_PANEL.CUT'); }, value: 'cut' },
+    { get label() { return tr('LAYOUT_PANEL.FADE'); }, value: 'fade' },
+    { get label() { return tr('COMMON.MOTION'); }, value: 'morph' },
   ];
   /** Escena que se edita (null si la historia no tiene escenas). */
   readonly seg = computed(() => {
@@ -284,7 +282,7 @@ export class LayoutPanel {
   presetLabel(p: { rects: { x: number; y: number; w: number; h: number }[] }, i: number) {
     const rows = new Set(p.rects.map((r) => Math.round(r.y))).size;
     const cols = new Set(p.rects.map((r) => Math.round(r.x))).size;
-    return `${tr('Diseño')} ${i + 1} · ${p.rects.length} ${tr(p.rects.length === 1 ? 'hueco' : 'huecos')} · ${rows} ${tr(rows === 1 ? 'fila' : 'filas')} · ${cols} ${tr(cols === 1 ? 'columna' : 'columnas')}`;
+    return `${tr('COMMON.LAYOUT')} ${i + 1} · ${p.rects.length} ${tr(p.rects.length === 1 ? 'LAYOUT_PANEL.SLOT' : 'LAYOUT_PANEL.SLOTS')} · ${rows} ${tr(rows === 1 ? 'LAYOUT_PANEL.ROW' : 'LAYOUT_PANEL.ROWS')} · ${cols} ${tr(cols === 1 ? 'LAYOUT_PANEL.COLUMN' : 'LAYOUT_PANEL.COLUMNS')}`;
   }
 
   readonly creatives = computed(() => {

@@ -1,3 +1,4 @@
+import { TranslatePipe } from '@ngx-translate/core';
 import { Component, computed, inject, signal } from '@angular/core';
 import { Button } from 'primeng/button';
 import { Dialog } from 'primeng/dialog';
@@ -16,12 +17,12 @@ const TH = 64;
 /** "Mis plantillas": guardar el diseño actual, aplicarlo y compartirlo por enlace o QR. */
 @Component({
   selector: 'app-templates-section',
-  imports: [Button, Dialog, InputText],
+  imports: [TranslatePipe, Button, Dialog, InputText],
   template: `
     <div class="label between">
-      <span><i class="bi bi-bookmark-star"></i> Mis plantillas</span>
+      <span><i class="bi bi-bookmark-star"></i> {{ 'TEMPLATES_SECTION.MY_TEMPLATES' | translate }}</span>
       @if (!naming()) {
-        <button class="link add" (click)="startNaming()"><i class="bi bi-plus"></i> Guardar este diseño</button>
+        <button class="link add" (click)="startNaming()"><i class="bi bi-plus"></i> {{ 'TEMPLATES_SECTION.SAVE_THIS_LAYOUT' | translate }}</button>
       }
     </div>
 
@@ -34,11 +35,11 @@ const TH = 64;
           (input)="name.set($any($event.target).value)"
           (keydown.enter)="save()"
           (keydown.escape)="cancelNaming()"
-          placeholder="Nombre de la plantilla"
+          [placeholder]="'TEMPLATES_SECTION.TEMPLATE_NAME' | translate"
           maxlength="40"
         />
-        <p-button label="Guardar" size="small" (onClick)="save()" />
-        <p-button icon="bi bi-x-lg" [text]="true" severity="secondary" size="small" (onClick)="cancelNaming()" ariaLabel="Cancelar" />
+        <p-button [label]="'TEMPLATES_SECTION.SAVE' | translate" size="small" (onClick)="save()" />
+        <p-button icon="bi bi-x-lg" [text]="true" severity="secondary" size="small" (onClick)="cancelNaming()" [ariaLabel]="'COMMON.CANCEL' | translate" />
       </div>
     }
 
@@ -53,23 +54,23 @@ const TH = 64;
                   <polygon [attr.points]="p" />
                 }
               </svg>
-              <span class="tpl-name" data-no-tr>{{ c.t.name }}</span>
-              <span class="tpl-meta">{{ c.t.count }} foto{{ c.t.count === 1 ? '' : 's' }} · {{ c.fmt }}</span>
+              <span class="tpl-name">{{ c.t.name }}</span>
+              <span class="tpl-meta">{{ (c.t.count === 1 ? 'TEMPLATES_SECTION.PHOTO' : 'TEMPLATES_SECTION.PHOTOS') | translate: { p1: c.t.count, p2: c.fmt } }}</span>
             </button>
             <div class="tpl-actions">
-              <button (click)="openShare(c.t)" [attr.aria-label]="tr('Compartir plantilla') + ': ' + c.t.name" [title]="tr('Compartir plantilla')" data-no-tr><i [class]="shareIcon"></i></button>
-              <button (click)="store.deleteTemplate(c.t.id)" [attr.aria-label]="tr('Borrar plantilla') + ': ' + c.t.name" [title]="tr('Borrar plantilla')" data-no-tr><i class="bi bi-trash3"></i></button>
+              <button (click)="openShare(c.t)" [attr.aria-label]="tr('TEMPLATES_SECTION.SHARE_TEMPLATE') + ': ' + c.t.name" [title]="tr('TEMPLATES_SECTION.SHARE_TEMPLATE')"><i [class]="shareIcon"></i></button>
+              <button (click)="store.deleteTemplate(c.t.id)" [attr.aria-label]="tr('TEMPLATES_SECTION.DELETE_TEMPLATE') + ': ' + c.t.name" [title]="tr('TEMPLATES_SECTION.DELETE_TEMPLATE')"><i class="bi bi-trash3"></i></button>
             </div>
           </div>
         }
       </div>
-      <p class="hint">Las plantillas guardan el diseño, no las fotos. Solo se aplican con el mismo número de fotos y el mismo formato.</p>
+      <p class="hint">{{ 'TEMPLATES_SECTION.TEMPLATES_SAVE_THE_LAYOUT_NOT_THE' | translate }}</p>
     } @else if (!naming()) {
-      <p class="hint">Guarda un diseño que te guste (huecos, barras, formas, fondo…) para usarlo con otras fotos.</p>
+      <p class="hint">{{ 'TEMPLATES_SECTION.SAVE_A_LAYOUT_YOU_LIKE_CELLS' | translate }}</p>
     }
 
     <p-dialog
-      [header]="tr('Compartir «{}»').replace('{}', sharing()?.name ?? '')"
+      [header]="tr('TEMPLATES_SECTION.SHARE', { p1: sharing()?.name ?? '' })"
       [visible]="!!sharing()"
       (visibleChange)="!$event && sharing.set(null)"
       [modal]="true"
@@ -79,18 +80,18 @@ const TH = 64;
       [style]="{ width: 'min(380px, 94vw)' }"
     >
       <div class="share-body">
-        <p class="hint">Escanéalo o abre el enlace en otro dispositivo y la plantilla se guardará allí. No lleva fotos, solo el diseño.</p>
+        <p class="hint">{{ 'TEMPLATES_SECTION.SCAN_IT_OR_OPEN_THE_LINK' | translate }}</p>
         @if (qr()) {
-          <img class="qr" [src]="qr()" alt="Código QR de la plantilla" />
+          <img class="qr" [src]="qr()" [alt]="'TEMPLATES_SECTION.TEMPLATE_QR_CODE' | translate" />
         }
         <div class="share-actions">
-          <p-button label="Copiar enlace" icon="bi bi-copy" severity="secondary" [outlined]="true" (onClick)="copy()" />
+          <p-button [label]="'COMMON.COPY_LINK' | translate" icon="bi bi-copy" severity="secondary" [outlined]="true" (onClick)="copy()" />
           @if (canShareLink) {
-            <p-button label="Compartir" [icon]="shareIcon" (onClick)="shareLink()" />
+            <p-button [label]="'COMMON.SHARE' | translate" [icon]="shareIcon" (onClick)="shareLink()" />
           }
         </div>
         @if (copied()) {
-          <div class="hint center">Enlace copiado</div>
+          <div class="hint center">{{ 'COMMON.LINK_COPIED' | translate }}</div>
         }
       </div>
     </p-dialog>
@@ -237,7 +238,7 @@ export class TemplatesSection {
   });
 
   startNaming() {
-    this.name.set(tr('Mi diseño {}').replace('{}', String(this.store.templates().length + 1)));
+    this.name.set(tr('TEMPLATES_SECTION.MY_LAYOUT', { p1: String(this.store.templates().length + 1) }));
     this.naming.set(true);
     // El foco va al nombre (también con teclado), con el texto elegido para escribir encima.
     setTimeout(() => {
@@ -289,7 +290,7 @@ export class TemplatesSection {
     const t = this.sharing();
     if (!t) return;
     try {
-      await navigator.share({ title: tr('Plantilla de tesela: {}').replace('{}', t.name), url: templateLink(t) });
+      await navigator.share({ title: tr('TEMPLATES_SECTION.TESELA_TEMPLATE', { p1: t.name }), url: templateLink(t) });
     } catch {
       /* cancelado */
     }

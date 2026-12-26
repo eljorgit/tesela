@@ -1,5 +1,5 @@
 <header class="topbar">
-  <p-button icon="bi bi-chevron-left" [text]="true" [rounded]="true" severity="secondary" (onClick)="back()" ariaLabel="Volver a la portada" />
+  <p-button icon="bi bi-chevron-left" [text]="true" [rounded]="true" severity="secondary" (onClick)="back()" [ariaLabel]="'EDITOR.BACK_TO_HOME' | translate" />
   <div class="brand">
     <span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
     tesela
@@ -12,7 +12,7 @@
     severity="secondary"
     [disabled]="!store.canUndo()"
     (onClick)="store.undo()"
-    ariaLabel="Deshacer"
+    [ariaLabel]="'COMMON.UNDO' | translate"
    
   />
   <p-button
@@ -22,7 +22,7 @@
     severity="secondary"
     [disabled]="!store.canRedo()"
     (onClick)="store.redo()"
-    ariaLabel="Rehacer"
+    [ariaLabel]="'COMMON.REDO' | translate"
   />
   <span class="count">{{ store.media().length }}/{{ max }}</span>
   <p-button
@@ -33,7 +33,7 @@
     [disabled]="store.media().length >= max || store.loading()"
     [loading]="store.loading()"
     (onClick)="pick(add, remoteAdd)"
-    ariaLabel="Añadir fotos o vídeos"
+    [ariaLabel]="'EDITOR.ADD_PHOTOS_OR_VIDEOS' | translate"
   />
   <p-button
     data-track="editor-qr-send"
@@ -43,7 +43,7 @@
     severity="secondary"
     [disabled]="store.media().length >= max"
     (onClick)="store.receiveInto(null)"
-    ariaLabel="Añadir desde otro dispositivo"
+    [ariaLabel]="'EDITOR.ADD_FROM_ANOTHER_DEVICE' | translate"
   />
   <p-button
     icon="bi bi-play-btn"
@@ -52,12 +52,12 @@
     severity="secondary"
     data-track="preview"
     (onClick)="store.previewing.set(true)"
-    ariaLabel="Previsualizar a pantalla completa"
+    [ariaLabel]="'EDITOR.FULL_SCREEN_PREVIEW' | translate"
   />
   <p-button
     data-track="open-export"
-    label="Exportar"
-    ariaLabel="Exportar"
+    [label]="'COMMON.EXPORT' | translate"
+    [ariaLabel]="'COMMON.EXPORT' | translate"
     [icon]="store.isVideo() ? 'bi bi-film' : 'bi bi-image'"
     size="small"
     styleClass="export-btn"
@@ -75,10 +75,10 @@
     <app-stage />
     <!-- Zoom de la vista: no cambia el resultado -->
     <div class="zoombar" (pointerdown)="$event.stopPropagation()">
-      <button (click)="store.setViewZoom(store.viewZoom() / 1.25)" [disabled]="store.viewZoom() <= 1" aria-label="Alejar"><i class="bi bi-dash"></i></button>
+      <button (click)="store.setViewZoom(store.viewZoom() / 1.25)" [disabled]="store.viewZoom() <= 1" [attr.aria-label]="'EDITOR.ZOOM_OUT' | translate"><i class="bi bi-dash"></i></button>
       <input type="range" min="100" max="400" step="5" [value]="store.viewZoom() * 100" (input)="store.setViewZoom(+$any($event.target).value / 100)" aria-label="Zoom" />
-      <button (click)="store.setViewZoom(store.viewZoom() * 1.25)" [disabled]="store.viewZoom() >= 4" aria-label="Acercar"><i class="bi bi-plus"></i></button>
-      <button class="pct" (click)="store.setViewZoom(1)" title="Ver entero">{{ (store.viewZoom() * 100).toFixed(0) }}%</button>
+      <button (click)="store.setViewZoom(store.viewZoom() * 1.25)" [disabled]="store.viewZoom() >= 4" [attr.aria-label]="'EDITOR.ZOOM_IN' | translate"><i class="bi bi-plus"></i></button>
+      <button class="pct" (click)="store.setViewZoom(1)" [title]="'EDITOR.FIT_TO_SCREEN' | translate">{{ (store.viewZoom() * 100).toFixed(0) }}%</button>
     </div>
   </section>
 
@@ -87,7 +87,7 @@
       class="resizer"
       role="separator"
       aria-orientation="vertical"
-      aria-label="Cambiar el ancho del panel"
+      [attr.aria-label]="'EDITOR.RESIZE_THE_PANEL' | translate"
       (pointerdown)="resizeDown($event)"
       (dblclick)="setSideFrac(0.3)"
       tabindex="0"
@@ -99,7 +99,7 @@
     <button
       class="collapse"
       (click)="toggleCollapsed()"
-      [attr.aria-label]="collapsed() ? 'Mostrar el panel' : 'Ocultar el panel'"
+      [attr.aria-label]="collapsed() ? ('EDITOR.SHOW_THE_PANEL' | translate) : ('EDITOR.HIDE_THE_PANEL' | translate)"
       [attr.aria-expanded]="!collapsed()"
     >
       <i [class]="collapsed() ? 'bi bi-chevron-up' : 'bi bi-chevron-down'"></i>
@@ -111,9 +111,9 @@
           [rounded]="true"
           size="small"
           (onClick)="store.toggle()"
-          [ariaLabel]="store.playing() ? 'Pausa' : 'Reproducir'"
+          [ariaLabel]="store.playing() ? ('COMMON.PAUSE' | translate) : ('EDITOR.PLAY' | translate)"
         />
-        <app-slider class="scrub" label="Reproducción (segundos)" [valueText]="secText" [min]="0" [max]="store.duration()" [step]="0.01" [ngModel]="store.time()" (ngModelChange)="onSeek($event)" />
+        <app-slider class="scrub" [label]="'EDITOR.PLAYBACK_SECONDS' | translate" [valueText]="secText" [min]="0" [max]="store.duration()" [step]="0.01" [ngModel]="store.time()" (ngModelChange)="onSeek($event)" />
         <span class="time">{{ fmt(store.time()) }} / {{ fmt(store.duration()) }}</span>
       </div>
     }

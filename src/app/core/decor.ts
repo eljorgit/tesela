@@ -6,7 +6,7 @@
  * - Los marcos con hueco llevan dentro la foto elegida, recortada a la forma del hueco.
  */
 import { HOLDERS, HolderDef, holePath } from './holders';
-import { tr } from './i18n';
+import { tr, trDrawing } from './i18n';
 import { STICKERS, StickerDef } from './stickers';
 
 export interface SvgText {
@@ -50,7 +50,7 @@ export function splitTexts(svg: string): { art: string; texts: SvgText[] } {
       opacity: attr(a, 'opacity') ? +attr(a, 'opacity')! : undefined,
       rotate: rot ? [+rot[1], +rot[2], +rot[3]] : undefined,
       // Los textos de ejemplo (postal, portada de revista…) salen en el idioma de la página.
-      content: tr(decode(content)),
+      content: trDrawing(decode(content)),
     });
     return '';
   });
@@ -293,7 +293,7 @@ export function holderCanvas(id: string, o: DecorOptions, empty: boolean): Promi
       ctx.font = `600 ${Math.min(hole.w, hole.h) * 0.09}px Inter, sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('+ foto', hole.x + hole.w / 2, hole.y + hole.h / 2);
+      ctx.fillText(tr('COMMON.PHOTO'), hole.x + hole.w / 2, hole.y + hole.h / 2);
     }
     ctx.restore();
     ctx.drawImage(await svgImage(art), 0, 0, c.width, c.height);
@@ -356,7 +356,7 @@ function fitSvgTexts(svg: string) {
 /** Los textos de un dibujo, en el idioma de la página. */
 function trSvg(svg: string) {
   return svg.replace(/(<text[^>]*>)([^<]*)(<\/text>)/g, (_m, a: string, c: string, b: string) =>
-    a + tr(decode(c)).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') + b,
+    a + trDrawing(decode(c)).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') + b,
   );
 }
 export function holderThumb(h: HolderDef) {

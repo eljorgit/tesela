@@ -1,3 +1,4 @@
+import { TranslatePipe } from '@ngx-translate/core';
 import { LayerShape, shapeSvgPath } from '../../../core/crop-shape';
 import { customText, holderDef, stickerDef } from '../../../core/decor';
 import {
@@ -39,6 +40,7 @@ const SNAPS = [1 / 4, 1 / 3, 1 / 2, 2 / 3, 3 / 4];
 
 @Component({
   selector: 'app-stage',
+  imports: [TranslatePipe],
   host: { '(pointerdown)': 'onBackgroundDown($event)' },
   templateUrl: './stage.html',
   styleUrl: './stage.scss',
@@ -48,9 +50,9 @@ export class Stage implements AfterViewInit, OnDestroy {
 
   /** El nombre de una capa suelta, como en Capas («Pelota de béisbol», «Marco Polaroid», «Foto»). */
   stickerName(s: { kind?: string; decoId?: string; cut?: boolean; texts?: (string | null)[] | null }) {
-    if (s.kind === 'deco') return customText(s.texts) ?? tr(stickerDef(s.decoId!)?.label ?? 'Pegatina');
-    if (s.kind === 'holder') return tr(holderDef(s.decoId!)?.label ?? 'Marco');
-    return tr(s.cut ? 'Foto sin fondo' : 'Foto encima');
+    if (s.kind === 'deco') return customText(s.texts) ?? stickerDef(s.decoId!)?.label ?? tr('COMMON.STICKER');
+    if (s.kind === 'holder') return holderDef(s.decoId!)?.label ?? tr('COMMON.FRAME');
+    return tr(s.cut ? 'COMMON.CUT_OUT_PHOTO' : 'STAGE.PHOTO_ON_TOP');
   }
   readonly store = inject(EditorStore);
   private host = inject(ElementRef<HTMLElement>);
@@ -841,34 +843,34 @@ export class Stage implements AfterViewInit, OnDestroy {
         const s = st.stickers().find((x) => x.id === id);
         st.selectSticker(id);
         items.push(
-          { label: 'Traer al frente', icon: 'bi-front', run: () => st.stickerToEdge(id, true) },
-          { label: 'Delante', icon: 'bi-chevron-up', run: () => st.reorderSticker(id, 1) },
-          { label: 'Detrás', icon: 'bi-chevron-down', run: () => st.reorderSticker(id, -1) },
-          { label: 'Enviar al fondo', icon: 'bi-back', run: () => st.stickerToEdge(id, false) },
+          { label: tr('STAGE.BRING_TO_FRONT'), icon: 'bi-front', run: () => st.stickerToEdge(id, true) },
+          { label: tr('COMMON.FORWARD'), icon: 'bi-chevron-up', run: () => st.reorderSticker(id, 1) },
+          { label: tr('COMMON.BACKWARD'), icon: 'bi-chevron-down', run: () => st.reorderSticker(id, -1) },
+          { label: tr('STAGE.SEND_TO_BACK'), icon: 'bi-back', run: () => st.stickerToEdge(id, false) },
           { sep: true },
-          { label: 'Duplicar', icon: 'bi-copy', run: () => st.duplicateSticker(id) },
+          { label: tr('COMMON.DUPLICATE'), icon: 'bi-copy', run: () => st.duplicateSticker(id) },
         );
         if (!s?.kind || s.kind === 'photo') {
           items.push(
-            { label: 'Recortar…', icon: 'bi-crop', run: () => st.request('crop', id) },
-            { label: 'Quitar el fondo…', icon: 'bi-scissors', run: () => st.request('cut', id) },
+            { label: tr('STAGE.CROP'), icon: 'bi-crop', run: () => st.request('crop', id) },
+            { label: tr('STAGE.REMOVE_BACKGROUND'), icon: 'bi-scissors', run: () => st.request('cut', id) },
           );
         }
-        items.push({ label: 'Girar a 0°', icon: 'bi-arrow-counterclockwise', run: () => st.updateSticker(id, { rotation: 0 }) });
-        items.push({ sep: true }, { label: 'Quitar', icon: 'bi-trash3', danger: true, run: () => st.removeSticker(id) });
+        items.push({ label: tr('STAGE.RESET_ROTATION'), icon: 'bi-arrow-counterclockwise', run: () => st.updateSticker(id, { rotation: 0 }) });
+        items.push({ sep: true }, { label: tr('COMMON.REMOVE'), icon: 'bi-trash3', danger: true, run: () => st.removeSticker(id) });
       } else if (b?.t) {
         const id = b.t.id;
         st.selectText(id);
         items.push(
-          { label: 'Traer al frente', icon: 'bi-front', run: () => st.textToEdge(id, true) },
-          { label: 'Delante', icon: 'bi-chevron-up', run: () => st.reorderText(id, 1) },
-          { label: 'Detrás', icon: 'bi-chevron-down', run: () => st.reorderText(id, -1) },
-          { label: 'Enviar al fondo', icon: 'bi-back', run: () => st.textToEdge(id, false) },
+          { label: tr('STAGE.BRING_TO_FRONT'), icon: 'bi-front', run: () => st.textToEdge(id, true) },
+          { label: tr('COMMON.FORWARD'), icon: 'bi-chevron-up', run: () => st.reorderText(id, 1) },
+          { label: tr('COMMON.BACKWARD'), icon: 'bi-chevron-down', run: () => st.reorderText(id, -1) },
+          { label: tr('STAGE.SEND_TO_BACK'), icon: 'bi-back', run: () => st.textToEdge(id, false) },
           { sep: true },
-          { label: 'Duplicar', icon: 'bi-copy', run: () => st.duplicateText(id) },
-          { label: 'Girar a 0°', icon: 'bi-arrow-counterclockwise', run: () => st.updateText(id, { rotation: 0 }) },
+          { label: tr('COMMON.DUPLICATE'), icon: 'bi-copy', run: () => st.duplicateText(id) },
+          { label: tr('STAGE.RESET_ROTATION'), icon: 'bi-arrow-counterclockwise', run: () => st.updateText(id, { rotation: 0 }) },
           { sep: true },
-          { label: 'Quitar', icon: 'bi-trash3', danger: true, run: () => st.removeText(id) },
+          { label: tr('COMMON.REMOVE'), icon: 'bi-trash3', danger: true, run: () => st.removeText(id) },
         );
       }
     } else {
@@ -879,16 +881,16 @@ export class Stage implements AfterViewInit, OnDestroy {
         st.select(m.id);
         if (m.kind === 'image' && !m.frameOf) {
           items.push(
-            { label: 'Quitar el fondo…', icon: 'bi-scissors', run: () => st.request('cut', m.id) },
-            { label: 'Poner encima, sin fondo', icon: 'bi-layers', run: () => st.request('cut', 'top:' + m.id) },
+            { label: tr('STAGE.REMOVE_BACKGROUND'), icon: 'bi-scissors', run: () => st.request('cut', m.id) },
+            { label: tr('COMMON.PUT_ON_TOP_CUT_OUT'), icon: 'bi-layers', run: () => st.request('cut', 'top:' + m.id) },
           );
         }
         items.push(
-          { label: m.smart === true ? 'Quitar el encuadre automático' : 'Encuadrar esta', icon: 'bi-magic', run: () => st.setSmart(m.id, m.smart !== true) },
-          { label: 'Ajustar / Rellenar', icon: 'bi-arrows-angle-expand', run: () => st.toggleFill(m.id) },
-          { label: 'Girar 90°', icon: 'bi-arrow-clockwise', run: () => st.rotate90(m.id) },
+          { label: m.smart === true ? tr('STAGE.REMOVE_AUTO_FRAMING') : tr('COMMON.FRAME_THIS_ONE'), icon: 'bi-magic', run: () => st.setSmart(m.id, m.smart !== true) },
+          { label: tr('STAGE.FIT_FILL'), icon: 'bi-arrows-angle-expand', run: () => st.toggleFill(m.id) },
+          { label: tr('COMMON.ROTATE_90'), icon: 'bi-arrow-clockwise', run: () => st.rotate90(m.id) },
           { sep: true },
-          { label: 'Quitar del collage', icon: 'bi-trash3', danger: true, run: () => st.removeMedia(m.id) },
+          { label: tr('COMMON.REMOVE_FROM_COLLAGE'), icon: 'bi-trash3', danger: true, run: () => st.removeMedia(m.id) },
         );
       }
     }
@@ -1062,8 +1064,8 @@ export class Stage implements AfterViewInit, OnDestroy {
   /** Nombre de cada celda para el lector de pantalla: «Foto 2 de 4». */
   cellLabel(c: { id: string; kind?: string }, i: number) {
     const n = this.cells().length;
-    const what = c.kind === 'video' ? tr('Vídeo') : tr('Foto');
-    return `${what} ${i + 1} ${tr('de')} ${n}`;
+    const what = c.kind === 'video' ? tr('COMMON.VIDEO') : tr('COMMON.PHOTO_2');
+    return `${what} ${i + 1} ${tr('STAGE.OF')} ${n}`;
   }
 
   /** Teclado en una celda: Intro o Espacio la elige; Alt + flechas la cambia de sitio con la de al lado. */

@@ -3,11 +3,10 @@ import { PRIMEUI_LICENSE } from './app/license.generated';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { appConfig } from './app/app.config';
 import { App } from './app/app';
-import { startTranslation } from './app/core/i18n';
+import { LANG, loadLang } from './app/core/i18n';
 import { startPages } from './app/core/pages';
 import { listenForInstall } from './app/core/install';
 
-startTranslation();
 startPages();
 // Antes de arrancar: el aviso de instalación del navegador llega muy pronto.
 listenForInstall();
@@ -29,6 +28,7 @@ async function runtimeLicense(): Promise<string> {
   }
 }
 
-runtimeLicense()
-  .then((key) => bootstrapApplication(App, appConfig(key)))
+// Antes de arrancar, el diccionario del idioma de la página (los textos salen ya traducidos).
+Promise.all([runtimeLicense(), loadLang(LANG)])
+  .then(([key]) => bootstrapApplication(App, appConfig(key)))
   .catch((err) => console.error(err));

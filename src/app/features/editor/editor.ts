@@ -1,3 +1,5 @@
+import { TranslatePipe } from '@ngx-translate/core';
+import { tr } from '../../core/i18n';
 import { openPicker } from '../../core/pick';
 import { Component, HostListener, inject, signal, ElementRef, effect, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -27,7 +29,7 @@ function readCollapsed() {
 
 @Component({
   selector: 'app-editor',
-  imports: [FormsModule, Button, AppSlider, Stage, LayoutPanel, StylePanel, TextPanel, AudioPanel, CellPanel, ExportDialog, Preview, ReceiveDialog, StoryStrip, Organizer],
+  imports: [TranslatePipe, FormsModule, Button, AppSlider, Stage, LayoutPanel, StylePanel, TextPanel, AudioPanel, CellPanel, ExportDialog, Preview, ReceiveDialog, StoryStrip, Organizer],
   templateUrl: './editor.html',
   styleUrl: './editor.scss',
 })
@@ -101,11 +103,11 @@ export class Editor {
   }
 
   readonly tabs: { id: PanelTab; icon: string; label: string }[] = [
-    { id: 'layouts', icon: 'bi-grid-1x2', label: 'Diseño' },
-    { id: 'style', icon: 'bi-palette2', label: 'Fondo' },
-    { id: 'text', icon: 'bi-layers', label: 'Encima' },
-    { id: 'audio', icon: 'bi-music-note-beamed', label: 'Sonido' },
-    { id: 'cell', icon: 'bi-bounding-box-circles', label: 'Selección' },
+    { id: 'layouts', icon: 'bi-grid-1x2', get label() { return tr('COMMON.LAYOUT'); } },
+    { id: 'style', icon: 'bi-palette2', get label() { return tr('COMMON.BACKGROUND'); } },
+    { id: 'text', icon: 'bi-layers', get label() { return tr('EDITOR.ON_TOP'); } },
+    { id: 'audio', icon: 'bi-music-note-beamed', get label() { return tr('COMMON.SOUND'); } },
+    { id: 'cell', icon: 'bi-bounding-box-circles', get label() { return tr('EDITOR.SELECTION'); } },
   ];
 
   /** En el móvil, el panel de abajo se puede plegar para ver el lienzo más grande. */

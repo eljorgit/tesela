@@ -1,3 +1,4 @@
+import { TranslatePipe } from '@ngx-translate/core';
 import { Component, computed, signal } from '@angular/core';
 import { Button } from 'primeng/button';
 import { Dialog } from 'primeng/dialog';
@@ -6,24 +7,24 @@ import { IS_IOS, canPrompt, dismissInstall, dismissedRecently, installed, iosHel
 /** Aviso para instalar tesela como app (abajo, en la portada). */
 @Component({
   selector: 'app-install-banner',
-  imports: [Button, Dialog],
+  imports: [TranslatePipe, Button, Dialog],
   template: `
     @if (show()) {
-      <div class="banner" role="dialog" aria-label="Instalar tesela">
+      <div class="banner" role="dialog" [attr.aria-label]="'INSTALL_BANNER.INSTALL_TESELA' | translate">
         <span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
         <div class="txt">
-          <b>Instala tesela como app</b>
-          <small>Se abre a pantalla completa y funciona sin conexión.</small>
+          <b>{{ 'INSTALL_BANNER.INSTALL_TESELA_AS_AN_APP' | translate }}</b>
+          <small>{{ 'INSTALL_BANNER.OPENS_FULL_SCREEN_AND_WORKS_OFFLINE' | translate }}</small>
         </div>
-        <p-button label="Instalar" size="small" (onClick)="install()" />
-        <button class="x" (click)="close()" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button>
+        <p-button [label]="'COMMON.INSTALL' | translate" size="small" (onClick)="install()" />
+        <button class="x" (click)="close()" [attr.aria-label]="'COMMON.CLOSE' | translate"><i class="bi bi-x-lg"></i></button>
       </div>
     }
-    <p-dialog header="Instalar en iPhone o iPad" [visible]="iosHelp()" (visibleChange)="iosHelp.set($event)" appendTo="body" [modal]="true" [draggable]="false" [resizable]="false" [style]="{ width: 'min(360px, 92vw)' }">
+    <p-dialog [header]="'INSTALL_BANNER.INSTALL_ON_IPHONE_OR_IPAD' | translate" [visible]="iosHelp()" (visibleChange)="iosHelp.set($event)" appendTo="body" [modal]="true" [draggable]="false" [resizable]="false" [style]="{ width: 'min(360px, 92vw)' }">
       <ol class="steps">
-        <li>Abre esta página en <b>Safari</b>.</li>
-        <li>Pulsa <b>Compartir</b> <i class="bi bi-box-arrow-up"></i>, abajo (o arriba en el iPad).</li>
-        <li>Elige <b>Añadir a pantalla de inicio</b> <i class="bi bi-plus-square"></i>.</li>
+        <li>{{ 'INSTALL_BANNER.OPEN_THIS_PAGE_IN' | translate }} <b>Safari</b>.</li>
+        <li>{{ 'INSTALL_BANNER.TAP' | translate }} <b>{{ 'COMMON.SHARE' | translate }}</b> <i class="bi bi-box-arrow-up"></i>{{ 'INSTALL_BANNER.AT_THE_BOTTOM_OR_TOP_ON' | translate }}</li>
+        <li>{{ 'INSTALL_BANNER.CHOOSE' | translate }} <b>{{ 'INSTALL_BANNER.ADD_TO_HOME_SCREEN' | translate }}</b> <i class="bi bi-plus-square"></i>.</li>
       </ol>
     </p-dialog>
   `,

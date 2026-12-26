@@ -172,7 +172,7 @@ scripts/
 
 **Capturas de las guías:** se rehacen solas al publicar. `scripts/guide-shots.mjs` abre la app recién compilada, repite cada paso en móvil y en ordenador, en los dos idiomas, y marca los controles. Si un control ya no está, se publican las de `public/guides/` y el CI deja un aviso con la guía que hay que revisar. En local: `npm run build` y `npm run guide-shots` (necesita `PRIMEUI_LICENSE`), o sobre la web publicada con `npm run guide-shots -- --url=https://tesela.malvioapps.com`.
 
-**Idiomas:** español en `/` e inglés en `/en/` (`/es/` redirige a `/`). Los textos en inglés están en `src/app/core/i18n-en.ts`.
+**Idiomas:** español en `/` e inglés en `/en/` (`/es/` redirige a `/`). Los textos de la app están en `public/i18n/es.json` y `en.json` (ngx-translate, una clave por texto, agrupadas por pantalla); `npm run build` comprueba antes que los dos idiomas tienen las mismas claves y que el código no usa ninguna que no exista (`scripts/i18n-check.mjs`). La portada y las guías se generan con sus textos en `scripts/landing.mjs` y `scripts/guides.mjs`.
 
 ## Licencia y colaborar
 

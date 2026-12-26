@@ -1,3 +1,4 @@
+import { TranslatePipe } from '@ngx-translate/core';
 import { Component, OnDestroy, OnInit, signal } from '@angular/core';
 import { Button } from 'primeng/button';
 import { ProgressBar } from 'primeng/progressbar';
@@ -16,25 +17,25 @@ interface Got {
 /** Pantalla del móvil tras escanear el QR de «Enviar a otro dispositivo»: recibe lo exportado. */
 @Component({
   selector: 'app-fetch',
-  imports: [Button, ProgressBar],
+  imports: [TranslatePipe, Button, ProgressBar],
   template: `
     <div class="wrap">
-      <a class="logo" [href]="home" aria-label="Ir a la pantalla principal de tesela">
+      <a class="logo" [href]="home" [attr.aria-label]="'COMMON.GO_TO_THE_TESELA_HOME_SCREEN' | translate">
         <span></span><span></span><span></span><span></span>
       </a>
-      <h1>Recibir de tesela</h1>
+      <h1>{{ 'FETCH.RECEIVE_FROM_TESELA' | translate }}</h1>
 
       @switch (state()) {
         @case ('connecting') {
-          <p class="muted"><i class="bi bi-arrow-repeat spin"></i> Conectando con el otro dispositivo…</p>
+          <p class="muted"><i class="bi bi-arrow-repeat spin"></i> {{ 'COMMON.CONNECTING_TO_THE_OTHER_DEVICE' | translate }}</p>
         }
         @case ('receiving') {
-          <p class="muted">Recibiendo {{ idx() + 1 }} de {{ total() }} · {{ pct() }}% · {{ eta() }}</p>
-          <p-progressbar [value]="pct()" [showValue]="false" aria-label="Progreso de la transferencia" class="bar" />
-          <p class="muted small">No cierres esta pantalla hasta que termine.</p>
+          <p class="muted">{{ 'COMMON.RECEIVING_OF' | translate: { p1: idx() + 1, p2: total(), p3: pct(), p4: eta() } }}</p>
+          <p-progressbar [value]="pct()" [showValue]="false" [attr.aria-label]="'COMMON.TRANSFER_PROGRESS' | translate" class="bar" />
+          <p class="muted small">{{ 'FETCH.DO_NOT_CLOSE_THIS_SCREEN_UNTIL' | translate }}</p>
         }
         @case ('done') {
-          <p class="ok"><i class="bi bi-check-circle-fill"></i> {{ files().length === 1 ? 'Recibido' : 'Recibidos ' + files().length + ' archivos' }}</p>
+          <p class="ok"><i class="bi bi-check-circle-fill"></i> {{ files().length === 1 ? ('FETCH.RECEIVED' | translate) : ('FETCH.FILES_RECEIVED' | translate: { p1: files().length }) }}</p>
           <div class="list">
             @for (f of files(); track f.url) {
               <div class="row">
@@ -43,23 +44,23 @@ interface Got {
                 } @else {
                   <video [src]="f.url" muted playsinline preload="metadata"></video>
                 }
-                <span class="name" data-no-tr>{{ f.file.name }}<small>{{ size(f.file.size) }}</small></span>
+                <span class="name">{{ f.file.name }}<small>{{ size(f.file.size) }}</small></span>
                 @if (canShare() && files().length > 1) {
-                  <button class="dl" (click)="share([f.file])" aria-label="Compartir"><i [class]="shareIcon"></i></button>
+                  <button class="dl" (click)="share([f.file])" [attr.aria-label]="'COMMON.SHARE' | translate"><i [class]="shareIcon"></i></button>
                 }
-                <a class="dl" [href]="f.url" [download]="f.file.name" aria-label="Descargar"><i class="bi bi-download"></i></a>
+                <a class="dl" [href]="f.url" [download]="f.file.name" [attr.aria-label]="'COMMON.DOWNLOAD' | translate"><i class="bi bi-download"></i></a>
               </div>
             }
           </div>
           @if (canShare()) {
-            <p-button [label]="files().length === 1 ? 'Compartir' : 'Compartir todo'" [icon]="shareIcon" size="large" (onClick)="share()" />
+            <p-button [label]="files().length === 1 ? ('COMMON.SHARE' | translate) : ('COMMON.SHARE_ALL' | translate)" [icon]="shareIcon" size="large" (onClick)="share()" />
             @if (shareError()) {
               <p class="share-err">{{ shareError() }}</p>
             }
-            <p class="muted small">Desde Compartir puedes abrirlo en Instagram o guardarlo en la galería.</p>
+            <p class="muted small">{{ 'FETCH.FROM_SHARE_YOU_CAN_OPEN_IT' | translate }}</p>
           }
           <p-button
-            [label]="files().length === 1 ? 'Descargar' : 'Descargar todo'"
+            [label]="files().length === 1 ? ('COMMON.DOWNLOAD' | translate) : ('COMMON.DOWNLOAD_ALL' | translate)"
             icon="bi bi-download"
             [severity]="canShare() ? 'secondary' : 'primary'"
             [outlined]="canShare()"
@@ -68,10 +69,10 @@ interface Got {
         }
         @case ('error') {
           <p class="error"><i class="bi bi-wifi-off"></i> {{ error() }}</p>
-          <p-button label="Reintentar" icon="bi bi-arrow-clockwise" severity="secondary" [outlined]="true" (onClick)="connect()" />
+          <p-button [label]="'COMMON.TRY_AGAIN' | translate" icon="bi bi-arrow-clockwise" severity="secondary" [outlined]="true" (onClick)="connect()" />
         }
       }
-      <a class="go-home" [href]="home"><i class="bi bi-house"></i> Crear una historia en este dispositivo</a>
+      <a class="go-home" [href]="home"><i class="bi bi-house"></i> {{ 'COMMON.CREATE_A_STORY_ON_THIS_DEVICE' | translate }}</a>
     </div>
   `,
   styles: `

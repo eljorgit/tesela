@@ -553,7 +553,7 @@ function drawOverlayFrame(ctx: Ctx2D, kind: string, W: number, H: number, u: num
     ctx.shadowColor = color;
     ctx.shadowBlur = fs * 0.5;
     const d = new Date();
-    const mon = (lang() === 'en' ? ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'] : ['ENE', 'FEB', 'MAR', 'ABR', 'MAY', 'JUN', 'JUL', 'AGO', 'SEP', 'OCT', 'NOV', 'DIC'])[d.getMonth()];
+    const mon = tr('RENDER.MONTHS').split(',')[d.getMonth()];
     ctx.fillText(`${mon} ${String(d.getDate()).padStart(2, '0')} ${d.getFullYear()}`, W - u * 0.07, H - u * 0.08);
     ctx.textAlign = 'left';
     ctx.fillText('AM 10:24', u * 0.07, H - u * 0.08);
@@ -1079,7 +1079,7 @@ export function renderScene(
         ctx.font = `600 ${Math.min(ho.w, ho.h) * 0.09}px Inter, sans-serif`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(tr('+ foto'), ho.x + ho.w / 2, ho.y + ho.h / 2);
+        ctx.fillText(tr('COMMON.PHOTO'), ho.x + ho.w / 2, ho.y + ho.h / 2);
       }
       ctx.restore();
     }

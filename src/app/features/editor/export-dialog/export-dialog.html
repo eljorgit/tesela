@@ -1,5 +1,5 @@
 <p-dialog
-  [header]="store.isPost() ? 'Exportar post' : 'Exportar historia'"
+  [header]="store.isPost() ? ('EXPORT_DIALOG.EXPORT_POST' | translate) : ('EXPORT_DIALOG.EXPORT_STORY' | translate)"
   [(visible)]="visible"
   [modal]="true"
   [draggable]="false"
@@ -12,7 +12,7 @@
 >
   <div class="body">
     <div class="field">
-      <label for="export-name">Nombre del archivo</label>
+      <label for="export-name">{{ 'EXPORT_DIALOG.FILE_NAME' | translate }}</label>
       <div class="name-row">
         <input
           id="export-name"
@@ -29,16 +29,16 @@
 
     @if (store.stories().length > 1) {
       <div class="field">
-        <label>Qué exportar</label>
-        <app-chips label="Qué exportar" [options]="scopeOptions()" [value]="scope()" (valueChange)="scope.set($event)" [disabled]="busy()" />
+        <label>{{ 'EXPORT_DIALOG.WHAT_TO_EXPORT' | translate }}</label>
+        <app-chips [label]="'EXPORT_DIALOG.WHAT_TO_EXPORT' | translate" [options]="scopeOptions()" [value]="scope()" (valueChange)="scope.set($event)" [disabled]="busy()" />
         @if (scope() === 'all') {
-          <span class="hint">Se exporta cada {{ store.unit() }} por separado, con el nombre seguido de su número.</span>
+          <span class="hint">{{ (store.isPost() ? 'EXPORT_DIALOG.EACH_POST_IS_EXPORTED_SEPARATELY_NAMED' : 'EXPORT_DIALOG.EACH_STORY_IS_EXPORTED_SEPARATELY_NAMED') | translate }}</span>
         }
       </div>
     }
 
     <div class="field">
-      <label id="exp-res">Resolución</label>
+      <label id="exp-res">{{ 'EXPORT_DIALOG.RESOLUTION' | translate }}</label>
       <p-select
         ariaLabelledBy="exp-res"
         [options]="resOptions()"
@@ -54,39 +54,39 @@
 
     @if (store.isVideo()) {
       <div class="field">
-        <label>Fotogramas</label>
-        <app-chips label="Fotogramas por segundo" [options]="fpsOptions" [value]="fps()" (valueChange)="fps.set($event)" [disabled]="busy()" />
+        <label>{{ 'EXPORT_DIALOG.FRAME_RATE' | translate }}</label>
+        <app-chips [label]="'EXPORT_DIALOG.FRAMES_PER_SECOND' | translate" [options]="fpsOptions" [value]="fps()" (valueChange)="fps.set($event)" [disabled]="busy()" />
       </div>
       <div class="field">
-        <label>Portada</label>
+        <label>{{ 'COMMON.COVER' | translate }}</label>
         <div class="cover-row">
           @if (store.story().cover != null) {
-            <span class="cover-t">En {{ n1(store.story().cover!) }} s</span>
-            <p-button label="Usar el momento actual" size="small" severity="secondary" [outlined]="true" (onClick)="setCover(true)" [disabled]="busy()" />
-            <p-button icon="bi bi-x-lg" size="small" severity="secondary" [text]="true" (onClick)="setCover(false)" [disabled]="busy()" ariaLabel="Quitar portada" />
+            <span class="cover-t">{{ 'EXPORT_DIALOG.AT_S' | translate: { p1: n1(store.story().cover!) } }}</span>
+            <p-button [label]="'EXPORT_DIALOG.USE_THE_CURRENT_MOMENT' | translate" size="small" severity="secondary" [outlined]="true" (onClick)="setCover(true)" [disabled]="busy()" />
+            <p-button icon="bi bi-x-lg" size="small" severity="secondary" [text]="true" (onClick)="setCover(false)" [disabled]="busy()" [ariaLabel]="'EXPORT_DIALOG.REMOVE_COVER' | translate" />
           } @else {
-            <span class="cover-t">Primer fotograma</span>
-            <p-button label="Usar el momento actual ({{ n1(store.time()) }} s)" size="small" severity="secondary" [outlined]="true" (onClick)="setCover(true)" [disabled]="busy()" />
+            <span class="cover-t">{{ 'EXPORT_DIALOG.FIRST_FRAME' | translate }}</span>
+            <p-button [label]="'EXPORT_DIALOG.USE_THE_CURRENT_MOMENT_S' | translate: { p1: n1(store.time()) }" size="small" severity="secondary" [outlined]="true" (onClick)="setCover(true)" [disabled]="busy()" />
           }
         </div>
-        <span class="hint">El vídeo empieza con ese instante, así la miniatura sale bonita, y además se guarda como imagen para elegirla de portada en Instagram.</span>
+        <span class="hint">{{ 'EXPORT_DIALOG.THE_VIDEO_STARTS_WITH_THAT_MOMENT' | translate }}</span>
       </div>
       <p class="note">
-        MP4 · H.264 · {{ bitrateLabel() }}{{ hasSound() ? ' · audio AAC 256 kbps' : ' · sin sonido' }}. Duración {{ n1(store.duration()) }} s.
+        {{ (hasSound() ? 'EXPORT_DIALOG.MP4_H_264_AAC_AUDIO_256' : 'EXPORT_DIALOG.MP4_H_264_NO_SOUND_DURATION') | translate: { p1: bitrateLabel(), p2: n1(store.duration()) } }}
         @if (!store.isPost() && store.duration() > 59.9) {
-          Instagram corta las historias de más de 60 s.
+          {{ 'EXPORT_DIALOG.INSTAGRAM_CUTS_STORIES_LONGER_THAN_60' | translate }}
         }
       </p>
     } @else {
       <div class="field">
-        <label id="exp-fmt">Formato</label>
+        <label id="exp-fmt">{{ 'COMMON.FORMAT' | translate }}</label>
         <app-chips labelledBy="exp-fmt" [options]="formatOptions" [value]="imageFormat()" (valueChange)="imageFormat.set($event)" [disabled]="busy()" />
       </div>
     }
 
     @if (busy()) {
       <div class="progress">
-        <p-progressbar [value]="progress()" [showValue]="false" aria-label="Progreso de la exportación" />
+        <p-progressbar [value]="progress()" [showValue]="false" [attr.aria-label]="'EXPORT_DIALOG.EXPORT_PROGRESS' | translate" />
         <div class="stage">{{ stage() }} · {{ progress() }}%{{ eta() ? ' · ' + eta() : '' }}</div>
       </div>
     }
@@ -97,24 +97,24 @@
 
     @if (batch().length && !busy()) {
       <div class="result">
-        <div class="ok"><i class="bi bi-check-circle-fill"></i> {{ batch().length }} archivos listos</div>
+        <div class="ok"><i class="bi bi-check-circle-fill"></i> {{ 'EXPORT_DIALOG.FILES_READY' | translate: { p1: batch().length } }}</div>
         @if (store.isPost() && store.slides() > 1) {
-          <span class="hint">Súbelos juntos y en este orden como carrusel: al deslizar, la imagen sigue de uno a otro.</span>
+          <span class="hint">{{ 'EXPORT_DIALOG.UPLOAD_THEM_TOGETHER_AND_IN_THIS' | translate }}</span>
         }
         @for (r of batch(); track r.url) {
           <div class="batch-row">
-            <span class="info"><span class="nm" [title]="r.name" data-no-tr>{{ shortName(r.name) }}</span><span class="sz">{{ r.info }}</span></span>
-            <a class="dl" data-track="download" [href]="r.url" [download]="r.name" [attr.aria-label]="tr('Descargar') + ' ' + r.name"><i class="bi bi-download"></i></a>
+            <span class="info"><span class="nm" [title]="r.name">{{ shortName(r.name) }}</span><span class="sz">{{ r.info }}</span></span>
+            <a class="dl" data-track="download" [href]="r.url" [download]="r.name" [attr.aria-label]="tr(('COMMON.DOWNLOAD' | translate)) + ' ' + r.name"><i class="bi bi-download"></i></a>
           </div>
           @for (w of r.warnings; track $index) {
             <div class="warn">{{ w }}</div>
           }
         }
         <div class="result-actions">
-          <p-button data-track="download-all" label="Descargar todo" icon="bi bi-download" (onClick)="downloadAll()" />
-          <p-button label="A otro dispositivo" icon="bi bi-qr-code" severity="secondary" [outlined]="true" (onClick)="openOffer()" />
+          <p-button data-track="download-all" [label]="'COMMON.DOWNLOAD_ALL' | translate" icon="bi bi-download" (onClick)="downloadAll()" />
+          <p-button [label]="'EXPORT_DIALOG.TO_ANOTHER_DEVICE' | translate" icon="bi bi-qr-code" severity="secondary" [outlined]="true" (onClick)="openOffer()" />
           @if (canShare()) {
-            <p-button data-track="share-all" label="Compartir todo" [icon]="shareIcon" severity="secondary" [outlined]="true" (onClick)="shareAll()" />
+            <p-button data-track="share-all" [label]="'COMMON.SHARE_ALL' | translate" [icon]="shareIcon" severity="secondary" [outlined]="true" (onClick)="shareAll()" />
           }
         </div>
       </div>
@@ -125,25 +125,25 @@
 
     @if (result(); as r) {
       <div class="result">
-        <div class="ok"><i class="bi bi-check-circle-fill"></i> Listo</div>
+        <div class="ok"><i class="bi bi-check-circle-fill"></i> {{ 'COMMON.DONE' | translate }}</div>
         <div class="info">{{ r.info }}</div>
         @for (w of r.warnings; track $index) {
           <div class="warn">{{ w }}</div>
         }
         @if (canShare()) {
           <div class="hint">
-            Con <b>Compartir</b> elige Instagram → {{ store.isPost() ? 'Publicación' : 'Historia' }} y se abre con el archivo cargado{{ isApple ? '; o «Guardar vídeo» para mandarlo a Fotos' : '' }}.
+            {{ 'EXPORT_DIALOG.WITH' | translate }} <b>{{ 'COMMON.SHARE' | translate }}</b> {{ (isApple ? (store.isPost() ? 'EXPORT_DIALOG.CHOOSE_INSTAGRAM_POST_AND_IT_OPENS_2' : 'EXPORT_DIALOG.CHOOSE_INSTAGRAM_STORY_AND_IT_OPENS_2') : store.isPost() ? 'EXPORT_DIALOG.CHOOSE_INSTAGRAM_POST_AND_IT_OPENS' : 'EXPORT_DIALOG.CHOOSE_INSTAGRAM_STORY_AND_IT_OPENS') | translate }}
           </div>
         }
         <div class="result-actions">
           <a class="p-button p-component download" data-track="download-one" [href]="r.url" [download]="r.name">
-            <i class="bi bi-download"></i><span>Descargar</span>
+            <i class="bi bi-download"></i><span>{{ 'COMMON.DOWNLOAD' | translate }}</span>
           </a>
-          <p-button label="A otro dispositivo" icon="bi bi-qr-code" severity="secondary" [outlined]="true" (onClick)="openOffer()" />
+          <p-button [label]="'EXPORT_DIALOG.TO_ANOTHER_DEVICE' | translate" icon="bi bi-qr-code" severity="secondary" [outlined]="true" (onClick)="openOffer()" />
           @if (canShare()) {
             <p-button
               data-track="share"
-              label="Compartir"
+              [label]="'COMMON.SHARE' | translate"
               [icon]="shareIcon"
               severity="secondary"
               [outlined]="true"
@@ -161,10 +161,10 @@
   @if ((result() || batch().length) && !busy()) {
     <!-- Compartir la propia web (no el collage) -->
     <div class="spread">
-      <span>¿Te gusta tesela? Compártela</span>
+      <span>{{ 'EXPORT_DIALOG.LIKE_TESELA_SHARE_IT' | translate }}</span>
       <button class="spread-btn" (click)="shareApp()">
         <i [class]="appCopied() ? 'bi bi-check2' : shareIcon"></i>
-        {{ appCopied() ? 'Enlace copiado' : 'Compartir tesela' }}
+        {{ appCopied() ? ('COMMON.LINK_COPIED' | translate) : ('EXPORT_DIALOG.SHARE_TESELA' | translate) }}
       </button>
     </div>
   }
@@ -173,12 +173,12 @@
 
   <ng-template #footer>
     @if (busy()) {
-      <p-button label="Cancelar" severity="secondary" [text]="true" (onClick)="cancel()" />
+      <p-button [label]="'COMMON.CANCEL' | translate" severity="secondary" [text]="true" (onClick)="cancel()" />
     } @else {
-      <p-button label="Cerrar" severity="secondary" [text]="true" (onClick)="close()" />
+      <p-button [label]="'COMMON.CLOSE' | translate" severity="secondary" [text]="true" (onClick)="close()" />
       <p-button
         data-track="export-start"
-        [label]="result() || batch().length ? 'Exportar de nuevo' : scope() === 'all' && store.stories().length > 1 ? 'Exportar todas' : 'Exportar'"
+        [label]="result() || batch().length ? ('EXPORT_DIALOG.EXPORT_AGAIN' | translate) : scope() === 'all' && store.stories().length > 1 ? ('EXPORT_DIALOG.EXPORT_ALL' | translate) : ('COMMON.EXPORT' | translate)"
         [icon]="result() || batch().length ? 'bi bi-arrow-repeat' : store.isVideo() ? 'bi bi-film' : 'bi bi-image'"
         [severity]="result() || batch().length ? 'secondary' : 'primary'"
         [outlined]="!!result() || !!batch().length"

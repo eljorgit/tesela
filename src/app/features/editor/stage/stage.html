@@ -9,7 +9,7 @@
     @if (!g.full) {
       <div class="grid-slide" [style.width.px]="g.sw" [style.height.px]="g.sh" aria-hidden="true">
         <div class="grid-crop" [style.left.px]="g.x" [style.top.px]="g.y" [style.width.px]="g.w" [style.height.px]="g.h">
-          <span>Vista en el perfil</span>
+          <span>{{ 'STAGE.PROFILE_GRID_VIEW' | translate }}</span>
         </div>
       </div>
     }
@@ -28,7 +28,7 @@
         </div>
       </div>
       <div class="ig-bottom">
-        <span class="ig-reply">Enviar mensaje</span>
+        <span class="ig-reply">{{ 'STAGE.SEND_MESSAGE' | translate }}</span>
         <i class="bi bi-heart"></i>
         <i class="bi bi-send"></i>
       </div>
@@ -75,7 +75,7 @@
               [class.off]="!c.soundOn"
               (pointerdown)="$event.stopPropagation()"
               (click)="$event.stopPropagation(); store.setSoundOn(c.id, !c.soundOn)"
-              [attr.aria-label]="c.soundOn ? 'Silenciar este vídeo' : 'Activar el sonido de este vídeo'"
+              [attr.aria-label]="c.soundOn ? ('COMMON.MUTE_THIS_VIDEO' | translate) : ('COMMON.UNMUTE_THIS_VIDEO' | translate)"
             >
               <i [class]="c.soundOn ? 'bi bi-volume-up-fill' : 'bi bi-volume-mute-fill'"></i>
             </button>
@@ -117,7 +117,7 @@
         role="img"
         [attr.aria-label]="stickerName(b.s)"
         [style.z-index]="6 + min(store.zRank().get(b.s.id) ?? 0, 40)"
-        data-no-tr
+       
       >
         @if (store.selectedStickerId() === b.s.id) {
           @if (!b.s.kind) {
@@ -126,8 +126,8 @@
               <path [attr.d]="shapeD(b.s.shape, b.w, b.h)" />
             </svg>
           }
-          <span class="rot" title="Girar (o Mayús + rueda)" (pointerdown)="onRotDown($event, b.s.id, 'sticker')"><i class="bi bi-arrow-clockwise"></i></span>
-          <span class="grow" title="Agrandar o achicar (o rueda del ratón)" (pointerdown)="onGrowDown($event, b.s.id, 'sticker')"><i class="bi bi-arrows-angle-expand"></i></span>
+          <span class="rot" [title]="'STAGE.ROTATE_OR_SHIFT_WHEEL' | translate" (pointerdown)="onRotDown($event, b.s.id, 'sticker')"><i class="bi bi-arrow-clockwise"></i></span>
+          <span class="grow" [title]="'STAGE.RESIZE_OR_MOUSE_WHEEL' | translate" (pointerdown)="onGrowDown($event, b.s.id, 'sticker')"><i class="bi bi-arrows-angle-expand"></i></span>
         }
       </div>
     }
@@ -150,12 +150,12 @@
         (pointercancel)="onTextUp($event)"
         (wheel)="onTextWheel($event, b.t.id)"
         role="img"
-        [attr.aria-label]="tr('Texto: {}').replace('{}', b.t.text)"
-        data-no-tr
+        [attr.aria-label]="tr('STAGE.TEXT', { p1: b.t.text })"
+       
       >
         @if (store.selectedTextId() === b.t.id) {
-          <span class="rot" [style.left.px]="b.handles === 'inside' ? b.hx : null" title="Girar (o Mayús + rueda)" (pointerdown)="onRotDown($event, b.t.id, 'text')"><i class="bi bi-arrow-clockwise"></i></span>
-          <span class="grow" [style.left.px]="b.handles === 'inside' ? b.hx : null" title="Agrandar o achicar (o rueda del ratón)" (pointerdown)="onGrowDown($event, b.t.id, 'text')"><i class="bi bi-arrows-angle-expand"></i></span>
+          <span class="rot" [style.left.px]="b.handles === 'inside' ? b.hx : null" [title]="'STAGE.ROTATE_OR_SHIFT_WHEEL' | translate" (pointerdown)="onRotDown($event, b.t.id, 'text')"><i class="bi bi-arrow-clockwise"></i></span>
+          <span class="grow" [style.left.px]="b.handles === 'inside' ? b.hx : null" [title]="'STAGE.RESIZE_OR_MOUSE_WHEEL' | translate" (pointerdown)="onGrowDown($event, b.t.id, 'text')"><i class="bi bi-arrows-angle-expand"></i></span>
         }
       </div>
     }
@@ -191,7 +191,7 @@
         tabindex="0"
         role="separator"
         [attr.aria-orientation]="dv.d.dir === 'h' ? 'vertical' : 'horizontal'"
-        [attr.aria-label]="dv.d.dir === 'h' ? tr('Línea entre fotos (izquierda y derecha)') : tr('Línea entre fotos (arriba y abajo)')"
+        [attr.aria-label]="dv.d.dir === 'h' ? tr(('STAGE.LINE_BETWEEN_PHOTOS_LEFT_AND_RIGHT' | translate)) : tr(('STAGE.LINE_BETWEEN_PHOTOS_TOP_AND_BOTTOM' | translate))"
         [attr.aria-valuenow]="dividerPct(dv.d)"
         aria-valuemin="0"
         aria-valuemax="100"
@@ -219,8 +219,8 @@
   [class.on]="store.igOverlay()"
   (pointerdown)="$event.stopPropagation()"
   (click)="store.toggleIgOverlay()"
-  [attr.aria-label]="store.isPost() ? (store.igOverlay() ? 'Ocultar la vista del perfil' : 'Ver qué se ve en el perfil') : store.igOverlay() ? 'Ocultar la interfaz de Instagram' : 'Ver la interfaz de Instagram'"
-  [attr.title]="store.isPost() ? (store.igOverlay() ? 'Ocultar la vista del perfil' : 'Ver qué se ve en el perfil') : store.igOverlay() ? 'Ocultar la interfaz de Instagram' : 'Ver cómo queda en Instagram'"
+  [attr.aria-label]="store.isPost() ? (store.igOverlay() ? ('STAGE.HIDE_THE_PROFILE_GRID_VIEW' | translate) : ('STAGE.SEE_WHAT_SHOWS_ON_YOUR_PROFILE' | translate)) : store.igOverlay() ? ('STAGE.HIDE_THE_INSTAGRAM_INTERFACE' | translate) : ('STAGE.SHOW_THE_INSTAGRAM_INTERFACE' | translate)"
+  [attr.title]="store.isPost() ? (store.igOverlay() ? ('STAGE.HIDE_THE_PROFILE_GRID_VIEW' | translate) : ('STAGE.SEE_WHAT_SHOWS_ON_YOUR_PROFILE' | translate)) : store.igOverlay() ? ('STAGE.HIDE_THE_INSTAGRAM_INTERFACE' | translate) : ('STAGE.SEE_HOW_IT_LOOKS_ON_INSTAGRAM' | translate)"
 >
   <i [class]="store.isPost() ? (store.igOverlay() ? 'bi bi-grid-3x3-gap-fill' : 'bi bi-grid-3x3-gap') : store.igOverlay() ? 'bi bi-phone-fill' : 'bi bi-phone'"></i>
 </button>

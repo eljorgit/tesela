@@ -1,3 +1,4 @@
+import { TranslatePipe } from '@ngx-translate/core';
 import { openPicker } from '../../core/pick';
 import { Component, OnDestroy, OnInit, signal } from '@angular/core';
 import { Button } from 'primeng/button';
@@ -5,7 +6,7 @@ import { ProgressBar } from 'primeng/progressbar';
 import { Sender, fmtTransfer, homeUrl, sendTarget } from '../../core/transfer';
 import { ProjectSummary, listProjects } from '../../core/persistence';
 import { packProject } from '../../core/project-share';
-import { lang } from '../../core/i18n';
+import { lang, tr } from '../../core/i18n';
 import { track } from '../../core/stats';
 
 type State = 'connecting' | 'ready' | 'sending' | 'done' | 'error';
@@ -13,60 +14,60 @@ type State = 'connecting' | 'ready' | 'sending' | 'done' | 'error';
 /** Pantalla del móvil tras escanear el QR: elige fotos y vídeos y los envía al otro dispositivo. */
 @Component({
   selector: 'app-send',
-  imports: [Button, ProgressBar],
+  imports: [TranslatePipe, Button, ProgressBar],
   template: `
     <div class="wrap">
-      <a class="logo" [href]="home" title="Ir a tesela" aria-label="Ir a la pantalla principal de tesela">
+      <a class="logo" [href]="home" [title]="'SEND.GO_TO_TESELA' | translate" [attr.aria-label]="'COMMON.GO_TO_THE_TESELA_HOME_SCREEN' | translate">
         <span></span><span></span><span></span><span></span>
       </a>
-      <h1>Enviar a tesela</h1>
+      <h1>{{ 'SEND.SEND_TO_TESELA' | translate }}</h1>
 
       @switch (state()) {
         @case ('connecting') {
-          <p class="muted"><i class="bi bi-arrow-repeat spin"></i> Conectando con el otro dispositivo…</p>
+          <p class="muted"><i class="bi bi-arrow-repeat spin"></i> {{ 'COMMON.CONNECTING_TO_THE_OTHER_DEVICE' | translate }}</p>
         }
         @case ('ready') {
-          <p class="muted">Conectado. Elige fotos y vídeos, o un proyecto que ya tengas empezado, y aparecerán en el otro dispositivo.</p>
-          <p-button label="Elegir y enviar" icon="bi bi-send" size="large" (onClick)="pick(input)" />
+          <p class="muted">{{ 'SEND.CONNECTED_CHOOSE_PHOTOS_AND_VIDEOS_OR' | translate }}</p>
+          <p-button [label]="'SEND.CHOOSE_AND_SEND' | translate" icon="bi bi-send" size="large" (onClick)="pick(input)" />
           @if (projects().length) {
-            <p-button label="Enviar un proyecto" icon="bi bi-collection" severity="secondary" [outlined]="true" (onClick)="showProjects.set(!showProjects())" />
+            <p-button [label]="'SEND.SEND_A_PROJECT' | translate" icon="bi bi-collection" severity="secondary" [outlined]="true" (onClick)="showProjects.set(!showProjects())" />
           }
           @if (showProjects()) {
             <div class="projects">
               @for (p of projects(); track p.id) {
                 <button class="proj" (click)="sendProject(p.id)">
                   <img [src]="p.thumb" alt="" />
-                  <span class="pname" data-no-tr>{{ p.name || date(p.updatedAt) }}</span>
-                  <span class="pmeta">{{ p.files }} {{ p.files === 1 ? 'archivo' : 'archivos' }}</span>
+                  <span class="pname">{{ p.name || date(p.updatedAt) }}</span>
+                  <span class="pmeta">{{ (p.files === 1 ? 'COMMON.FILE' : 'COMMON.FILES') | translate: { p1: p.files } }}</span>
                 </button>
               }
             </div>
           }
         }
         @case ('sending') {
-          <p class="muted">Enviando {{ idx() + 1 }} de {{ total() }} · {{ pct() }}% · {{ eta() }}</p>
-          <p-progressbar [value]="pct()" [showValue]="false" aria-label="Progreso de la transferencia" class="bar" />
-          <p class="muted small">Mantén esta pantalla abierta hasta que termine. Si sales de la app el envío se pausa y sigue al volver.</p>
+          <p class="muted">{{ 'COMMON.SENDING_OF' | translate: { p1: idx() + 1, p2: total(), p3: pct(), p4: eta() } }}</p>
+          <p-progressbar [value]="pct()" [showValue]="false" [attr.aria-label]="'COMMON.TRANSFER_PROGRESS' | translate" class="bar" />
+          <p class="muted small">{{ 'SEND.KEEP_THIS_SCREEN_OPEN_UNTIL_IT' | translate }}</p>
         }
         @case ('done') {
-          <p class="ok"><i class="bi bi-check-circle-fill"></i> Enviado. Ya puedes seguir en el otro dispositivo.</p>
-          <p-button label="Enviar más" icon="bi bi-plus-lg" severity="secondary" [outlined]="true" (onClick)="pick(input)" />
+          <p class="ok"><i class="bi bi-check-circle-fill"></i> {{ 'SEND.SENT_YOU_CAN_CONTINUE_ON_THE' | translate }}</p>
+          <p-button [label]="'SEND.SEND_MORE' | translate" icon="bi bi-plus-lg" severity="secondary" [outlined]="true" (onClick)="pick(input)" />
           @if (projects().length) {
-            <p-button label="Enviar un proyecto" icon="bi bi-collection" severity="secondary" [text]="true" (onClick)="state.set('ready'); showProjects.set(true)" />
+            <p-button [label]="'SEND.SEND_A_PROJECT' | translate" icon="bi bi-collection" severity="secondary" [text]="true" (onClick)="state.set('ready'); showProjects.set(true)" />
           }
         }
         @case ('error') {
           <p class="error"><i class="bi bi-wifi-off"></i> {{ error() }}</p>
           @if (pending().length) {
-            <p class="muted small">Ya han llegado {{ resumeAt() }} de {{ pending().length }}. Tu selección se guarda: al seguir se envía solo lo que falta.</p>
-            <p-button label="Seguir enviando" icon="bi bi-play-fill" size="large" (onClick)="resume()" />
-            <p-button label="Descartar" icon="bi bi-x-lg" severity="secondary" [text]="true" (onClick)="discard()" />
+            <p class="muted small">{{ 'SEND.OF_HAVE_ALREADY_ARRIVED_YOUR_SELECTION' | translate: { p1: resumeAt(), p2: pending().length } }}</p>
+            <p-button [label]="'SEND.CONTINUE_SENDING' | translate" icon="bi bi-play-fill" size="large" (onClick)="resume()" />
+            <p-button [label]="'SEND.DISCARD' | translate" icon="bi bi-x-lg" severity="secondary" [text]="true" (onClick)="discard()" />
           } @else {
-            <p-button label="Reintentar" icon="bi bi-arrow-clockwise" severity="secondary" [outlined]="true" (onClick)="connect()" />
+            <p-button [label]="'COMMON.TRY_AGAIN' | translate" icon="bi bi-arrow-clockwise" severity="secondary" [outlined]="true" (onClick)="connect()" />
           }
         }
       }
-      <a class="go-home" [href]="home"><i class="bi bi-house"></i> Crear una historia en este dispositivo</a>
+      <a class="go-home" [href]="home"><i class="bi bi-house"></i> {{ 'COMMON.CREATE_A_STORY_ON_THIS_DEVICE' | translate }}</a>
       <input #input type="file" accept="image/*,video/*" multiple hidden (change)="send(input)" />
     </div>
   `,
@@ -197,7 +198,7 @@ export class Send implements OnInit, OnDestroy {
   readonly total = signal(0);
   readonly name = signal('');
   readonly pct = signal(0);
-  readonly eta = signal('calculando…');
+  readonly eta = signal(tr('COMMON.CALCULATING'));
   readonly home = homeUrl();
   private sender: Sender | null = null;
   private target = sendTarget() ?? '';
@@ -246,7 +247,7 @@ export class Send implements OnInit, OnDestroy {
       this.sender = await Sender.connect(this.target);
       this.sender.onClose(() => {
         if (this.state() !== 'done') {
-          this.error.set('El otro dispositivo ha cerrado la conexión.');
+          this.error.set(tr('SEND.THE_OTHER_DEVICE_CLOSED_THE_CONNECTION'));
           this.state.set('error');
         }
       });
@@ -299,7 +300,7 @@ export class Send implements OnInit, OnDestroy {
       this.wake = null;
     }
     try {
-      this.eta.set('calculando…');
+      this.eta.set(tr('COMMON.CALCULATING'));
       await sender.send(files, (i, total, pct, name, eta) => {
         this.eta.set(fmtTransfer(eta));
         this.idx.set(i);
@@ -315,7 +316,7 @@ export class Send implements OnInit, OnDestroy {
       track('transfer-cut');
       // Lo que ya llegó entero no se vuelve a mandar.
       this.resumeAt.set(Math.max(this.resumeAt(), sender.acked));
-      this.error.set(document.visibilityState === 'hidden' ? 'Se ha pausado al salir de la app.' : (e as Error).message || 'Se ha cortado la conexión.');
+      this.error.set(document.visibilityState === 'hidden' ? tr('SEND.SENDING_PAUSED_WHEN_YOU_LEFT_THE') : (e as Error).message || tr('COMMON.THE_CONNECTION_WAS_LOST'));
       this.state.set('error');
     } finally {
       this.wake?.release().catch(() => undefined);

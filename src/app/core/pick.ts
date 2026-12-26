@@ -49,7 +49,7 @@ function filterInputs() {
       const dt = new DataTransfer();
       ok.forEach((f) => dt.items.add(f));
       input.files = dt.files;
-      toast(ok.length ? tr('Solo se pueden usar fotos y vídeos: se han dejado fuera los demás archivos.') : tr('Solo se pueden usar fotos y vídeos.'));
+      toast(ok.length ? tr('PICK.ONLY_PHOTOS_AND_VIDEOS_CAN_BE') : tr('PICK.ONLY_PHOTOS_AND_VIDEOS_CAN_BE_2'));
       if (!ok.length) e.stopImmediatePropagation();
     },
     true,
@@ -83,15 +83,15 @@ export function openPicker(input: HTMLInputElement, remote?: () => void) {
   sheet.className = 'pick-sheet';
   sheet.innerHTML = `
     <div class="pick-back"></div>
-    <div class="pick-box" role="dialog" aria-label="${tr('¿De dónde?')}">
-      <div class="pick-title">${tr('¿De dónde?')}</div>
+    <div class="pick-box" role="dialog" aria-label="${tr('PICK.FROM_WHERE')}">
+      <div class="pick-title">${tr('PICK.FROM_WHERE')}</div>
       ${
         IS_ANDROID
-          ? `<button type="button" data-k="g"><i class="bi bi-images"></i><span><b>${tr('Galería')}</b><small>${tr('Tus fotos y vídeos')}</small></span></button>
-      <button type="button" data-k="f"><i class="bi bi-folder2-open"></i><span><b>${tr('Archivos')}</b><small>${tr('Descargas, Drive y otras carpetas')}</small></span></button>`
-          : `<button type="button" data-k="g"><i class="bi bi-folder2-open"></i><span><b>${tr('De este dispositivo')}</b><small>${tr('Tus fotos y vídeos')}</small></span></button>`
+          ? `<button type="button" data-k="g"><i class="bi bi-images"></i><span><b>${tr('PICK.GALLERY')}</b><small>${tr('PICK.YOUR_PHOTOS_AND_VIDEOS')}</small></span></button>
+      <button type="button" data-k="f"><i class="bi bi-folder2-open"></i><span><b>${tr('PICK.FILES')}</b><small>${tr('PICK.DOWNLOADS_DRIVE_AND_OTHER_FOLDERS')}</small></span></button>`
+          : `<button type="button" data-k="g"><i class="bi bi-folder2-open"></i><span><b>${tr('PICK.FROM_THIS_DEVICE')}</b><small>${tr('PICK.YOUR_PHOTOS_AND_VIDEOS')}</small></span></button>`
       }
-      ${remote ? `<button type="button" data-k="r"><i class="bi bi-qr-code"></i><span><b>${tr('Desde otro dispositivo')}</b><small>${tr('Escanea un QR con el móvil y envíalas')}</small></span></button>` : ''}
+      ${remote ? `<button type="button" data-k="r"><i class="bi bi-qr-code"></i><span><b>${tr('COMMON.FROM_ANOTHER_DEVICE')}</b><small>${tr('PICK.SCAN_A_QR_CODE_WITH_YOUR')}</small></span></button>` : ''}
     </div>`;
   const back = document.activeElement as HTMLElement | null;
   const close = () => {

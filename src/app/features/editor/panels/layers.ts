@@ -1,3 +1,4 @@
+import { TranslatePipe } from '@ngx-translate/core';
 import { tr } from '../../../core/i18n';
 import { Component, computed, inject, signal } from '@angular/core';
 import { EditorStore } from '../../../core/editor-store';
@@ -26,6 +27,7 @@ type Drag =
  */
 @Component({
   selector: 'app-layers',
+  imports: [TranslatePipe],
   template: `
     <div class="layers" [class.dragging]="!!drag()">
       @for (r of rows(); track r.key) {
@@ -43,22 +45,22 @@ type Drag =
         >
           <span class="grip" title="Arrastrar"><i class="bi bi-grip-vertical"></i></span>
           @if (r.kind === 'text') {
-            <span class="th txt" data-no-tr>{{ glyph(r.t) }}</span>
+            <span class="th txt">{{ glyph(r.t) }}</span>
           } @else {
             <span class="th"><img draggable="false" [src]="r.thumb" alt="" /></span>
           }
           <!-- El nombre es el botón de la fila (el ojo va aparte: no se anidan controles). -->
-          <span class="name" tabindex="0" role="button" [attr.aria-pressed]="isActive(r)" (keydown)="rowKey($event)" [attr.data-no-tr]="r.kind === 'text' ? '' : null">{{ r.name }}</span>
-          <button class="eye" (click)="$event.stopPropagation(); toggle(r)" [attr.aria-label]="tr(r.hidden ? 'Mostrar' : 'Ocultar') + ': ' + tr(r.name)" data-no-tr [title]="tr(r.hidden ? 'Mostrar' : 'Ocultar')">
+          <span class="name" tabindex="0" role="button" [attr.aria-pressed]="isActive(r)" (keydown)="rowKey($event)">{{ r.name }}</span>
+          <button class="eye" (click)="$event.stopPropagation(); toggle(r)" [attr.aria-label]="(r.hidden ? tr('LAYERS.SHOW') : tr('LAYERS.HIDE')) + ': ' + tr(r.name)" [title]="(r.hidden ? tr('LAYERS.SHOW') : tr('LAYERS.HIDE'))">
             <i [class]="r.hidden ? 'bi bi-eye-slash' : 'bi bi-eye'"></i>
           </button>
         </div>
         @if (r.kind === 'sticker') {
           @for (sl of r.slots; track sl.key) {
             <div class="layer child" tabindex="0" role="button" (keydown)="rowKey($event)" [attr.data-layer]="sl.key" (click)="select(r)" (pointerdown)="start($event, { what: 'slot', slot: sl })">
-              <span class="grip" title="Arrastrar para sacarla del marco"><i class="bi bi-grip-vertical"></i></span>
+              <span class="grip" [title]="'LAYERS.DRAG_TO_TAKE_IT_OUT_OF' | translate"><i class="bi bi-grip-vertical"></i></span>
               <span class="th"><img draggable="false" [src]="sl.thumb" alt="" /></span>
-              <span class="name">{{ r.slots.length > 1 ? 'Hueco ' + (sl.slot + 1) : 'Dentro del marco' }}</span>
+              <span class="name">{{ r.slots.length > 1 ? ('COMMON.SLOT' | translate: { p1: sl.slot + 1 }) : ('LAYERS.INSIDE_THE_FRAME' | translate) }}</span>
             </div>
           }
         }
@@ -71,7 +73,7 @@ type Drag =
       >
         <span class="grip"><i [class]="openCells() ? 'bi bi-chevron-down' : 'bi bi-chevron-right'"></i></span>
         <span class="th"><i class="bi bi-grid-1x2"></i></span>
-        <span class="name">Collage · {{ store.media().length }}{{ store.parked().length ? ' (+' + store.parked().length + (store.parked().length === 1 ? ' oculta)' : ' ocultas)') : '' }}</span>
+        <span class="name">{{ store.parked().length ? ((store.parked().length === 1 ? 'LAYERS.COLLAGE_HIDDEN' : 'LAYERS.COLLAGE_HIDDEN_2') | translate: { p1: store.media().length, p2: store.parked().length }) : 'Collage · ' + store.media().length }}</span>
       </div>
       @if (openCells()) {
         @for (m of store.media(); track m.id; let i = $index) {
@@ -82,11 +84,11 @@ type Drag =
             [class.drop-before]="target()?.key === 'c:' + m.id && target()?.pos === 'before'"
             [class.drop-after]="target()?.key === 'c:' + m.id && target()?.pos === 'after'"
             [class.active]="store.selectedId() === m.id" (click)="selectCell(m.id)" (contextmenu)="openMenu($event, { cell: m.id })" (pointerdown)="start($event, { what: 'cell', mediaId: m.id, thumb: m.thumb })">
-            <span class="grip" title="Arrastra encima de las capas, a un marco o al lienzo"><i class="bi bi-grip-vertical"></i></span>
+            <span class="grip" [title]="'LAYERS.DRAG_ABOVE_THE_LAYERS_ONTO_A' | translate"><i class="bi bi-grip-vertical"></i></span>
             <span class="th" [class.photo]="!m.frameOf"><img draggable="false" [src]="m.thumb" alt="" /></span>
-            <span class="name" tabindex="0" role="button" [attr.aria-pressed]="store.selectedId() === m.id" (keydown)="rowKey($event)">{{ m.frameOf ? m.name : (m.kind === 'video' ? 'Vídeo ' : 'Foto ') + (i + 1) }}</span>
+            <span class="name" tabindex="0" role="button" [attr.aria-pressed]="store.selectedId() === m.id" (keydown)="rowKey($event)">{{ m.frameOf ? m.name : tr(m.kind === 'video' ? 'COMMON.VIDEO' : 'COMMON.PHOTO_2') + ' ' + (i + 1) }}</span>
             @if (store.media().length > 1) {
-              <button class="eye" (click)="$event.stopPropagation(); store.hideCell(m.id)" [attr.aria-label]="tr('Ocultar') + ': ' + (m.frameOf ? tr(m.name) : tr(m.kind === 'video' ? 'Vídeo' : 'Foto') + ' ' + (i + 1))" data-no-tr title="Ocultar (el collage pasa a tener una menos)"><i class="bi bi-eye"></i></button>
+              <button class="eye" (click)="$event.stopPropagation(); store.hideCell(m.id)" [attr.aria-label]="tr('LAYERS.HIDE') + ': ' + (m.frameOf ? tr(m.name) : (m.kind === 'video' ? tr('COMMON.VIDEO') : tr('COMMON.PHOTO_2')) + ' ' + (i + 1))" [title]="'LAYERS.HIDE_THE_COLLAGE_GETS_ONE_PHOTO' | translate"><i class="bi bi-eye"></i></button>
             }
           </div>
         }
@@ -94,45 +96,45 @@ type Drag =
           <div class="layer child cellrow off">
             <span class="grip"></span>
             <span class="th photo"><img draggable="false" [src]="p.thumb" alt="" /></span>
-            <span class="name">Oculta</span>
-            <button class="eye" (click)="$event.stopPropagation(); store.showCell(p.id)" [attr.aria-label]="tr('Mostrar') + ': ' + tr('Oculta') + ' ' + ($index + 1)" data-no-tr title="Mostrar"><i class="bi bi-eye-slash"></i></button>
+            <span class="name">{{ 'LAYERS.HIDDEN' | translate }}</span>
+            <button class="eye" (click)="$event.stopPropagation(); store.showCell(p.id)" [attr.aria-label]="tr('LAYERS.SHOW') + ': ' + tr('LAYERS.HIDDEN') + ' ' + ($index + 1)" [title]="'LAYERS.SHOW' | translate"><i class="bi bi-eye-slash"></i></button>
           </div>
         }
       }
-      <p class="hint">Arrastra para cambiar el orden, a un marco para meter una foto, o al lienzo para colocarla. El ojo oculta sin borrar.</p>
+      <p class="hint">{{ 'LAYERS.DRAG_TO_REORDER_ONTO_A_FRAME' | translate }}</p>
     </div>
     @if (menu(); as mn) {
       <div class="ctx-back" (click)="menu.set(null)" (contextmenu)="$event.preventDefault(); menu.set(null)"></div>
       <div class="ctx" [style.left.px]="mn.x" [style.top.px]="mn.y">
         @if (mn.row; as r) {
-          <button (click)="act('front')"><i class="bi bi-front"></i> Al frente</button>
-          <button (click)="act('up')"><i class="bi bi-arrow-up"></i> Adelante</button>
-          <button (click)="act('down')"><i class="bi bi-arrow-down"></i> Atrás</button>
-          <button (click)="act('back')"><i class="bi bi-back"></i> Al fondo</button>
+          <button (click)="act('front')"><i class="bi bi-front"></i> {{ 'LAYERS.BRING_TO_FRONT' | translate }}</button>
+          <button (click)="act('up')"><i class="bi bi-arrow-up"></i> {{ 'LAYERS.FORWARD' | translate }}</button>
+          <button (click)="act('down')"><i class="bi bi-arrow-down"></i> {{ 'LAYERS.BACKWARD' | translate }}</button>
+          <button (click)="act('back')"><i class="bi bi-back"></i> {{ 'LAYERS.SEND_TO_BACK' | translate }}</button>
           <hr />
-          <button (click)="act('hide')"><i [class]="r.hidden ? 'bi bi-eye' : 'bi bi-eye-slash'"></i> {{ r.hidden ? 'Mostrar' : 'Ocultar' }}</button>
+          <button (click)="act('hide')"><i [class]="r.hidden ? 'bi bi-eye' : 'bi bi-eye-slash'"></i> {{ r.hidden ? ('LAYERS.SHOW' | translate) : ('LAYERS.HIDE' | translate) }}</button>
           @if (r.kind === 'sticker' && !r.s.kind) {
-            <button (click)="act('retouch')"><i class="bi bi-magic"></i> Retocar (quitar fondo, borrar)…</button>
+            <button (click)="act('retouch')"><i class="bi bi-magic"></i> {{ 'LAYERS.RETOUCH_REMOVE_BACKGROUND_ERASE' | translate }}</button>
           }
-          <button (click)="act('dup')"><i class="bi bi-copy"></i> Duplicar</button>
-          <button class="danger" (click)="act('del')"><i class="bi bi-trash3"></i> Eliminar</button>
+          <button (click)="act('dup')"><i class="bi bi-copy"></i> {{ 'COMMON.DUPLICATE' | translate }}</button>
+          <button class="danger" (click)="act('del')"><i class="bi bi-trash3"></i> {{ 'LAYERS.DELETE' | translate }}</button>
         } @else {
           @if (!isFrameCell(mn.cell)) {
-            <button (click)="act('cellRetouch')"><i class="bi bi-magic"></i> Retocar (quitar fondo, borrar)…</button>
+            <button (click)="act('cellRetouch')"><i class="bi bi-magic"></i> {{ 'LAYERS.RETOUCH_REMOVE_BACKGROUND_ERASE' | translate }}</button>
           }
-          <button (click)="act('cellTop')"><i class="bi bi-layers"></i> Poner encima del collage</button>
+          <button (click)="act('cellTop')"><i class="bi bi-layers"></i> {{ 'LAYERS.PUT_ON_TOP_OF_THE_COLLAGE' | translate }}</button>
           @if (store.media().length > 1) {
-            <button (click)="act('cellHide')"><i class="bi bi-eye-slash"></i> Ocultar</button>
+            <button (click)="act('cellHide')"><i class="bi bi-eye-slash"></i> {{ 'LAYERS.HIDE' | translate }}</button>
           }
           <hr />
-          <button class="danger" (click)="act('cellDel')"><i class="bi bi-trash3"></i> Quitar del collage</button>
+          <button class="danger" (click)="act('cellDel')"><i class="bi bi-trash3"></i> {{ 'COMMON.REMOVE_FROM_COLLAGE' | translate }}</button>
         }
       </div>
     }
     @if (drag(); as d) {
       <div class="ghost" [style.left.px]="pos().x" [style.top.px]="pos().y">
         @if (d.what === 'row' && d.row.kind === 'text') {
-          <span class="txt" data-no-tr>{{ glyph(d.row.t) }}</span>
+          <span class="txt">{{ glyph(d.row.t) }}</span>
         } @else {
           <img draggable="false" [src]="d.what === 'row' && d.row.kind === 'sticker' ? d.row.thumb : d.what === 'slot' ? d.slot.thumb : d.what === 'cell' ? d.thumb : ''" alt="" />
         }
@@ -424,9 +426,9 @@ export class Layers {
   }
 
   private nameOf(s: Sticker) {
-    if (s.kind === 'deco') return customText(s.texts) ?? stickerDef(s.decoId!)?.label ?? 'Pegatina';
-    if (s.kind === 'holder') return holderDef(s.decoId!)?.label ?? 'Marco';
-    return s.cut ? 'Foto sin fondo' : 'Foto';
+    if (s.kind === 'deco') return customText(s.texts) ?? stickerDef(s.decoId!)?.label ?? tr('COMMON.STICKER');
+    if (s.kind === 'holder') return holderDef(s.decoId!)?.label ?? tr('COMMON.FRAME');
+    return s.cut ? tr('COMMON.CUT_OUT_PHOTO') : tr('COMMON.PHOTO_2');
   }
 
   /** Miniaturas de pegatinas con texto, pintadas con sus letras y su texto (llegan un poco después). */

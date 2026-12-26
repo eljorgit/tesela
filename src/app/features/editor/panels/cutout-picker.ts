@@ -1,3 +1,4 @@
+import { TranslatePipe } from '@ngx-translate/core';
 import { tr } from '../../../core/i18n';
 import { Component, ElementRef, computed, effect, inject, input, model, output, signal, viewChild } from '@angular/core';
 import { ChipSelect } from '../../../shared/chip-select';
@@ -12,11 +13,11 @@ import { removeBackground } from '../../../core/cutout';
  */
 @Component({
   selector: 'app-cutout-picker',
-  imports: [Button, Dialog, ChipSelect],
+  imports: [TranslatePipe, Button, Dialog, ChipSelect],
   template: `
     <p-dialog
       styleClass="cutout-dlg"
-      header="Quitar el fondo"
+      [header]="'COMMON.REMOVE_BACKGROUND' | translate"
       [visible]="visible()"
       (visibleChange)="visible.set($event)"
       [modal]="true"
@@ -29,24 +30,24 @@ import { removeBackground } from '../../../core/cutout';
       @if (media(); as m) {
         <div class="top-row">
           @if (canRefine()) {
-            <app-chips label="Herramienta" [options]="modes" [value]="mode()" (valueChange)="setMode($event)" />
+            <app-chips [label]="'CUTOUT_PICKER.TOOL' | translate" [options]="modes" [value]="mode()" (valueChange)="setMode($event)" />
           }
           <span class="spacer"></span>
-          <button class="hist" (click)="undo()" [disabled]="pos() <= 0 || busy()" aria-label="Deshacer" title="Deshacer (Ctrl+Z)"><i class="bi bi-arrow-counterclockwise"></i></button>
-          <button class="hist" (click)="redo()" [disabled]="pos() >= history().length - 1 || busy()" aria-label="Rehacer" title="Rehacer (Ctrl+Y)"><i class="bi bi-arrow-clockwise"></i></button>
+          <button class="hist" (click)="undo()" [disabled]="pos() <= 0 || busy()" [attr.aria-label]="'COMMON.UNDO' | translate" [title]="'CUTOUT_PICKER.UNDO_CTRL_Z' | translate"><i class="bi bi-arrow-counterclockwise"></i></button>
+          <button class="hist" (click)="redo()" [disabled]="pos() >= history().length - 1 || busy()" [attr.aria-label]="'COMMON.REDO' | translate" [title]="'CUTOUT_PICKER.REDO_CTRL_Y' | translate"><i class="bi bi-arrow-clockwise"></i></button>
         </div>
         @if (mode() !== 'cut') {
-          <app-chips class="tool-chips" label="Cómo borrar" [options]="tools" [value]="tool()" (valueChange)="tool.set($event)" />
+          <app-chips class="tool-chips" [label]="'CUTOUT_PICKER.HOW_TO_ERASE' | translate" [options]="tools" [value]="tool()" (valueChange)="tool.set($event)" />
         }
         <p class="muted">
           @switch (mode()) {
             @case ('erase') {
-              @if (tool() === 'ai') { Toca lo que sobra (por ejemplo, algo que llevas en la mano) y se borra entero, con su borde. } @else { Pasa el dedo por lo que sobra para borrarlo. }
+              @if (tool() === 'ai') { {{ 'CUTOUT_PICKER.TAP_WHAT_YOU_DON_T_WANT' | translate }} } @else { {{ 'CUTOUT_PICKER.BRUSH_OVER_WHAT_YOU_DON_T' | translate }} }
             }
             @case ('restore') {
-              @if (tool() === 'ai') { Toca lo que se ha borrado de más y se recupera entero, con su borde. } @else { Pasa el dedo por lo que se ha borrado de más para recuperarlo. }
+              @if (tool() === 'ai') { {{ 'CUTOUT_PICKER.TAP_WHAT_WAS_ERASED_BY_MISTAKE' | translate }} } @else { {{ 'CUTOUT_PICKER.SWIPE_OVER_WHAT_WAS_ERASED_BY' | translate }} }
             }
-            @default { Rodea con el dedo lo que quieras conservar, o tócalo: una persona, un coche, una taza… Todo lo demás desaparece. }
+            @default { {{ 'CUTOUT_PICKER.DRAW_AROUND_WHAT_YOU_WANT_TO' | translate }} }
           }
         </p>
         <div
@@ -58,10 +59,10 @@ import { removeBackground } from '../../../core/cutout';
           role="application"
           [attr.aria-label]="
             mode() === 'cut'
-              ? tr('Foto: con las flechas mueves el punto y con Intro recortas lo que hay en él')
+              ? tr('CUTOUT_PICKER.PHOTO_MOVE_THE_POINT_WITH_THE_3')
               : mode() === 'erase'
-                ? tr('Foto: con las flechas mueves el punto y con Intro borras lo que hay en él')
-                : tr('Foto: con las flechas mueves el punto y con Intro recuperas lo que hay en él')
+                ? tr('CUTOUT_PICKER.PHOTO_MOVE_THE_POINT_WITH_THE')
+                : tr('CUTOUT_PICKER.PHOTO_MOVE_THE_POINT_WITH_THE_2')
           "
           (keydown)="keyPick($event)"
           (pointerdown)="down($event)"
@@ -87,26 +88,26 @@ import { removeBackground } from '../../../core/cutout';
             <span class="dot" [style.left.%]="d.x * 100" [style.top.%]="d.y * 100"></span>
           }
           @if (busy()) {
-            <span class="wait"><i class="bi bi-arrow-repeat spin"></i> Recortando…</span>
+            <span class="wait"><i class="bi bi-arrow-repeat spin"></i> {{ 'CUTOUT_PICKER.CUTTING_OUT' | translate }}</span>
           }
         </div>
         @if (mode() !== 'cut' && tool() === 'brush') {
           <div class="brush-row">
-            <span>Pincel</span>
-            <input type="range" aria-label="Tamaño del pincel" min="0.01" max="0.12" step="0.005" [attr.aria-valuetext]="brushText()" [value]="brush()" (input)="brush.set(+$any($event.target).value)" />
+            <span>{{ 'CUTOUT_PICKER.BRUSH' | translate }}</span>
+            <input type="range" [attr.aria-label]="'CUTOUT_PICKER.BRUSH_SIZE' | translate" min="0.01" max="0.12" step="0.005" [attr.aria-valuetext]="brushText()" [value]="brush()" (input)="brush.set(+$any($event.target).value)" />
           </div>
         }
-        <p class="status" role="status" aria-live="polite">{{ busy() ? tr('Buscando…') : status() }}</p>
+        <p class="status" role="status" aria-live="polite">{{ busy() ? tr('COMMON.LOOKING') : status() }}</p>
         <div class="actions">
           @if (mode() === 'cut') {
-          <p-button label="Solo personas (automático)" icon="bi bi-person" severity="secondary" [outlined]="true" size="small" [disabled]="busy()" (onClick)="run(null)" />
+          <p-button [label]="'CUTOUT_PICKER.PEOPLE_ONLY_AUTOMATIC' | translate" icon="bi bi-person" severity="secondary" [outlined]="true" size="small" [disabled]="busy()" (onClick)="run(null)" />
           }
           @if (trial() || edited()) {
-            <p-button label="Otra vez" icon="bi bi-arrow-counterclockwise" severity="secondary" [text]="true" size="small" (onClick)="reset()" />
-            <p-button label="Listo" icon="bi bi-check-lg" size="small" (onClick)="confirm()" />
+            <p-button [label]="'CUTOUT_PICKER.AGAIN' | translate" icon="bi bi-arrow-counterclockwise" severity="secondary" [text]="true" size="small" (onClick)="reset()" />
+            <p-button [label]="'COMMON.DONE' | translate" icon="bi bi-check-lg" size="small" (onClick)="confirm()" />
           }
         </div>
-        <p class="muted small">Se hace en tu dispositivo: la foto no se sube a ningún sitio. La primera vez descarga el modelo.</p>
+        <p class="muted small">{{ 'CUTOUT_PICKER.IT_RUNS_ON_YOUR_DEVICE_THE' | translate }}</p>
       }
     </p-dialog>
   `,
@@ -325,7 +326,7 @@ export class CutoutPicker {
       e.preventDefault();
       const [dx, dy] = mv[e.key];
       this.dot.set({ x: Math.min(1, Math.max(0, d.x + dx)), y: Math.min(1, Math.max(0, d.y + dy)) });
-      this.status.set(tr('Punto en {} %, {} %').replace('{}', String(Math.round(this.dot()!.x * 100))).replace('{}', String(Math.round(this.dot()!.y * 100))));
+      this.status.set(tr('CUTOUT_PICKER.POINT_AT', { p1: String(Math.round(this.dot()!.x * 100)), p2: String(Math.round(this.dot()!.y * 100)) }));
       // En Borrar/Recuperar el aro del pincel sigue al punto.
       if (this.mode() !== 'cut') this.cursor.set(this.toFrame(this.dot()!));
     } else if (e.key === 'Enter' || e.key === ' ') {
@@ -424,9 +425,9 @@ export class CutoutPicker {
 
   // ---- Retocar el recorte: borrar lo que sobra o recuperar lo borrado de más ----
   readonly modes = [
-    { label: 'Quedarse con esto', value: 'cut', icon: 'bi-scissors' },
-    { label: 'Borrar', value: 'erase', icon: 'bi-eraser' },
-    { label: 'Recuperar', value: 'restore', icon: 'bi-brush' },
+    { get label() { return tr('CUTOUT_PICKER.KEEP_THIS'); }, value: 'cut', icon: 'bi-scissors' },
+    { get label() { return tr('COMMON.DELETE'); }, value: 'erase', icon: 'bi-eraser' },
+    { get label() { return tr('CUTOUT_PICKER.RESTORE'); }, value: 'restore', icon: 'bi-brush' },
   ];
   readonly mode = signal<'cut' | 'erase' | 'restore'>('cut');
   readonly brush = signal(0.035);
@@ -445,8 +446,8 @@ export class CutoutPicker {
 
   // ---- Retocar con IA: tocar un objeto y se borra (o se recupera) entero ----
   readonly tools = [
-    { label: 'Con IA', value: 'ai', icon: 'bi-magic' },
-    { label: 'Pincel', value: 'brush', icon: 'bi-brush' },
+    { get label() { return tr('CUTOUT_PICKER.WITH_AI'); }, value: 'ai', icon: 'bi-magic' },
+    { get label() { return tr('CUTOUT_PICKER.BRUSH'); }, value: 'brush', icon: 'bi-brush' },
   ];
   readonly tool = signal<'ai' | 'brush'>('ai');
   private aiAt: { x: number; y: number } | null = null;
@@ -661,14 +662,14 @@ export class CutoutPicker {
       if (cover < (!point && !lasso ? 0.03 : 0.005) || (!point && !lasso && cover > 0.97)) {
         const msg = tr(
           !point && !lasso
-            ? 'No se ve a ninguna persona. Toca lo que quieres recortar o rodéalo con el dedo.'
-            : 'No se ha podido recortar ahí. Prueba a tocar más en el centro o a rodearlo.',
+            ? tr('CUTOUT_PICKER.NO_PERSON_FOUND_TAP_WHAT_YOU')
+            : tr('CUTOUT_PICKER.COULDN_T_CUT_OUT_THERE_TRY'),
         );
         this.status.set(msg);
         this.store.notify(msg);
         return;
       }
-      this.status.set(tr('Recortado. Pulsa «Listo» para usarlo.'));
+      this.status.set(tr('CUTOUT_PICKER.CUT_OUT_PRESS_DONE_TO_USE'));
       this.trial.set(r);
       this.edited.set(false);
       this.push();

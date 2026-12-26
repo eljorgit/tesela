@@ -1,4 +1,6 @@
-import { ApplicationConfig, ErrorHandler, isDevMode, provideBrowserGlobalErrorListeners } from '@angular/core';
+import { ApplicationConfig, ErrorHandler, inject, isDevMode, provideAppInitializer, provideBrowserGlobalErrorListeners } from '@angular/core';
+import { provideTranslateService, TranslateService } from '@ngx-translate/core';
+import { dictOf, LANG, onLangChange } from './core/i18n';
 import { ReportingErrorHandler } from './core/report';
 import { provideServiceWorker } from '@angular/service-worker';
 import { definePreset } from '@primeuix/themes';
@@ -62,6 +64,18 @@ const Noir = definePreset(Aura, {
 export const appConfig = (runtimeLicense = ''): ApplicationConfig => ({
   providers: [
     provideBrowserGlobalErrorListeners(),
+    // Textos: public/i18n/es.json y en.json (ver core/i18n.ts). El diccionario del idioma de la
+    // página ya está cargado al arrancar; el otro se carga al cambiar de idioma.
+    provideTranslateService({ lang: LANG, fallbackLang: 'es' }),
+    provideAppInitializer(() => {
+      const tr = inject(TranslateService);
+      tr.setTranslation(LANG, dictOf(LANG)!);
+      tr.use(LANG);
+      onLangChange((l, d) => {
+        tr.setTranslation(l, d);
+        tr.use(l);
+      });
+    }),
     { provide: ErrorHandler, useClass: ReportingErrorHandler },
     // Instalable como app y funciona sin conexión.
     provideServiceWorker('ngsw-worker.js', {

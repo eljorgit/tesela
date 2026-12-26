@@ -1,3 +1,4 @@
+import { tr } from './i18n';
 import {
   ALL_FORMATS,
   AudioBufferSink,
@@ -33,7 +34,8 @@ export function resolutionsFor(f?: Format): Resolution[] {
   const tags: Record<number, string> = { 2160: '4K', 1440: '2K', 1080: 'Full HD', 720: 'HD' };
   return [2160, 1440, 1080, 720].map((w) => {
     const h = Math.round((h0 * w) / 1080 / 2) * 2;
-    return { w, h, label: `${tags[w]} · ${w}×${h}${n > 1 ? ` · ${n} imágenes` : ''}` };
+    const base = `${tags[w]} · ${w}×${h}`;
+    return { w, h, label: n > 1 ? tr('EXPORTER.IMAGES', { p1: base, p2: n }) : base };
   });
 }
 
@@ -136,7 +138,7 @@ export async function exportImage(
     parts.map(
       (p) =>
         new Promise<Blob>((resolve, reject) =>
-          p.toBlob((b) => (b ? resolve(b) : reject(new Error('No se pudo crear la imagen'))), `image/${format}`, 1),
+          p.toBlob((b) => (b ? resolve(b) : reject(new Error(tr('EXPORTER.COULD_NOT_CREATE_THE_IMAGE')))), `image/${format}`, 1),
         ),
     ),
   );
@@ -304,7 +306,7 @@ interface VideoFeed {
 
 export class ExportCancelled extends Error {
   constructor() {
-    super('Exportación cancelada');
+    super(tr('EXPORTER.EXPORT_CANCELLED'));
   }
 }
 
@@ -326,24 +328,24 @@ export async function exportVideo(
   let bitrate = opts.bitrate;
 
   // 1) Códec: si el dispositivo no puede con la resolución pedida, bajamos un escalón.
-  onProgress(0, 'Comprobando el códec…');
+  onProgress(0, tr('EXPORTER.CHECKING_THE_CODEC'));
   let codec = await pickVideoCodec(res, fps, bitrate, signal);
   if (!codec) {
     for (const r of RESOLUTIONS.filter((r) => r.w < res.w)) {
       const b = Math.min(bitrate, maxBitrate(r.w, r.h, fps));
       codec = await pickVideoCodec(r, fps, b, signal);
       if (codec) {
-        warnings.push(`Tu dispositivo no codifica ${res.label}; se ha exportado en ${r.label}.`);
+        warnings.push(tr('EXPORTER.YOUR_DEVICE_CANNOT_ENCODE_IT_WAS', { p1: res.label, p2: r.label }));
         res = r;
         bitrate = b;
         break;
       }
     }
   }
-  if (!codec) throw new Error('Este navegador no puede codificar vídeo MP4. Prueba con Chrome o Edge actualizados.');
+  if (!codec) throw new Error(tr('EXPORTER.THIS_BROWSER_CANNOT_ENCODE_MP4_VIDEO'));
 
   // 2) Audio mezclado
-  onProgress(0, 'Mezclando el audio…');
+  onProgress(0, tr('EXPORTER.MIXING_THE_AUDIO'));
   const videos = media.filter((m) => m.kind === 'video');
   const mixed = await untilAbort(mixAudio(videos, duration), signal);
   let audioCodec: 'aac' | 'opus' | null = null;
@@ -356,8 +358,8 @@ export async function exportVideo(
       sampleRate: 48000,
       quality: new Quality({ bitrate: 256e3 }),
     })) as 'aac' | 'opus' | null;
-    if (!audioCodec) warnings.push('El navegador no puede codificar audio: el vídeo saldrá sin sonido.');
-    else if (audioCodec === 'opus') warnings.push('Audio en Opus (tu navegador no tiene AAC).');
+    if (!audioCodec) warnings.push(tr('EXPORTER.THE_BROWSER_CANNOT_ENCODE_AUDIO_THE'));
+    else if (audioCodec === 'opus') warnings.push(tr('EXPORTER.AUDIO_IN_OPUS_YOUR_BROWSER_HAS'));
   }
 
   // 3) Salida: un MP4 por diapositiva (uno solo si no es carrusel), todos del mismo lienzo.
@@ -390,7 +392,7 @@ export async function exportVideo(
       const input = new Input({ formats: ALL_FORMATS, source: new BlobSource(m.file) });
       const track = await input.getPrimaryVideoTrack();
       if (!track || !(await track.canDecode())) {
-        warnings.push(`No se puede decodificar «${m.name}».`);
+        warnings.push(tr('EXPORTER.CANNOT_DECODE', { p1: m.name }));
         drawables.set(m.id, null);
         continue;
       }
@@ -434,10 +436,10 @@ export async function exportVideo(
         if (n > 1) o.slice.ctx.drawImage(c, s * res.w, 0, res.w, res.h, 0, 0, res.w, res.h);
         await o.videoSource.add(i / fps, 1 / fps);
       }
-      onProgress((i + 1) / total, `Renderizando ${i + 1} / ${total}`);
+      onProgress((i + 1) / total, tr('EXPORTER.RENDERING', { p1: i + 1, p2: total }));
     }
     for (const o of outs) o.videoSource.close();
-    onProgress(1, 'Finalizando…');
+    onProgress(1, tr('EXPORTER.FINISHING'));
     for (const o of outs) await o.output.finalize();
   } catch (e) {
     for (const o of outs) await o.output.cancel().catch(() => undefined);

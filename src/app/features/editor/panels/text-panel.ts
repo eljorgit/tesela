@@ -1,3 +1,4 @@
+import { TranslatePipe } from '@ngx-translate/core';
 import { openPicker } from '../../../core/pick';
 import { ChipSelect } from '../../../shared/chip-select';
 import { Component, ElementRef, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
@@ -18,13 +19,13 @@ import { tr } from '../../../core/i18n';
 
 /** Emojis a mano, por temas (el teclado del dispositivo tiene todos). */
 const EMOJI_GROUPS: { label: string; list: string }[] = [
-  { label: 'Caras', list: '😀😃😄😁😆😅🤣😂🙂😉😊😇🥰😍🤩😘😗😚😋😛😜🤪😝🤗🤭🤫🤔😐😏😒🙄😬😌😔😴🤤😷🥵🥶🥴😵🤯🤠🥳😎🤓🧐😕😟🙁😮😯😲😳🥺😦😧😨😰😥😢😭😱😖😣😞😓😩😫🥱😤😡😠🤬😈💀🤡👻👽🤖😺' },
-  { label: 'Gestos', list: '👋🤚✋🖖👌🤌🤏✌️🤞🫶🤟🤘🤙👈👉👆👇☝️👍👎✊👊🤛🤜👏🙌👐🤲🤝🙏💪🦾👀👁️👄💋🫦' },
-  { label: 'Corazones', list: '❤️🧡💛💚💙💜🖤🤍🤎💔❣️💕💞💓💗💖💘💝💟❤️‍🔥✨⭐🌟💫💥💯🔥🎉🎊🥳🎈🎁🎀🏆🥇' },
-  { label: 'Naturaleza', list: '☀️🌤️⛅🌈☁️🌧️⛈️❄️☃️🌙⭐🌊🌸🌺🌻🌹🌷💐🌼🍀🌿🌴🌵🍁🍂🌲🏔️🏝️🏖️🌋🐶🐱🐭🐰🦊🐻🐼🐨🐯🦁🐮🐷🐸🐵🐔🐧🐦🦄🐝🦋🐢🐬🐳🦒' },
-  { label: 'Comida', list: '🍕🍔🍟🌭🌮🌯🥗🍝🍜🍣🍱🍤🥐🥞🧇🧀🍳🥑🍓🍒🍑🍍🥭🍉🍇🍋🍌🍎🍰🎂🧁🍩🍪🍫🍬🍦🍧☕🍵🧋🥤🍺🍻🥂🍷🍸🍹🍾' },
-  { label: 'Planes', list: '✈️🚗🚕🚲🛴🚂🚢⛵🗺️🧳📍🏠🏡🏙️🌃🌆🎡🎢🎠⛺🏕️🎵🎶🎤🎧🎸🎹🎮🎬📸📷🎨🏀⚽🎾🏐🏈🏊🏄🚴🧘💃🕺🛍️💍👑🎓📚💻📱' },
-  { label: 'Símbolos', list: '✅❌⭕❗❓‼️💤💬💭🗯️➡️⬅️⬆️⬇️↗️🔝🆕🆒🆓🔴🟠🟡🟢🔵🟣⚫⚪🟥🟧🟨🟩🟦🟪⬛⬜🔶🔷💠🔆♻️☮️☯️♈🔔📌🖊️✏️🔗' },
+  { get label() { return tr('TEXT_PANEL.FACES'); }, list: '😀😃😄😁😆😅🤣😂🙂😉😊😇🥰😍🤩😘😗😚😋😛😜🤪😝🤗🤭🤫🤔😐😏😒🙄😬😌😔😴🤤😷🥵🥶🥴😵🤯🤠🥳😎🤓🧐😕😟🙁😮😯😲😳🥺😦😧😨😰😥😢😭😱😖😣😞😓😩😫🥱😤😡😠🤬😈💀🤡👻👽🤖😺' },
+  { get label() { return tr('TEXT_PANEL.GESTURES'); }, list: '👋🤚✋🖖👌🤌🤏✌️🤞🫶🤟🤘🤙👈👉👆👇☝️👍👎✊👊🤛🤜👏🙌👐🤲🤝🙏💪🦾👀👁️👄💋🫦' },
+  { get label() { return tr('COMMON.HEARTS'); }, list: '❤️🧡💛💚💙💜🖤🤍🤎💔❣️💕💞💓💗💖💘💝💟❤️‍🔥✨⭐🌟💫💥💯🔥🎉🎊🥳🎈🎁🎀🏆🥇' },
+  { get label() { return tr('COMMON.NATURE'); }, list: '☀️🌤️⛅🌈☁️🌧️⛈️❄️☃️🌙⭐🌊🌸🌺🌻🌹🌷💐🌼🍀🌿🌴🌵🍁🍂🌲🏔️🏝️🏖️🌋🐶🐱🐭🐰🦊🐻🐼🐨🐯🦁🐮🐷🐸🐵🐔🐧🐦🦄🐝🦋🐢🐬🐳🦒' },
+  { get label() { return tr('COMMON.FOOD'); }, list: '🍕🍔🍟🌭🌮🌯🥗🍝🍜🍣🍱🍤🥐🥞🧇🧀🍳🥑🍓🍒🍑🍍🥭🍉🍇🍋🍌🍎🍰🎂🧁🍩🍪🍫🍬🍦🍧☕🍵🧋🥤🍺🍻🥂🍷🍸🍹🍾' },
+  { get label() { return tr('TEXT_PANEL.PLANS'); }, list: '✈️🚗🚕🚲🛴🚂🚢⛵🗺️🧳📍🏠🏡🏙️🌃🌆🎡🎢🎠⛺🏕️🎵🎶🎤🎧🎸🎹🎮🎬📸📷🎨🏀⚽🎾🏐🏈🏊🏄🚴🧘💃🕺🛍️💍👑🎓📚💻📱' },
+  { get label() { return tr('TEXT_PANEL.SYMBOLS'); }, list: '✅❌⭕❗❓‼️💤💬💭🗯️➡️⬅️⬆️⬇️↗️🔝🆕🆒🆓🔴🟠🟡🟢🔵🟣⚫⚪🟥🟧🟨🟩🟦🟪⬛⬜🔶🔷💠🔆♻️☮️☯️♈🔔📌🖊️✏️🔗' },
 ];
 
 function splitEmojis(s: string): string[] {
@@ -34,7 +35,7 @@ function splitEmojis(s: string): string[] {
 
 @Component({
   selector: 'app-text-panel',
-  imports: [ChipSelect, CutoutPicker, CropDialog, Layers, FormsModule, AppSlider, ColorField, DecimalPipe],
+  imports: [TranslatePipe, ChipSelect, CutoutPicker, CropDialog, Layers, FormsModule, AppSlider, ColorField, DecimalPipe],
   template: `
     <app-cutout-picker #picker [(visible)]="cutOpen" [mediaId]="cutMedia()" target="sticker" />
     <input #photoInput type="file" accept="image/*,video/*" multiple hidden (change)="addPhotos($event)" />
@@ -42,44 +43,44 @@ function splitEmojis(s: string): string[] {
     @if (mode() === 'layer') {
     @if (store.selectedSticker(); as s) {
       <div class="label-row">
-        <div class="label">{{ s.kind === 'deco' ? 'Pegatina elegida' : s.kind === 'holder' ? 'Marco elegido' : isVideo(s) ? 'Vídeo elegido' : 'Foto elegida' }}</div>
+        <div class="label">{{ s.kind === 'deco' ? ('TEXT_PANEL.SELECTED_STICKER' | translate) : s.kind === 'holder' ? ('TEXT_PANEL.SELECTED_FRAME' | translate) : isVideo(s) ? ('TEXT_PANEL.SELECTED_VIDEO' | translate) : ('TEXT_PANEL.SELECTED_PHOTO' | translate) }}</div>
         <div class="mini-actions">
-          <button (click)="store.reorderSticker(s.id, 1)" [disabled]="!store.canStickerGo(s.id, 1)" aria-label="Delante" title="Delante"><i class="bi bi-front"></i></button>
-          <button (click)="store.reorderSticker(s.id, -1)" [disabled]="!store.canStickerGo(s.id, -1)" aria-label="Detrás" title="Detrás"><i class="bi bi-back"></i></button>
-          <button class="danger" (click)="store.removeSticker(s.id)" aria-label="Quitar" title="Quitar"><i class="bi bi-trash3"></i></button>
+          <button (click)="store.reorderSticker(s.id, 1)" [disabled]="!store.canStickerGo(s.id, 1)" [attr.aria-label]="'COMMON.FORWARD' | translate" [title]="'COMMON.FORWARD' | translate"><i class="bi bi-front"></i></button>
+          <button (click)="store.reorderSticker(s.id, -1)" [disabled]="!store.canStickerGo(s.id, -1)" [attr.aria-label]="'COMMON.BACKWARD' | translate" [title]="'COMMON.BACKWARD' | translate"><i class="bi bi-back"></i></button>
+          <button class="danger" (click)="store.removeSticker(s.id)" [attr.aria-label]="'COMMON.REMOVE' | translate" [title]="'COMMON.REMOVE' | translate"><i class="bi bi-trash3"></i></button>
         </div>
       </div>
       @if (s.kind === 'holder') {
         @if (holderShine(s.decoId)) {
           <label class="switch-row">
             <input type="checkbox" [checked]="!s.plain" (change)="store.updateSticker(s.id, { plain: !$any($event.target).checked })" />
-            <span>Brillo y sombras</span>
+            <span>{{ 'TEXT_PANEL.SHINE_AND_SHADOWS' | translate }}</span>
           </label>
         }
-        <div class="sub-label">Foto o vídeo de dentro</div>
+        <div class="sub-label">{{ 'TEXT_PANEL.PHOTO_OR_VIDEO_INSIDE' | translate }}</div>
         @if (slotCount(s) > 1) {
           <div class="chips slot-chips">
             @for (n of slotList(s); track n) {
-              <button class="chip" [class.active]="curSlot(s) === n" [attr.aria-pressed]="curSlot(s) === n" (click)="slot.set(n)">Hueco {{ n + 1 }}</button>
+              <button class="chip" [class.active]="curSlot(s) === n" [attr.aria-pressed]="curSlot(s) === n" (click)="slot.set(n)">{{ 'COMMON.SLOT' | translate: { p1: n + 1 } }}</button>
             }
           </div>
         }
         <div class="stk-list">
-          <button class="stk-thumb clear" [class.active]="!slotMedia(s) && slotClear(s)" [attr.aria-pressed]="!slotMedia(s) && slotClear(s)" (click)="store.setHolderClear(s.id, curSlot(s))" title="Transparente" aria-label="Transparente">
+          <button class="stk-thumb clear" [class.active]="!slotMedia(s) && slotClear(s)" [attr.aria-pressed]="!slotMedia(s) && slotClear(s)" (click)="store.setHolderClear(s.id, curSlot(s))" [title]="'TEXT_PANEL.TRANSPARENT' | translate" [attr.aria-label]="'TEXT_PANEL.TRANSPARENT' | translate">
             <i class="bi bi-transparency"></i>
           </button>
           @for (m of projectPhotos(); track m.id; let pi = $index) {
-            <button class="stk-thumb" [class.active]="slotMedia(s) === m.id" [attr.aria-pressed]="slotMedia(s) === m.id" (click)="store.setHolderMedia(s.id, m.id, curSlot(s))" [attr.aria-label]="tr(m.kind === 'video' ? 'Usar el vídeo {}' : 'Usar la foto {}').replace('{}', '' + (pi + 1))" data-no-tr>
+            <button class="stk-thumb" [class.active]="slotMedia(s) === m.id" [attr.aria-pressed]="slotMedia(s) === m.id" (click)="store.setHolderMedia(s.id, m.id, curSlot(s))" [attr.aria-label]="tr(m.kind === 'video' ? 'TEXT_PANEL.USE_VIDEO' : 'TEXT_PANEL.USE_PHOTO', { p1: '' + (pi + 1) })">
               <img [src]="m.thumb" alt="" style="object-fit: cover" />
               @if (m.kind === 'video') {
                 <i class="bi bi-camera-video-fill stk-vid"></i>
               }
             </button>
           }
-          <button class="stk-thumb add" (click)="holderTarget = s.id; pick(holderInput, remoteHolder(s.id))" aria-label="Otra foto"><i class="bi bi-plus-lg"></i></button>
+          <button class="stk-thumb add" (click)="holderTarget = s.id; pick(holderInput, remoteHolder(s.id))" [attr.aria-label]="'TEXT_PANEL.ANOTHER_PHOTO' | translate"><i class="bi bi-plus-lg"></i></button>
         </div>
         @if (!slotMedia(s)) {
-          <p class="hint">{{ !slotMedia(s) && slotClear(s) ? 'El hueco es transparente: se ve lo que hay debajo.' : 'Toca una de tus fotos, o «+» para poner otra.' }}</p>
+          <p class="hint">{{ !slotMedia(s) && slotClear(s) ? ('TEXT_PANEL.THE_WINDOW_IS_TRANSPARENT_YOU_CAN' | translate) : ('TEXT_PANEL.TAP_ONE_OF_YOUR_PHOTOS_OR' | translate) }}</p>
         } @else {
           <div class="slider-row">
             <span>Zoom</span>
@@ -95,7 +96,7 @@ function splitEmojis(s: string): string[] {
             <span>Vertical</span>
             <app-slider [min]="-100" [max]="100" [step]="1" [ngModel]="Math.round((slotInner(s)?.y ?? 0) * 100)" (ngModelChange)="setInner(s, { y: $event / 100 })" />
             <b>{{ Math.round((slotInner(s)?.y ?? 0) * 100) }}</b>
-            <button class="reset" [disabled]="!slotInner(s)" (click)="resetInner(s)" aria-label="Restablecer">
+            <button class="reset" [disabled]="!slotInner(s)" (click)="resetInner(s)" [attr.aria-label]="'COMMON.RESET' | translate">
               <i class="bi bi-arrow-counterclockwise"></i>
             </button>
           </div>
@@ -104,80 +105,80 @@ function splitEmojis(s: string): string[] {
       @if (s.kind === 'deco' || s.kind === 'holder') {
         @if (decoInfo(s); as info) {
           @for (t of info.texts; track $index) {
-            <div class="sub-label">{{ info.texts.length > 1 ? 'Texto ' + ($index + 1) : 'Texto' }}</div>
-            <input class="emoji-field" data-no-tr [attr.aria-label]="tr(info.texts.length > 1 ? 'Texto {}' : 'Texto').replace('{}', '' + ($index + 1))" [value]="s.texts?.[$index] ?? t" (input)="setLayerText(s, $index, $any($event.target).value)" />
+            <div class="sub-label">{{ info.texts.length > 1 ? ('TEXT_PANEL.TEXT_2' | translate: { p1: $index + 1 }) : ('TEXT_PANEL.TEXT' | translate) }}</div>
+            <input class="emoji-field" [attr.aria-label]="tr(info.texts.length > 1 ? 'TEXT_PANEL.TEXT_2' : 'TEXT_PANEL.TEXT', { p1: '' + ($index + 1) })" [value]="s.texts?.[$index] ?? t" (input)="setLayerText(s, $index, $any($event.target).value)" />
           }
           @if (info.c1) {
             <div class="sub-label">Color</div>
             <app-color-field [value]="s.color || info.c1" (valueChange)="store.updateSticker(s.id, { color: $event })" />
           }
           @if (info.c2) {
-            <div class="sub-label">Segundo color</div>
+            <div class="sub-label">{{ 'TEXT_PANEL.SECOND_COLOR' | translate }}</div>
             <app-color-field [value]="s.color2 || info.c2" (valueChange)="store.updateSticker(s.id, { color2: $event })" />
           }
           @if (s.color || s.color2) {
             <div class="chips" style="margin-top: 8px">
-              <button class="chip" (click)="store.updateSticker(s.id, { color: null, color2: null })"><i class="bi bi-arrow-counterclockwise"></i> Colores de serie</button>
+              <button class="chip" (click)="store.updateSticker(s.id, { color: null, color2: null })"><i class="bi bi-arrow-counterclockwise"></i> {{ 'TEXT_PANEL.DEFAULT_COLORS' | translate }}</button>
             </div>
           }
         }
       } @else {
         @if (isVideo(s)) {
-          <div class="sub-label">Forma</div>
+          <div class="sub-label">{{ 'TEXT_PANEL.SHAPE' | translate }}</div>
         } @else {
-        <div class="sub-label">Recorte y forma</div>
+        <div class="sub-label">{{ 'TEXT_PANEL.CROP_AND_SHAPE' | translate }}</div>
         <div class="chips">
-          <button class="chip" (click)="cropOpen.set(true)"><i class="bi bi-crop"></i> Recortar</button>
+          <button class="chip" (click)="cropOpen.set(true)"><i class="bi bi-crop"></i> {{ 'COMMON.CROP' | translate }}</button>
           @if (s.crop) {
-            <button class="chip" (click)="store.updateSticker(s.id, { crop: null })"><i class="bi bi-arrow-counterclockwise"></i> Sin recorte</button>
+            <button class="chip" (click)="store.updateSticker(s.id, { crop: null })"><i class="bi bi-arrow-counterclockwise"></i> {{ 'COMMON.NO_CROP' | translate }}</button>
           }
         </div>
         }
-        <app-chips style="margin-top: 8px" label="Forma" [options]="shapes" [value]="s.shape ?? 'rect'" (valueChange)="store.updateSticker(s.id, { shape: $event })" />
+        <app-chips style="margin-top: 8px" [label]="'TEXT_PANEL.SHAPE' | translate" [options]="shapes" [value]="s.shape ?? 'rect'" (valueChange)="store.updateSticker(s.id, { shape: $event })" />
         <app-crop-dialog [(visible)]="cropOpen" [stickerId]="s.id" />
         @if (!isVideo(s)) {
-        <div class="sub-label">Fondo</div>
-        <app-chips label="Fondo de la foto" [options]="cutOptions" [value]="s.cut" (valueChange)="setCut(s, $event)" [disabled]="!!store.cutting()" />
+        <div class="sub-label">{{ 'COMMON.BACKGROUND' | translate }}</div>
+        <app-chips [label]="'COMMON.PHOTO_BACKGROUND' | translate" [options]="cutOptions" [value]="s.cut" (valueChange)="setCut(s, $event)" [disabled]="!!store.cutting()" />
         @if (s.cut) {
           <div class="chips" style="margin-top: 8px">
-            <button class="chip" (click)="openCut(s.mediaId)"><i class="bi bi-hand-index"></i> Elegir qué recortar</button>
+            <button class="chip" (click)="openCut(s.mediaId)"><i class="bi bi-hand-index"></i> {{ 'COMMON.CHOOSE_WHAT_TO_CUT_OUT' | translate }}</button>
           </div>
         }
         }
       }
       <div class="slider-row">
-        <span>Tamaño</span>
+        <span>{{ 'TEXT_PANEL.SIZE' | translate }}</span>
         <app-slider [min]="6" [max]="222" [valueText]="pctText" [ngModel]="pctOf(s.w)" (ngModelChange)="store.updateSticker(s.id, { w: Math.round($event * 10.8) })" />
         <b>{{ Math.round((s.w / 1080) * 100) }}%</b>
-        <button class="reset" [disabled]="s.w === defaultW(s)" (click)="store.updateSticker(s.id, { w: defaultW(s) })" aria-label="Restablecer">
+        <button class="reset" [disabled]="s.w === defaultW(s)" (click)="store.updateSticker(s.id, { w: defaultW(s) })" [attr.aria-label]="'COMMON.RESET' | translate">
           <i class="bi bi-arrow-counterclockwise"></i>
         </button>
       </div>
       <div class="slider-row">
-        <span>Giro</span>
+        <span>{{ 'COMMON.ROTATION' | translate }}</span>
         <app-slider [min]="-180" [max]="180" [step]="1" [ngModel]="stkDeg()" (ngModelChange)="store.updateSticker(s.id, { rotation: ($event * Math.PI) / 180 })" />
         <b>{{ stkDeg() }}°</b>
-        <button class="reset" [disabled]="stkDeg() === 0" (click)="store.updateSticker(s.id, { rotation: 0 })" aria-label="Restablecer">
+        <button class="reset" [disabled]="stkDeg() === 0" (click)="store.updateSticker(s.id, { rotation: 0 })" [attr.aria-label]="'COMMON.RESET' | translate">
           <i class="bi bi-arrow-counterclockwise"></i>
         </button>
       </div>
       <div class="chips">
         @if (s.kind !== 'deco' && !isVideo(s)) {
-          <button class="chip" [class.active]="s.shadow" [attr.aria-pressed]="s.shadow" (click)="store.updateSticker(s.id, { shadow: !s.shadow })"><i class="bi bi-shadows"></i> Sombra</button>
+          <button class="chip" [class.active]="s.shadow" [attr.aria-pressed]="s.shadow" (click)="store.updateSticker(s.id, { shadow: !s.shadow })"><i class="bi bi-shadows"></i> {{ 'TEXT_PANEL.SHADOW' | translate }}</button>
         }
-        <button class="chip" (click)="centerSticker(s.id)"><i class="bi bi-align-center"></i> Centrar</button>
+        <button class="chip" (click)="centerSticker(s.id)"><i class="bi bi-align-center"></i> {{ 'TEXT_PANEL.CENTER_2' | translate }}</button>
         <!-- Para moverla sin arrastrar (teclado, o con precisión) -->
-        <span class="nudge" role="group" aria-label="Mover la capa">
-          <button class="chip" (click)="nudgeSticker(s.id, -1, 0)" aria-label="Mover a la izquierda" title="Mover a la izquierda"><i class="bi bi-arrow-left"></i></button>
-          <button class="chip" (click)="nudgeSticker(s.id, 0, -1)" aria-label="Mover arriba" title="Mover arriba"><i class="bi bi-arrow-up"></i></button>
-          <button class="chip" (click)="nudgeSticker(s.id, 0, 1)" aria-label="Mover abajo" title="Mover abajo"><i class="bi bi-arrow-down"></i></button>
-          <button class="chip" (click)="nudgeSticker(s.id, 1, 0)" aria-label="Mover a la derecha" title="Mover a la derecha"><i class="bi bi-arrow-right"></i></button>
+        <span class="nudge" role="group" [attr.aria-label]="'TEXT_PANEL.MOVE_THE_LAYER' | translate">
+          <button class="chip" (click)="nudgeSticker(s.id, -1, 0)" [attr.aria-label]="'COMMON.MOVE_LEFT' | translate" [title]="'COMMON.MOVE_LEFT' | translate"><i class="bi bi-arrow-left"></i></button>
+          <button class="chip" (click)="nudgeSticker(s.id, 0, -1)" [attr.aria-label]="'TEXT_PANEL.MOVE_UP' | translate" [title]="'TEXT_PANEL.MOVE_UP' | translate"><i class="bi bi-arrow-up"></i></button>
+          <button class="chip" (click)="nudgeSticker(s.id, 0, 1)" [attr.aria-label]="'TEXT_PANEL.MOVE_DOWN' | translate" [title]="'TEXT_PANEL.MOVE_DOWN' | translate"><i class="bi bi-arrow-down"></i></button>
+          <button class="chip" (click)="nudgeSticker(s.id, 1, 0)" [attr.aria-label]="'COMMON.MOVE_RIGHT' | translate" [title]="'COMMON.MOVE_RIGHT' | translate"><i class="bi bi-arrow-right"></i></button>
         </span>
       </div>
       @if (s.kind === 'holder') {
-        <p class="hint">Arrástralo por donde quieras, incluso entre diapositivas de un carrusel. Pellízcalo para cambiar el tamaño o girarlo.</p>
+        <p class="hint">{{ 'TEXT_PANEL.DRAG_IT_ANYWHERE_EVEN_ACROSS_CAROUSEL' | translate }}</p>
       } @else {
-        <p class="hint">Arrástrala por donde quieras, incluso entre diapositivas de un carrusel. Pellízcala para cambiar el tamaño o girarla.</p>
+        <p class="hint">{{ 'TEXT_PANEL.DRAG_IT_ANYWHERE_EVEN_ACROSS_CAROUSEL_2' | translate }}</p>
       }
     }
 
@@ -185,27 +186,27 @@ function splitEmojis(s: string): string[] {
 
     <div class="tools five sticky-tools" #toolsRow>
       <button class="tool" data-track="add-text" (click)="closePanels(); store.addText()">
-        <i [class]="store.texts().length ? 'bi bi-plus-lg' : 'bi bi-fonts'"></i><span>{{ store.texts().length ? 'Otro texto' : 'Texto' }}</span>
+        <i [class]="store.texts().length ? 'bi bi-plus-lg' : 'bi bi-fonts'"></i><span>{{ store.texts().length ? ('TEXT_PANEL.ANOTHER_TEXT' | translate) : ('TEXT_PANEL.TEXT' | translate) }}</span>
       </button>
       <button class="tool" data-track="add-emoji" [class.active]="emojiOpen()" [attr.aria-pressed]="emojiOpen()" (click)="decoOpen.set(null); toggleEmoji()">
         <i class="bi bi-emoji-smile"></i><span>Emoji</span>
       </button>
       <button class="tool" data-track="add-photo" (click)="closePanels(); pick(photoInput, remotePhotos)">
-        <i [class]="hasPhotos() ? 'bi bi-plus-lg' : 'bi bi-image'"></i><span>{{ hasPhotos() ? 'Otra foto' : 'Foto' }}</span>
+        <i [class]="hasPhotos() ? 'bi bi-plus-lg' : 'bi bi-image'"></i><span>{{ hasPhotos() ? ('TEXT_PANEL.ANOTHER_PHOTO' | translate) : ('COMMON.PHOTO_2' | translate) }}</span>
       </button>
       <button class="tool" data-track="add-sticker" [class.active]="decoOpen() === 'deco'" [attr.aria-pressed]="decoOpen() === 'deco'" (click)="toggleDeco('deco')">
-        <i class="bi bi-star"></i><span>Pegatina</span>
+        <i class="bi bi-star"></i><span>{{ 'COMMON.STICKER' | translate }}</span>
       </button>
       <button class="tool" data-track="add-frame" [class.active]="decoOpen() === 'holder'" [attr.aria-pressed]="decoOpen() === 'holder'" (click)="toggleDeco('holder')">
-        <i class="bi bi-phone"></i><span>Marco</span>
+        <i class="bi bi-phone"></i><span>{{ 'COMMON.FRAME' | translate }}</span>
       </button>
     </div>
 
     @if (decoOpen() === 'deco') {
       <div class="emoji-tabs deco-tabs sticky-sub">
-        <button class="chip" [class.active]="decoGroup() === ''" [attr.aria-pressed]="decoGroup() === ''" (click)="decoGroup.set(''); revealDeco()">Todos</button>
+        <button class="chip" [class.active]="decoGroup() === ''" [attr.aria-pressed]="decoGroup() === ''" (click)="decoGroup.set(''); revealDeco()">{{ 'COMMON.ALL' | translate }}</button>
         @for (g of stickerGroups; track g) {
-          <button class="chip" [class.active]="decoGroup() === g" [attr.aria-pressed]="decoGroup() === g" (click)="decoGroup.set(g); revealDeco()">{{ g }}</button>
+          <button class="chip" [class.active]="decoGroup() === g" [attr.aria-pressed]="decoGroup() === g" (click)="decoGroup.set(g); revealDeco()">{{ g | translate }}</button>
         }
       </div>
       <div class="deco-grid">
@@ -217,7 +218,7 @@ function splitEmojis(s: string): string[] {
       </div>
     }
     @if (decoOpen() === 'holder') {
-      <p class="hint">Un marco con hueco: ponlo donde quieras y dentro va una foto o un vídeo.</p>
+      <p class="hint">{{ 'TEXT_PANEL.A_FRAME_WITH_A_WINDOW_PLACE' | translate }}</p>
       <div class="deco-grid holders">
         @for (h of holders; track h.id) {
           <button (click)="store.addHolder(h.id); decoOpen.set(null)" [attr.aria-label]="h.label">
@@ -258,19 +259,19 @@ function splitEmojis(s: string): string[] {
         }
         </div>
         @if (emojiWord()) {
-          <p class="hint warn" id="emoji-word" role="status">Aquí solo van emojis (o elige uno de la lista). Para escribir palabras, usa «Texto».</p>
+          <p class="hint warn" id="emoji-word" role="status">{{ 'TEXT_PANEL.ONLY_EMOJIS_GO_HERE_OR_PICK' | translate }}</p>
         }
         @if (!shortcut.length) {
           <p class="hint">{{ keyboardHint }}</p>
         }
         <div class="emoji-tabs">
-          <button class="chip" [class.active]="emojiTab() === -1" [attr.aria-pressed]="emojiTab() === -1" (click)="setEmojiTab(-1)">Todos</button>
+          <button class="chip" [class.active]="emojiTab() === -1" [attr.aria-pressed]="emojiTab() === -1" (click)="setEmojiTab(-1)">{{ 'COMMON.ALL' | translate }}</button>
           @for (g of emojiGroups; track g.label; let i = $index) {
-            <button class="chip" [class.active]="emojiTab() === i" [attr.aria-pressed]="emojiTab() === i" (click)="setEmojiTab(i)"><span data-no-tr>{{ first(g.list) }}</span> {{ g.label }}</button>
+            <button class="chip" [class.active]="emojiTab() === i" [attr.aria-pressed]="emojiTab() === i" (click)="setEmojiTab(i)"><span>{{ first(g.list) }}</span> {{ g.label }}</button>
           }
         </div>
         </div>
-        <div class="emoji-grid" data-no-tr>
+        <div class="emoji-grid">
           @for (e of shownEmojis(); track $index) {
             <button (click)="store.addEmoji(e); emojiOpen.set(false)" [attr.aria-label]="e">{{ e }}</button>
           }
@@ -279,33 +280,33 @@ function splitEmojis(s: string): string[] {
     }
 
     @if (store.media().length) {
-      <div class="label">Capas</div>
+      <div class="label">{{ 'TEXT_PANEL.LAYERS' | translate }}</div>
       <app-layers />
     }
 
     @if (!emojiOpen() && !decoOpen() && store.selectedText(); as t) {
       <div class="label-row">
-        <div class="label">Texto elegido</div>
+        <div class="label">{{ 'TEXT_PANEL.SELECTED_TEXT' | translate }}</div>
         <div class="mini-actions">
-          <button (click)="store.duplicateText(t.id)" aria-label="Duplicar" title="Duplicar"><i class="bi bi-copy"></i></button>
-          <button [disabled]="!store.canTextGo(t.id, 1)" (click)="store.reorderText(t.id, 1)" aria-label="Delante" title="Delante"><i class="bi bi-front"></i></button>
-          <button [disabled]="!store.canTextGo(t.id, -1)" (click)="store.reorderText(t.id, -1)" aria-label="Detrás" title="Detrás"><i class="bi bi-back"></i></button>
-          <button class="danger" (click)="store.removeText(t.id)" aria-label="Quitar" title="Quitar"><i class="bi bi-trash3"></i></button>
+          <button (click)="store.duplicateText(t.id)" [attr.aria-label]="'COMMON.DUPLICATE' | translate" [title]="'COMMON.DUPLICATE' | translate"><i class="bi bi-copy"></i></button>
+          <button [disabled]="!store.canTextGo(t.id, 1)" (click)="store.reorderText(t.id, 1)" [attr.aria-label]="'COMMON.FORWARD' | translate" [title]="'COMMON.FORWARD' | translate"><i class="bi bi-front"></i></button>
+          <button [disabled]="!store.canTextGo(t.id, -1)" (click)="store.reorderText(t.id, -1)" [attr.aria-label]="'COMMON.BACKWARD' | translate" [title]="'COMMON.BACKWARD' | translate"><i class="bi bi-back"></i></button>
+          <button class="danger" (click)="store.removeText(t.id)" [attr.aria-label]="'COMMON.REMOVE' | translate" [title]="'COMMON.REMOVE' | translate"><i class="bi bi-trash3"></i></button>
         </div>
       </div>
       <textarea
         class="text-input"
         rows="2"
-        data-no-tr
-        [attr.aria-label]="tr('Texto')"
+       
+        [attr.aria-label]="tr('TEXT_PANEL.TEXT')"
         [value]="t.text"
         (input)="store.updateText(t.id, { text: $any($event.target).value })"
       ></textarea>
 
       <div class="label-row">
-        <div class="label">Letra</div>
+        <div class="label">{{ 'TEXT_PANEL.FONT' | translate }}</div>
         <button class="more-btn" (click)="allFonts.set(!allFonts())">
-          {{ allFonts() ? 'Ver menos' : 'Ver más (' + fonts.length + ')' }}
+          {{ allFonts() ? ('TEXT_PANEL.SHOW_LESS' | translate) : ('TEXT_PANEL.SHOW_MORE' | translate: { p1: fonts.length }) }}
           <i [class]="allFonts() ? 'bi bi-chevron-up' : 'bi bi-chevron-down'"></i>
         </button>
       </div>
@@ -324,18 +325,18 @@ function splitEmojis(s: string): string[] {
       </div>
 
       <div class="slider-row">
-        <span>Tamaño</span>
+        <span>{{ 'TEXT_PANEL.SIZE' | translate }}</span>
         <app-slider [min]="16" [max]="600" [ngModel]="t.size" (ngModelChange)="store.updateText(t.id, { size: $event })" />
         <b>{{ t.size | number: '1.0-0' }}</b>
-        <button class="reset" [disabled]="t.size === 96" (click)="store.updateText(t.id, { size: 96 })" aria-label="Restablecer">
+        <button class="reset" [disabled]="t.size === 96" (click)="store.updateText(t.id, { size: 96 })" [attr.aria-label]="'COMMON.RESET' | translate">
           <i class="bi bi-arrow-counterclockwise"></i>
         </button>
       </div>
       <div class="slider-row">
-        <span>Giro</span>
+        <span>{{ 'COMMON.ROTATION' | translate }}</span>
         <app-slider [min]="-180" [max]="180" [ngModel]="deg()" (ngModelChange)="store.updateText(t.id, { rotation: ($event * Math.PI) / 180 })" />
         <b>{{ deg() }}°</b>
-        <button class="reset" [disabled]="deg() === 0" (click)="store.updateText(t.id, { rotation: 0 })" aria-label="Restablecer">
+        <button class="reset" [disabled]="deg() === 0" (click)="store.updateText(t.id, { rotation: 0 })" [attr.aria-label]="'COMMON.RESET' | translate">
           <i class="bi bi-arrow-counterclockwise"></i>
         </button>
       </div>
@@ -343,46 +344,46 @@ function splitEmojis(s: string): string[] {
       <div class="label">Color</div>
       <app-color-field [value]="t.color" (valueChange)="store.updateText(t.id, { color: $event })" />
 
-      <div class="label">Estilo</div>
-      <app-chips label="Estilo del texto" [options]="styleOptions" [value]="t.style" (valueChange)="setStyle(t.id, $event)" />
+      <div class="label">{{ 'TEXT_PANEL.STYLE' | translate }}</div>
+      <app-chips [label]="'TEXT_PANEL.TEXT_STYLE' | translate" [options]="styleOptions" [value]="t.style" (valueChange)="setStyle(t.id, $event)" />
       @if (t.style === 'box' || t.style === 'outline') {
-        <div class="sub-label">{{ t.style === 'box' ? 'Color de la caja' : 'Color del contorno' }}</div>
+        <div class="sub-label">{{ t.style === 'box' ? ('TEXT_PANEL.BOX_COLOR' | translate) : ('TEXT_PANEL.OUTLINE_COLOR' | translate) }}</div>
         <app-color-field [value]="t.boxColor" (valueChange)="store.updateText(t.id, { boxColor: $event })" />
       }
 
-      <div class="label">Alineación</div>
+      <div class="label">{{ 'TEXT_PANEL.ALIGNMENT' | translate }}</div>
       <div class="chips">
-        <button class="chip" [class.active]="t.align === 'left'" [attr.aria-pressed]="t.align === 'left'" (click)="store.updateText(t.id, { align: 'left' })" aria-label="Izquierda">
+        <button class="chip" [class.active]="t.align === 'left'" [attr.aria-pressed]="t.align === 'left'" (click)="store.updateText(t.id, { align: 'left' })" [attr.aria-label]="'TEXT_PANEL.LEFT' | translate">
           <i class="bi bi-text-left"></i>
         </button>
-        <button class="chip" [class.active]="t.align === 'center'" [attr.aria-pressed]="t.align === 'center'" (click)="store.updateText(t.id, { align: 'center' })" aria-label="Centro">
+        <button class="chip" [class.active]="t.align === 'center'" [attr.aria-pressed]="t.align === 'center'" (click)="store.updateText(t.id, { align: 'center' })" [attr.aria-label]="'TEXT_PANEL.CENTER' | translate">
           <i class="bi bi-text-center"></i>
         </button>
-        <button class="chip" [class.active]="t.align === 'right'" [attr.aria-pressed]="t.align === 'right'" (click)="store.updateText(t.id, { align: 'right' })" aria-label="Derecha">
+        <button class="chip" [class.active]="t.align === 'right'" [attr.aria-pressed]="t.align === 'right'" (click)="store.updateText(t.id, { align: 'right' })" [attr.aria-label]="'TEXT_PANEL.RIGHT' | translate">
           <i class="bi bi-text-right"></i>
         </button>
-        <button class="chip" (click)="center(t.id)"><i class="bi bi-align-center"></i> Centrar en el lienzo</button>
+        <button class="chip" (click)="center(t.id)"><i class="bi bi-align-center"></i> {{ 'TEXT_PANEL.CENTER_ON_CANVAS' | translate }}</button>
         <!-- Mover con teclado (o a toques pequeños): cada pulsación, un 2 % del lienzo. -->
-        <span class="nudge" role="group" aria-label="Mover el texto">
-          <button class="chip" (click)="nudge(t.id, -1, 0)" aria-label="Mover a la izquierda" title="Mover a la izquierda"><i class="bi bi-arrow-left"></i></button>
-          <button class="chip" (click)="nudge(t.id, 0, -1)" aria-label="Mover arriba" title="Mover arriba"><i class="bi bi-arrow-up"></i></button>
-          <button class="chip" (click)="nudge(t.id, 0, 1)" aria-label="Mover abajo" title="Mover abajo"><i class="bi bi-arrow-down"></i></button>
-          <button class="chip" (click)="nudge(t.id, 1, 0)" aria-label="Mover a la derecha" title="Mover a la derecha"><i class="bi bi-arrow-right"></i></button>
+        <span class="nudge" role="group" [attr.aria-label]="'TEXT_PANEL.MOVE_THE_TEXT' | translate">
+          <button class="chip" (click)="nudge(t.id, -1, 0)" [attr.aria-label]="'COMMON.MOVE_LEFT' | translate" [title]="'COMMON.MOVE_LEFT' | translate"><i class="bi bi-arrow-left"></i></button>
+          <button class="chip" (click)="nudge(t.id, 0, -1)" [attr.aria-label]="'TEXT_PANEL.MOVE_UP' | translate" [title]="'TEXT_PANEL.MOVE_UP' | translate"><i class="bi bi-arrow-up"></i></button>
+          <button class="chip" (click)="nudge(t.id, 0, 1)" [attr.aria-label]="'TEXT_PANEL.MOVE_DOWN' | translate" [title]="'TEXT_PANEL.MOVE_DOWN' | translate"><i class="bi bi-arrow-down"></i></button>
+          <button class="chip" (click)="nudge(t.id, 1, 0)" [attr.aria-label]="'COMMON.MOVE_RIGHT' | translate" [title]="'COMMON.MOVE_RIGHT' | translate"><i class="bi bi-arrow-right"></i></button>
         </span>
       </div>
 
-      <p class="hint">Arrastra el texto en el lienzo para moverlo y pellízcalo para cambiar el tamaño o girarlo. Se pega al centro.</p>
+      <p class="hint">{{ 'TEXT_PANEL.DRAG_THE_TEXT_ON_THE_CANVAS' | translate }}</p>
     } @else if (store.selectedSticker()) {
       <!-- foto elegida: sus controles van arriba -->
     } @else if (!store.texts().length && !store.stickers().length) {
       <p class="hint">
-        Añade títulos, emojis o fotos libres encima del collage (también sin fondo, para recortar a una persona).
+        {{ 'TEXT_PANEL.ADD_TITLES_EMOJIS_OR_FREE_PHOTOS' | translate }}
         @if (store.isPost() && store.slides() > 1) {
-          <span>En un carrusel, un texto puede cruzar de una diapositiva a otra.</span>
+          <span>{{ 'TEXT_PANEL.IN_A_CAROUSEL_A_TEXT_CAN' | translate }}</span>
         }
       </p>
     } @else {
-      <p class="hint">Toca un texto o una foto del lienzo para editarla.</p>
+      <p class="hint">{{ 'TEXT_PANEL.TAP_A_TEXT_OR_PHOTO_ON' | translate }}</p>
     }
     }
   `,
@@ -450,16 +451,18 @@ export class TextPanel {
     this.emojiTab() < 0 ? EMOJI_GROUPS.flatMap((g) => splitEmojis(g.list)) : splitEmojis(EMOJI_GROUPS[this.emojiTab()].list),
   );
   /** Atajo del sistema para abrir los emojis, dibujado como teclas. */
-  readonly shortcut: string[] = /Mac/.test(navigator.platform) ? ['Ctrl', '⌘', 'Espacio'] : /Win/.test(navigator.platform) ? ['⊞ Win', '.'] : [];
+  get shortcut(): string[] {
+    return /Mac/.test(navigator.platform) ? ['Ctrl', '⌘', tr('TEXT_PANEL.SPACE')] : /Win/.test(navigator.platform) ? ['⊞ Win', '.'] : [];
+  }
   readonly emojiField = viewChild<ElementRef<HTMLInputElement>>('emojiField');
   /** En el propio cuadro: cómo abrir los emojis del sistema en cada dispositivo. */
-  readonly emojiPlaceholder = /Mac|Win/.test(navigator.platform) ? 'Escribe un emoji' : 'Toca y elige en el teclado de emojis 😀';
+  get emojiPlaceholder() {
+    return tr(/Mac|Win/.test(navigator.platform) ? 'TEXT_PANEL.TYPE_AN_EMOJI' : 'TEXT_PANEL.TAP_AND_PICK_FROM_THE_EMOJI');
+  }
   /** En el ordenador, cómo abrir el selector de emojis del sistema. */
-  readonly keyboardHint = /Mac/.test(navigator.platform)
-    ? 'En Mac: Ctrl + Cmd + Espacio dentro del cuadro.'
-    : /Win/.test(navigator.platform)
-      ? 'En Windows: tecla Windows + . (punto) dentro del cuadro.'
-      : 'En el móvil se abre el teclado: cambia a la pestaña de emojis.';
+  get keyboardHint() {
+    return tr(/Mac/.test(navigator.platform) ? 'TEXT_PANEL.ON_MAC_CTRL_CMD_SPACE_INSIDE' : /Win/.test(navigator.platform) ? 'TEXT_PANEL.ON_WINDOWS_WINDOWS_KEY_PERIOD_INSIDE' : 'TEXT_PANEL.ON_YOUR_PHONE_THE_KEYBOARD_OPENS');
+  }
 
   first(list: string) {
     return splitEmojis(list)[0] ?? '';
@@ -510,15 +513,15 @@ export class TextPanel {
   });
   readonly Math = Math;
   readonly styleOptions: { label: string; value: TextStyle }[] = [
-    { label: 'Sin fondo', value: 'plain' },
-    { label: 'Sombra', value: 'shadow' },
-    { label: 'Caja', value: 'box' },
-    { label: 'Contorno', value: 'outline' },
+    { get label() { return tr('TEXT_PANEL.PLAIN'); }, value: 'plain' },
+    { get label() { return tr('TEXT_PANEL.SHADOW'); }, value: 'shadow' },
+    { get label() { return tr('TEXT_PANEL.BOX'); }, value: 'box' },
+    { get label() { return tr('TEXT_PANEL.OUTLINE'); }, value: 'outline' },
   ];
 
   readonly cutOptions = [
-    { label: 'Con fondo', value: false },
-    { label: 'Quitar el fondo', value: true, icon: 'bi-scissors' },
+    { get label() { return tr('COMMON.WITH_BACKGROUND'); }, value: false },
+    { get label() { return tr('COMMON.REMOVE_BACKGROUND'); }, value: true, icon: 'bi-scissors' },
   ];
   readonly cutOpen = signal(false);
   readonly cutMedia = signal<string | null>(null);

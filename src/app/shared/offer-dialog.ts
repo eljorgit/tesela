@@ -1,3 +1,4 @@
+import { TranslatePipe } from '@ngx-translate/core';
 import { Component, effect, input, model, signal } from '@angular/core';
 import { Button } from 'primeng/button';
 import { Dialog } from 'primeng/dialog';
@@ -9,10 +10,10 @@ type State = 'starting' | 'waiting' | 'sending' | 'sent' | 'error';
 /** Enviar lo exportado a otro dispositivo (p. ej. al móvil para subirlo a Instagram) con un QR. */
 @Component({
   selector: 'app-offer-dialog',
-  imports: [Button, Dialog, ProgressBar],
+  imports: [TranslatePipe, Button, Dialog, ProgressBar],
   template: `
     <p-dialog
-      header="Enviar a otro dispositivo"
+      [header]="'OFFER_DIALOG.SEND_TO_ANOTHER_DEVICE' | translate"
       [(visible)]="visible"
       [modal]="true"
       [draggable]="false"
@@ -25,29 +26,29 @@ type State = 'starting' | 'waiting' | 'sending' | 'sent' | 'error';
       <div class="body">
         @switch (state()) {
           @case ('starting') {
-            <p class="muted"><i class="bi bi-arrow-repeat spin"></i> Preparando la conexión…</p>
+            <p class="muted"><i class="bi bi-arrow-repeat spin"></i> {{ 'COMMON.PREPARING_THE_CONNECTION' | translate }}</p>
           }
           @case ('error') {
             <p class="error"><i class="bi bi-wifi-off"></i> {{ error() }}</p>
-            <p-button label="Reintentar" icon="bi bi-arrow-clockwise" severity="secondary" [outlined]="true" (onClick)="start()" />
+            <p-button [label]="'COMMON.TRY_AGAIN' | translate" icon="bi bi-arrow-clockwise" severity="secondary" [outlined]="true" (onClick)="start()" />
           }
           @default {
             @if (state() === 'waiting') {
-              <p class="muted">Escanea el código con la cámara del otro dispositivo. Le llegarán {{ files().length === 1 ? 'el archivo' : 'los ' + files().length + ' archivos' }} directamente.</p>
+              <p class="muted">{{ (files().length === 1 ? 'OFFER_DIALOG.SCAN_THE_CODE_WITH_THE_OTHER' : 'OFFER_DIALOG.SCAN_THE_CODE_WITH_THE_OTHER_2') | translate: { p1: files().length } }}</p>
               @if (qr()) {
-                <img class="qr" [src]="qr()" alt="Código QR" />
+                <img class="qr" [src]="qr()" [alt]="'COMMON.QR_CODE' | translate" />
               }
-              <div class="link" data-no-tr>{{ link() }}</div>
+              <div class="link">{{ link() }}</div>
             }
             @if (state() === 'sending') {
-              <p class="muted">Enviando {{ idx() + 1 }} de {{ total() }} · {{ pct() }}% · {{ eta() }}</p>
-              <p-progressbar [value]="pct()" [showValue]="false" aria-label="Progreso de la transferencia" class="bar" />
+              <p class="muted">{{ 'COMMON.SENDING_OF' | translate: { p1: idx() + 1, p2: total(), p3: pct(), p4: eta() } }}</p>
+              <p-progressbar [value]="pct()" [showValue]="false" [attr.aria-label]="'COMMON.TRANSFER_PROGRESS' | translate" class="bar" />
             }
             @if (state() === 'sent') {
-              <p class="ok"><i class="bi bi-check-circle-fill"></i> Enviado. Ya lo tienes en el otro dispositivo.</p>
-              <p class="muted small">Puedes escanear el código otra vez desde otro dispositivo.</p>
+              <p class="ok"><i class="bi bi-check-circle-fill"></i> {{ 'OFFER_DIALOG.SENT_IT_IS_NOW_ON_THE' | translate }}</p>
+              <p class="muted small">{{ 'OFFER_DIALOG.YOU_CAN_SCAN_THE_CODE_AGAIN' | translate }}</p>
               @if (qr()) {
-                <img class="qr small" [src]="qr()" alt="Código QR" />
+                <img class="qr small" [src]="qr()" [alt]="'COMMON.QR_CODE' | translate" />
               }
             }
           }

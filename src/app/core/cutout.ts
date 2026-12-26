@@ -1,3 +1,4 @@
+import { tr } from './i18n';
 /**
  * Quitar el fondo de una foto con personas (MediaPipe, modelo «selfie segmenter»,
  * licencia Apache 2.0, ~250 KB). Corre en el navegador; la foto no sale del dispositivo.
@@ -55,7 +56,7 @@ export async function removeBackground(
   // Rodeado con el dedo: se toca en el centro de lo rodeado y luego solo vale lo de dentro.
   if (lasso && lasso.length > 2 && !point) point = lassoCenter(lasso);
   const seg = await getSegmenter(point ? 'touch' : 'people');
-  if (!seg) throw new Error('No se ha podido cargar el recorte de fondo. Comprueba la conexión la primera vez.');
+  if (!seg) throw new Error(tr('CUTOUT.COULD_NOT_LOAD_BACKGROUND_REMOVAL_CHECK'));
   // Algunos archivos (p. ej. HEIC en Safari, o fotos que llegan de otro dispositivo) no se pueden
   // decodificar desde el archivo, pero sí están ya en pantalla: entonces se usa esa imagen.
   let bmp: ImageBitmap | null = null;
@@ -65,7 +66,7 @@ export async function removeBackground(
     // Safari (y fotos HEIC) a veces no acepta opciones o no decodifica desde el archivo.
     bmp = await createImageBitmap(file).catch(() => null);
   }
-  if (!bmp && (!fallback || !fallback.naturalWidth)) throw new Error('No se ha podido leer esta foto.');
+  if (!bmp && (!fallback || !fallback.naturalWidth)) throw new Error(tr('CUTOUT.COULD_NOT_READ_THIS_PHOTO'));
   const source: CanvasImageSource = bmp ?? fallback!;
   const W = bmp ? bmp.width : fallback!.naturalWidth;
   const H = bmp ? bmp.height : fallback!.naturalHeight;
@@ -78,7 +79,7 @@ export async function removeBackground(
 
   const result = point ? seg.segment(small, { keypoint: { x: point.x, y: point.y } }) : seg.segment(small);
   const mask = result.confidenceMasks?.[0];
-  if (!mask) throw new Error('No se ha podido recortar.');
+  if (!mask) throw new Error(tr('CUTOUT.COULD_NOT_CUT_OUT'));
   const data: Float32Array = mask.getAsFloat32Array();
   const mw: number = mask.width;
   const mh: number = mask.height;
@@ -126,10 +127,10 @@ export async function removeBackground(
     for (let i = 0; i < inside.length; i++) img.data[i * 4 + 3] = inside[i];
   }
   // Solo personas: si apenas hay zonas claras (solo restos borrosos del fondo), no hay nadie.
-  if (!point && !lasso && sure < data.length * 0.02) throw new NoPersonError('No se ha encontrado ninguna persona en esta foto.');
+  if (!point && !lasso && sure < data.length * 0.02) throw new NoPersonError(tr('COMMON.NO_PERSON_WAS_FOUND_IN_THIS'));
   if (on < data.length * 0.005) {
-    if (point) throw new Error('No se ha podido separar eso del fondo. Prueba a tocar más en el centro.');
-    throw new NoPersonError('No se ha encontrado ninguna persona en esta foto.');
+    if (point) throw new Error(tr('CUTOUT.COULD_NOT_SEPARATE_THAT_FROM_THE'));
+    throw new NoPersonError(tr('COMMON.NO_PERSON_WAS_FOUND_IN_THIS'));
   }
   mctx.putImageData(img, 0, 0);
 

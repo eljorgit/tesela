@@ -1,3 +1,4 @@
+import { tr } from './i18n';
 /**
  * Formas creativas:
  *  - Máscaras por celda (círculo, corazón, estrella, hexágono, arco) sobre cualquier diseño.
@@ -603,31 +604,31 @@ export function maskPoly(shape: CellShape, r: Rect): Pt[] | undefined {
 }
 
 export const SHAPES: { id: CellShape; label: string }[] = [
-  { id: 'rect', label: 'Recto' },
-  { id: 'circle', label: 'Círculo' },
-  { id: 'heart', label: 'Corazón' },
-  { id: 'star', label: 'Estrella' },
-  { id: 'hexagon', label: 'Hexágono' },
-  { id: 'arch', label: 'Arco' },
+  { id: 'rect', get label() { return tr('SHAPES.STRAIGHT'); } },
+  { id: 'circle', get label() { return tr('COMMON.CIRCLE'); } },
+  { id: 'heart', get label() { return tr('COMMON.HEART'); } },
+  { id: 'star', get label() { return tr('COMMON.STAR'); } },
+  { id: 'hexagon', get label() { return tr('SHAPES.HEXAGON'); } },
+  { id: 'arch', get label() { return tr('SHAPES.ARCH'); } },
 ];
 
 export const CREATIVE: { kind: CreativeKind; label: string }[] = [
-  { kind: 'glass', label: 'Cristal roto' },
+  { kind: 'glass', get label() { return tr('SHAPES.BROKEN_GLASS'); } },
   { kind: 'diagonal', label: 'Diagonal' },
-  { kind: 'waves', label: 'Ondas' },
+  { kind: 'waves', get label() { return tr('SHAPES.WAVES'); } },
   { kind: 'zigzag', label: 'Zigzag' },
-  { kind: 'fan', label: 'Abanico' },
-  { kind: 'rainbow', label: 'Arcoíris' },
-  { kind: 'spiral', label: 'Espiral' },
-  { kind: 'diamond', label: 'Diamante' },
-  { kind: 'cross', label: 'Aspa' },
-  { kind: 'mosaic', label: 'Mosaico' },
-  { kind: 'tilted', label: 'Inclinado' },
-  { kind: 'chevron', label: 'Uves' },
-  { kind: 'triangles', label: 'Triángulos' },
-  { kind: 'rays', label: 'Rayos' },
-  { kind: 'diagonalV', label: 'Diagonal vertical' },
-  { kind: 'wavesV', label: 'Ondas verticales' },
+  { kind: 'fan', get label() { return tr('SHAPES.FAN'); } },
+  { kind: 'rainbow', get label() { return tr('COMMON.RAINBOW'); } },
+  { kind: 'spiral', get label() { return tr('SHAPES.SPIRAL'); } },
+  { kind: 'diamond', get label() { return tr('COMMON.DIAMOND'); } },
+  { kind: 'cross', get label() { return tr('SHAPES.CROSS'); } },
+  { kind: 'mosaic', get label() { return tr('SHAPES.MOSAIC'); } },
+  { kind: 'tilted', get label() { return tr('SHAPES.TILTED'); } },
+  { kind: 'chevron', get label() { return tr('SHAPES.CHEVRONS'); } },
+  { kind: 'triangles', get label() { return tr('SHAPES.TRIANGLES'); } },
+  { kind: 'rays', get label() { return tr('SHAPES.RAYS'); } },
+  { kind: 'diagonalV', get label() { return tr('SHAPES.VERTICAL_DIAGONAL'); } },
+  { kind: 'wavesV', get label() { return tr('SHAPES.VERTICAL_WAVES'); } },
 ];
 
 export function polyToSvg(poly: Pt[], ox = 0, oy = 0, k = 1): string {

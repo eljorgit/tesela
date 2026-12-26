@@ -1,3 +1,4 @@
+import { TranslatePipe } from '@ngx-translate/core';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { EditorStore, NoticeAction } from '../core/editor-store';
 
@@ -10,6 +11,7 @@ interface Toast {
 /** Avisos discretos. Los que llevan botón (p. ej. "Recargar ahora") se quedan hasta que los cierras. */
 @Component({
   selector: 'app-toasts',
+  imports: [TranslatePipe],
   // Con un diálogo abierto, los avisos van arriba para no tapar sus botones.
   host: { '[class.top]': 'top()' },
   template: `
@@ -23,7 +25,7 @@ interface Toast {
             }
             {{ a.label }}
           </button>
-          <button class="close" (click)="$event.stopPropagation(); dismiss(t.id)" aria-label="Cerrar">
+          <button class="close" (click)="$event.stopPropagation(); dismiss(t.id)" [attr.aria-label]="'COMMON.CLOSE' | translate">
             <i class="bi bi-x-lg"></i>
           </button>
         }
