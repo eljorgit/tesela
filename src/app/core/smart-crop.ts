@@ -237,42 +237,25 @@ export function focusOffset(f: { x: number; y: number } | null | undefined, w: n
   const py = (f.y - 0.5) * dh;
   const rx = px * c - py * sn;
   const ry = px * sn + py * c;
-  // La celda tiene que quedar entera dentro de la foto girada: sus cuatro esquinas, vistas
-  // desde la foto (deshaciendo el giro), caen dentro de ella. (La caja que rodea la foto girada
-  // es más grande que la foto: con ella quedaban esquinas vacías a 66°.)
-  const fits = (ox: number, oy: number) => {
-    for (const [qx, qy] of [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]]) {
-      const dx = qx - ox;
-      const dy = qy - oy;
-      const lx = dx * c + dy * sn;
-      const ly = -dx * sn + dy * c;
-      // (Medio píxel de holgura: con el zoom justo para cubrir, las esquinas tocan el borde y el
-      // redondeo decía que ni sin mover cabía, así que la foto no se movía nunca.)
-      if (Math.abs(lx) > dw / 2 + 0.5 || Math.abs(ly) > dh / 2 + 0.5) return false;
-    }
-    return true;
+  // La celda tiene que quedar entera dentro de la foto girada. Visto en los ejes de la foto
+  // (u a lo largo de su ancho, v de su alto), eso es un rectángulo de desplazamientos posibles:
+  // para cada eje, o·u entre (la esquina de la celda más alejada) − medio ancho y (la más cercana)
+  // + medio ancho. Basta con llevar el objetivo a ese rectángulo en esos ejes. (Antes se buscaba
+  // moviendo en x y en y de la pantalla, y con la foto girada casi no se movía: el hueco libre va
+  // en diagonal, a lo largo de la foto.)
+  const corners = [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]];
+  const along = (ux: number, uy: number, half: number) => {
+    const ps = corners.map(([qx, qy]) => qx * ux + qy * uy);
+    return [Math.max(...ps) - half, Math.min(...ps) + half] as const;
   };
-  let ox = -rx;
-  let oy = -ry;
-  if (!fits(ox, oy)) {
-    // Primero se acerca por cada eje por separado (lo que deje la foto), luego en línea recta.
-    const along = (fx: (t: number) => [number, number]) => {
-      let lo = 0;
-      let hi = 1;
-      for (let i = 0; i < 24; i++) {
-        const m = (lo + hi) / 2;
-        const [x, y] = fx(m);
-        if (fits(x, y)) lo = m;
-        else hi = m;
-      }
-      return fx(lo);
-    };
-    [ox, oy] = along((t) => [-rx * t, -ry * t]);
-    const [x2] = along((t) => [ox + (-rx - ox) * t, oy]);
-    ox = x2;
-    const [, y2] = along((t) => [ox, oy + (-ry - oy) * t]);
-    oy = y2;
-  }
+  const [au, bu] = along(c, sn, dw / 2);
+  const [av, bv] = along(-sn, c, dh / 2);
+  const tu = -rx * c + -ry * sn;
+  const tv = -rx * -sn + -ry * c;
+  const ou = au <= bu ? Math.max(au, Math.min(bu, tu)) : 0;
+  const ov = av <= bv ? Math.max(av, Math.min(bv, tv)) : 0;
+  const ox = ou * c - ov * sn;
+  const oy = ou * sn + ov * c;
   return { x: ox / w, y: oy / h };
 }
 
