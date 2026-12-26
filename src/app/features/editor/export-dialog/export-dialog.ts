@@ -167,6 +167,7 @@ export class ExportDialog {
     this.store.pause();
     const base = cleanName(this.fileName()) || defaultName();
     this.abort = new AbortController();
+    const mine = this.abort;
     try {
       if (this.scope() === 'all' && this.store.stories().length > 1) {
         const n = this.store.stories().length;
@@ -179,6 +180,7 @@ export class ExportDialog {
             await new Promise((r) => setTimeout(r, 50));
             const label = this.store.isPost() ? 'Post' : 'Historia';
             const rs = await this.exportCurrent(`${base} ${i + 1}`, `${label} ${i + 1}/${n} · `);
+            if (this.abort.signal.aborted) throw new ExportCancelled();
             for (const r of rs) out.push({ ...r, url: URL.createObjectURL(r.blob) });
             this.batch.set([...out]);
           }
@@ -187,7 +189,9 @@ export class ExportDialog {
         }
         this.canShare.set(!!navigator.canShare?.({ files: out.map((r) => new File([r.blob], r.name, { type: r.blob.type })) }));
       } else {
+        const signal = this.abort.signal;
         const rs = await this.exportCurrent(base, '');
+        if (signal.aborted) throw new ExportCancelled();
         if (rs.length === 1) {
           const r = rs[0];
           this.setResult(r.blob, r.name, r.info, r.warnings);
@@ -208,12 +212,13 @@ export class ExportDialog {
       }, 60);
     } catch (e) {
       if (!(e instanceof ExportCancelled)) track('export-error');
-      if (!(e instanceof ExportCancelled)) {
+      if (!(e instanceof ExportCancelled) && !mine.signal.aborted) {
         console.error(e);
         this.error.set((e as Error).message || 'Error al exportar');
       }
     } finally {
-      this.busy.set(false);
+      // (Si se canceló y ya se empezó otra, esta no toca la nueva.)
+      if (this.abort === mine) this.busy.set(false);
     }
   }
 
@@ -346,6 +351,10 @@ export class ExportDialog {
 
   cancel() {
     this.abort?.abort();
+    // Se vuelve al formulario en el acto: lo que aún esté terminando por debajo (comprobar el
+    // códec, una diapositiva a medias) se descarta al acabar, sin hacer esperar.
+    this.busy.set(false);
+    this.progress.set(0);
   }
 
   private setResult(blob: Blob, name: string, info: string, warnings: string[]) {

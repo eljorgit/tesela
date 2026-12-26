@@ -1000,6 +1000,7 @@ export class Stage implements AfterViewInit, OnDestroy {
       if (parent && transposableCount(parent)) linked = (parent.children as SplitNode[]).filter((c) => c !== info.node);
     }
     this.divDrag = { info, start: { x: e.clientX, y: e.clientY }, sizes: [...info.node.sizes], linked };
+    this.store.holdHistory(true);
   }
 
   onDividerMove(e: PointerEvent) {
@@ -1053,6 +1054,7 @@ export class Stage implements AfterViewInit, OnDestroy {
   }
 
   onDividerUp() {
+    if (this.divDrag) this.store.holdHistory(false);
     this.divDrag = null;
     this.dragLabel.set(null);
   }

@@ -7,7 +7,7 @@ import { FormsModule } from '@angular/forms';
 import { Button } from 'primeng/button';
 import { AppSlider } from '../../../shared/slider';
 import { EditorStore } from '../../../core/editor-store';
-import { fmtTime, n1 } from '../../../core/format';
+import { fmtTime, n1, n2 } from '../../../core/format';
 import { ADJUST_PRESETS, Adjust, NO_ADJUST, isNeutral } from '../../../core/models';
 import { VideoFocus, labelEs } from '../../../core/smart-crop';
 import { lang } from '../../../core/i18n';
@@ -33,11 +33,11 @@ import { warmTouchCutout } from '../../../core/cutout';
       </div>
 
       @if (m.kind === 'video') {
-        <div class="label"><i class="bi bi-scissors"></i> Recortar vídeo · {{ fmt(r1(m.trimStart)) }} – {{ fmt(r1(m.trimEnd)) }} ({{ fmt(r1(m.trimEnd) - r1(m.trimStart)) }})</div>
+        <div class="label"><i class="bi bi-scissors"></i> Recortar vídeo · {{ n2(m.trimStart) }} s – {{ n2(m.trimEnd) }} s ({{ n2(r2(m.trimEnd) - r2(m.trimStart)) }} s)</div>
         <div class="trim">
         <app-slider
           label="Recortar vídeo"
-          [valueText]="secText"
+          [valueText]="trimText"
           [range]="true"
           [min]="0"
           [max]="m.duration"
@@ -473,6 +473,10 @@ export class CellPanel {
   }
 
   readonly secText = (v: number) => `${n1(v ?? 0)} s`;
+  /** El recorte va de 0,05 en 0,05 s: con dos decimales, cada pulsación se oye y coincide con lo que se ve. */
+  readonly trimText = (v: number) => `${n2(v ?? 0)} s`;
+  readonly n2 = n2;
+  readonly r2 = (v: number) => Math.round((v ?? 0) * 100) / 100;
   readonly n1 = n1;
   /** Redondeado a décimas como se enseña (así la duración es la resta de lo que se lee). */
   readonly r1 = (v: number) => Math.round((v ?? 0) * 10) / 10;

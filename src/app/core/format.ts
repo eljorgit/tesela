@@ -5,6 +5,12 @@ export function n1(v: number): string {
   return lang() === 'en' ? t : t.replace('.', ',');
 }
 
+/** Dos decimales, con coma en español («0,15»). */
+export function n2(v: number): string {
+  const t = (Math.round((v ?? 0) * 100) / 100).toFixed(2);
+  return lang() === 'en' ? t : t.replace('.', ',');
+}
+
 export function fmtTime(s: number): string {
   if (!isFinite(s) || s < 0) s = 0;
   if (s < 60) return `${n1(s)} s`;
