@@ -395,10 +395,14 @@ export class Stage implements AfterViewInit, OnDestroy {
     const host = this.host.nativeElement;
     const B = this.store.base();
     // Tamaño visible (sin barras de scroll) y, encima, el zoom de la vista.
-    let h = host.clientHeight;
+    // (Sin los rellenos: en el móvil hay un hueco arriba para el botón redondo.)
+    const cs = getComputedStyle(host);
+    const ih = host.clientHeight - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0);
+    const iw = host.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+    let h = ih;
     let w = (h * B.w) / B.h;
-    if (w > host.clientWidth) {
-      w = host.clientWidth;
+    if (w > iw) {
+      w = iw;
       h = (w * B.h) / B.w;
     }
     const z = this.store.viewZoom();

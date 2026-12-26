@@ -93,7 +93,7 @@
     }
     <svg class="outlines" [attr.width]="w()" [attr.height]="h()">
       @for (c of cells(); track c.slot) {
-        @if ((store.tab() === 'cell' && store.selectedId() === c.id) || swapDrag()?.overId === c.id) {
+        @if ((store.tab() === 'cell' && store.selectedId() === c.id && store.showsEditing()) || swapDrag()?.overId === c.id) {
           <polygon [attr.points]="c.outline" [class.target]="swapDrag()?.overId === c.id" />
         }
       }
