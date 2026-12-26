@@ -1543,7 +1543,20 @@ export class EditorStore {
     this.commitTimer = setTimeout(() => this.flushCommit(), 400);
   }
 
+  /** Mientras se arrastra (una barra…), los cambios no se apuntan: al soltar, todo el gesto es un solo paso. */
+  private holding = false;
+  holdHistory(on: boolean) {
+    this.holding = on;
+    if (!on && this.pendingCommit()) this.scheduleCommit();
+  }
+
   private flushCommit() {
+    if (this.holding) {
+      // Se espera a que se suelte (pausas largas a mitad del arrastre no cuentan como paso).
+      if (this.commitTimer) clearTimeout(this.commitTimer);
+      this.commitTimer = setTimeout(() => this.flushCommit(), 400);
+      return;
+    }
     if (this.commitTimer) clearTimeout(this.commitTimer);
     this.commitTimer = null;
     this.pendingCommit.set(false);

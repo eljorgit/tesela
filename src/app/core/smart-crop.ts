@@ -165,6 +165,8 @@ export interface Subject {
   score: number;
 }
 
+const ANIMALS = new Set(['dog', 'cat', 'bird', 'horse', 'sheep', 'cow', 'elephant', 'bear', 'zebra', 'giraffe', 'teddy bear']);
+
 /** Todas las caras y objetos de una imagen (para elegir a quién seguir). */
 export async function detectAll(src: Source): Promise<{ subjects: Subject[]; canvas: HTMLCanvasElement } | null> {
   const c = toCanvas(src);
@@ -192,7 +194,17 @@ const center = (b: Box) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
 export async function findFocus(src: Source): Promise<Focus | null> {
   const all = await detectAll(src);
   if (!all) return null;
-  const faces = all.subjects.filter((x) => x.kind === 'face');
+  // Una «cara» poco segura, o que cae encima de un objeto que no es persona ni animal (una taza
+  // vista desde arriba…), no cuenta como cara.
+  const things = all.subjects.filter((x) => x.kind === 'object' && x.label !== 'person' && !ANIMALS.has(x.label));
+  const inside = (f: Box, o: Box) => {
+    const w = Math.max(0, Math.min(f.x + f.w, o.x + o.w) - Math.max(f.x, o.x));
+    const h = Math.max(0, Math.min(f.y + f.h, o.y + o.h) - Math.max(f.y, o.y));
+    return (w * h) / Math.max(1e-6, f.w * f.h);
+  };
+  const faces = all.subjects.filter(
+    (x) => x.kind === 'face' && x.score >= 0.7 && !things.some((o) => o.score >= 0.4 && inside(x.box, o.box) > 0.6),
+  );
   if (faces.length) {
     const u = union(faces.map((f) => f.box));
     // Un poco por encima del centro de las caras deja aire para el pelo.
@@ -234,7 +246,9 @@ export function focusOffset(f: { x: number; y: number } | null | undefined, w: n
       const dy = qy - oy;
       const lx = dx * c + dy * sn;
       const ly = -dx * sn + dy * c;
-      if (Math.abs(lx) > dw / 2 + 1e-6 || Math.abs(ly) > dh / 2 + 1e-6) return false;
+      // (Medio píxel de holgura: con el zoom justo para cubrir, las esquinas tocan el borde y el
+      // redondeo decía que ni sin mover cabía, así que la foto no se movía nunca.)
+      if (Math.abs(lx) > dw / 2 + 0.5 || Math.abs(ly) > dh / 2 + 0.5) return false;
     }
     return true;
   };

@@ -422,6 +422,11 @@ export const EN: Record<string, string> = {
     'Add titles, quotes or emojis on top of the collage. In a carousel, a text can cross from one slide to the next.',
   'Toca un texto del lienzo para editarlo.': 'Tap a text on the canvas to edit it.',
   'Texto: {}': 'Text: {}',
+  'Elegir y enviar': 'Choose and send',
+  'Enviar más': 'Send more',
+  'Enviar un proyecto': 'Send a project',
+  'Reintentar': 'Try again',
+  'Ir a tesela': 'Go to tesela',
   'Empieza (segundos)': 'Starts (seconds)',
   'La foto que añadiste después se queda en una historia nueva, al final.': 'The photo you added afterwards stays, in a new story at the end.',
   'La foto que añadiste después se queda en un post nuevo, al final.': 'The photo you added afterwards stays, in a new post at the end.',
@@ -579,7 +584,6 @@ export const EN: Record<string, string> = {
   Recibido: 'Received',
   'Recibidos {} archivos': '{} files received',
   'Desde Compartir puedes abrirlo en Instagram o guardarlo en la galería.': 'From Share you can open it in Instagram or save it to your gallery.',
-  Reintentar: 'Retry',
 
   // --- Instalar como app ---
   'Instalar tesela': 'Install tesela',
@@ -833,7 +837,6 @@ export const EN: Record<string, string> = {
   "No se ha podido leer esta foto.": "Could not read this photo.",
   "Proyecto recibido del otro dispositivo.": "Project received from the other device.",
   "Conectado. Elige fotos y vídeos, o un proyecto que ya tengas empezado, y aparecerán en el otro dispositivo.": "Connected. Choose photos and videos, or a project you already started, and they will appear on the other device.",
-  "Enviar un proyecto": "Send a project",
   "Encuadrada (quitar)": "Framed (undo)",
   "Encuadrar esta": "Frame this one",
   "De serie": "Default",
