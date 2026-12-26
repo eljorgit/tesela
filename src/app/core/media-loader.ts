@@ -1,4 +1,3 @@
-import { ALL_FORMATS, BlobSource, Input } from 'mediabunny';
 import { DEFAULT_TRANSFORM, MediaItem } from './models';
 
 let counter = 0;
@@ -72,6 +71,8 @@ function once(el: HTMLElement, ok: string, timeoutMs = 15000): Promise<void> {
 
 async function probeAudio(file: File): Promise<boolean> {
   try {
+    // mediabunny se carga solo aquí (cuando hay vídeo): no va en el código de la portada.
+    const { ALL_FORMATS, BlobSource, Input } = await import('mediabunny');
     const input = new Input({ formats: ALL_FORMATS, source: new BlobSource(file) });
     const track = await input.getPrimaryAudioTrack();
     input.dispose?.();
