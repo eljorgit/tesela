@@ -661,13 +661,10 @@ export class CutoutPicker {
       const cover = coverage(r.img);
       // Casi vacío, o casi entera (no ha distinguido nada): se dice en vez de dejarlo igual sin explicación.
       if (cover < (!point && !lasso ? 0.03 : 0.005) || (!point && !lasso && cover > 0.97)) {
-        const msg = tr(
-          !point && !lasso
-            ? tr('CUTOUT_PICKER.NO_PERSON_FOUND_TAP_WHAT_YOU')
-            : tr('CUTOUT_PICKER.COULDN_T_CUT_OUT_THERE_TRY'),
-        );
-        this.status.set(msg);
-        this.store.notify(msg);
+        const key = !point && !lasso ? 'CUTOUT_PICKER.NO_PERSON_FOUND_TAP_WHAT_YOU' : 'CUTOUT_PICKER.COULDN_T_CUT_OUT_THERE_TRY';
+        this.status.set(tr(key));
+        // Vivo: si se cambia de idioma con el aviso abierto, cambia con él.
+        this.store.notify(() => tr(key));
         return;
       }
       this.status.set(tr('CUTOUT_PICKER.CUT_OUT_PRESS_DONE_TO_USE'));
