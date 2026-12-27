@@ -89,7 +89,7 @@ function watchRoute(conn: DataConnection) {
 export function fmtTransfer(eta: number | null): string {
   const parts = [tr(fmtEta(eta))];
   const es = lang() === 'es';
-  if (link.speed > 0) parts.push(`${(link.speed / 1048576).toFixed(1).replace('.', es ? ',' : '.')} MB/s`);
+  if (link.speed > 0) parts.push(`${(link.speed / 1048576).toFixed(1).replace('.', es ? ',' : '.')}\u00a0MB/s`);
   if (link.route === 'relay') parts.push(tr('TRANSFER.THROUGH_A_SERVER_SLOWER'));
   else if (link.route === 'direct') parts.push(tr('TRANSFER.DIRECT_CONNECTION'));
   return parts.join(' · ');

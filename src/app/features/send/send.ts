@@ -5,7 +5,7 @@ import { Button } from 'primeng/button';
 import { ProgressBar } from 'primeng/progressbar';
 import { Sender, fmtTransfer, homeUrl, sendTarget } from '../../core/transfer';
 import { ProjectSummary, listProjects } from '../../core/persistence';
-import { packProject } from '../../core/project-share';
+import { isProjectBatch, packProject } from '../../core/project-share';
 import { lang, tr } from '../../core/i18n';
 import { track } from '../../core/stats';
 
@@ -45,7 +45,7 @@ type State = 'connecting' | 'ready' | 'sending' | 'done' | 'error';
           }
         }
         @case ('sending') {
-          <p class="muted">{{ 'COMMON.SENDING_OF' | translate: { p1: idx() + 1, p2: total(), p3: pct(), p4: eta() ? ' · ' + eta() : '' } }}</p>
+          <p class="muted">{{ 'COMMON.SENDING_OF' | translate: { p1: Math.min(idx() + 1, total() - hidden()), p2: total() - hidden(), p3: pct(), p4: eta() ? ' · ' + eta() : '' } }}</p>
           <p-progressbar [value]="pct()" [showValue]="false" [attr.aria-label]="'COMMON.TRANSFER_PROGRESS' | translate" class="bar" />
           <p class="muted small">{{ 'SEND.KEEP_THIS_SCREEN_OPEN_UNTIL_IT' | translate }}</p>
         }
@@ -199,6 +199,9 @@ export class Send implements OnInit, OnDestroy {
   readonly error = signal('');
   readonly idx = signal(0);
   readonly total = signal(0);
+  /** Archivos internos que no se cuentan (el índice de un proyecto). */
+  readonly hidden = signal(0);
+  readonly Math = Math;
   readonly name = signal('');
   readonly pct = signal(0);
   readonly eta = signal(tr('COMMON.CALCULATING'));
@@ -296,6 +299,7 @@ export class Send implements OnInit, OnDestroy {
     const sender = this.sender;
     // El total se sabe ya: que no salga «Enviando 1 de 0» hasta el primer aviso de progreso.
     this.idx.set(0);
+    this.hidden.set(isProjectBatch(files) ? 1 : 0);
     this.total.set(files.length);
     this.state.set('sending');
     // Que la pantalla no se apague mientras se envía (si el navegador lo permite).

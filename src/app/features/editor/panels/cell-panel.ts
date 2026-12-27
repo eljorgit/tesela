@@ -84,7 +84,7 @@ import { warmTouchCutout } from '../../../core/cutout';
         <div class="sub">{{ (store.isPost() ? 'CELL_PANEL.IF_IT_IS_SHORTER_THAN_THE_2' : 'CELL_PANEL.IF_IT_IS_SHORTER_THAN_THE') | translate }}</div>
         <app-chips [label]="'CELL_PANEL.IF_THE_VIDEO_IS_SHORTER' | translate" [options]="fillOptions" [value]="m.fill" (valueChange)="store.setFill(m.id, $event)" />
         @if (m.fill === 'stretch') {
-          <p class="hint">{{ (m.hasAudio ? 'CELL_PANEL.SPEED_TO_FILL_THE_WHOLE_TIME' : 'CELL_PANEL.SPEED_TO_FILL_NO_AUDIO') | translate: { p1: n2(rate()), p2: rate() < 1 ? ' ' + ('CELL_PANEL.SLOWER' | translate) : rate() > 1 ? ' ' + ('CELL_PANEL.FASTER' | translate) : '' } }}</p>
+          <p class="hint">{{ (m.hasAudio && n2(rate()) !== n2(1) ? 'CELL_PANEL.SPEED_TO_FILL_THE_WHOLE_TIME' : 'CELL_PANEL.SPEED_TO_FILL_NO_AUDIO') | translate: { p1: n2(rate()), p2: n2(rate()) === n2(1) ? '' : rate() < 1 ? ' ' + ('CELL_PANEL.SLOWER' | translate) : rate() > 1 ? ' ' + ('CELL_PANEL.FASTER' | translate) : '' } }}</p>
         }
 
         <div class="slider-row">
