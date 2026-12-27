@@ -1776,10 +1776,13 @@ export class EditorStore {
       }
       if (failed.length) {
         track('reopen-file-failed');
+        const none = !this.registry.size;
         this.notify(() =>
-          failed.length === 1
-            ? tr('STORE.COULDN_T_OPEN_IN_THIS_BROWSER', { p1: failed[0] })
-            : tr('STORE.COULDN_T_OPEN_FILES_IN_THIS', { p1: failed.length }),
+          none
+            ? tr('STORE.COULDN_T_OPEN_PROJECT_FILES')
+            : failed.length === 1
+              ? tr('STORE.COULDN_T_OPEN_IN_THIS_BROWSER', { p1: failed[0] })
+              : tr('STORE.COULDN_T_OPEN_FILES_IN_THIS', { p1: failed.length }),
         );
       }
       if (!this.registry.size) return;
