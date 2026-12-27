@@ -4,7 +4,7 @@
  * PeerJS solo presenta a los dos dispositivos; los archivos van directos y cifrados.
  */
 import type { DataConnection, Peer as PeerT } from 'peerjs';
-import { lang, tr } from './i18n';
+import { lang, tr, TrError } from './i18n';
 
 /** Parámetro de la URL que abre la pantalla de envío: https://…/?enviar=<id> (sin '#'). */
 export const SEND_PARAM = 'enviar';
@@ -221,7 +221,7 @@ async function lanesOf(main: DataConnection, ms = 2500): Promise<DataConnection[
 }
 
 async function createPeer(id?: string): Promise<PeerT> {
-  if (typeof RTCPeerConnection === 'undefined') throw new Error(tr('TRANSFER.THIS_BROWSER_DOES_NOT_ALLOW_DIRECT'));
+  if (typeof RTCPeerConnection === 'undefined') throw new TrError('TRANSFER.THIS_BROWSER_DOES_NOT_ALLOW_DIRECT');
   const { Peer } = await import('peerjs');
   return new Promise((resolve, reject) => {
     const peer = id ? new Peer(id, { debug: 0 }) : new Peer({ debug: 0 });
@@ -623,7 +623,7 @@ export class Sender {
     s.peer = await createPeer();
     s.conn = await new Promise<DataConnection>((resolve, reject) => {
       const conn = s.peer!.connect(targetId, { reliable: true, serialization: 'raw' });
-      const timer = setTimeout(() => reject(new Error(tr('TRANSFER.THE_OTHER_DEVICE_CANNOT_BE_FOUND'))), OPEN_TIMEOUT);
+      const timer = setTimeout(() => reject(new TrError('TRANSFER.THE_OTHER_DEVICE_CANNOT_BE_FOUND')), OPEN_TIMEOUT);
       conn.on('open', () => {
         clearTimeout(timer);
         resolve(conn);
@@ -763,7 +763,7 @@ export class Fetcher {
     f.peer = await createPeer();
     await new Promise<void>((resolve, reject) => {
       const conn = f.peer!.connect(targetId, { reliable: true, serialization: 'raw' });
-      const timer = setTimeout(() => reject(new Error(tr('TRANSFER.THE_OTHER_DEVICE_CANNOT_BE_FOUND'))), OPEN_TIMEOUT);
+      const timer = setTimeout(() => reject(new TrError('TRANSFER.THE_OTHER_DEVICE_CANNOT_BE_FOUND')), OPEN_TIMEOUT);
       const feed = receiveOn(conn, ev);
       conn.on('open', () => {
         clearTimeout(timer);

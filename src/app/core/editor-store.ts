@@ -44,7 +44,7 @@ import {
   storageUse,
 } from './persistence';
 import { previewDrawable } from './frame-cache';
-import { lang, onLangChange, tr } from './i18n';
+import { lang, onLangChange, tr, errText } from './i18n';
 import { NoPersonError, removeBackground, prefetchCutoutModels } from './cutout';
 import { holderCanvas, holderDef, holderThumb, stickerCanvas, forgetDecorCanvases } from './decor';
 import { holePath } from './holders';
@@ -990,7 +990,7 @@ export class EditorStore {
       if (slot > 0) this.setSlot(id, slot, { mediaId: m.id, inner: null });
       else this.updateSticker(id, { mediaId: m.id, clear: false, inner: null });
     } catch (e) {
-      this.notify((e as Error).message);
+      this.notify(errText(e));
     }
   }
 
@@ -1011,7 +1011,7 @@ export class EditorStore {
       m.cutPoint = point ?? null;
       return true;
     } catch (e) {
-      this.notify(e instanceof NoPersonError ? () => tr('COMMON.NO_PERSON_WAS_FOUND_IN_THIS') : (e as Error).message);
+      this.notify(e instanceof NoPersonError ? () => tr('COMMON.NO_PERSON_WAS_FOUND_IN_THIS') : errText(e));
       return false;
     } finally {
       this.cutting.set(null);
@@ -1045,7 +1045,7 @@ export class EditorStore {
       await img.decode();
       return { file, img, point };
     } catch (e) {
-      this.notify(e instanceof NoPersonError ? () => tr('COMMON.NO_PERSON_WAS_FOUND_IN_THIS') : (e as Error).message);
+      this.notify(e instanceof NoPersonError ? () => tr('COMMON.NO_PERSON_WAS_FOUND_IN_THIS') : errText(e));
       return null;
     } finally {
       this.cutting.set(null);
@@ -1118,7 +1118,7 @@ export class EditorStore {
         this.stickers.update((l) => [...l, { ...s, z: this.topZ() }]);
         this.selectSticker(s.id);
       } catch (e) {
-        this.notify((e as Error).message);
+        this.notify(errText(e));
       }
     }
     this.touch();
@@ -2055,7 +2055,7 @@ export class EditorStore {
         this.persistFile(item);
         added.push(item);
       } catch (e) {
-        this.notify((e as Error).message);
+        this.notify(errText(e));
       }
     }
     this.loading.set(false);
@@ -2459,7 +2459,7 @@ export class EditorStore {
       this.ensureDefaultAudio();
       this.touch();
     } catch (e) {
-      this.notify((e as Error).message);
+      this.notify(errText(e));
     } finally {
       this.loading.set(false);
     }

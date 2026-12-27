@@ -1,4 +1,4 @@
-import { tr } from './i18n';
+import { tr, TrError } from './i18n';
 import { DEFAULT_TRANSFORM, MediaItem } from './models';
 
 let counter = 0;
@@ -29,7 +29,7 @@ async function loadImage(file: File, url: string, id: string): Promise<MediaItem
   try {
     await img.decode();
   } catch {
-    throw new Error(tr('MEDIA_LOADER.CANNOT_OPEN_IF_IT_IS_HEIC', { p1: file.name }));
+    throw new TrError('MEDIA_LOADER.CANNOT_OPEN_IF_IT_IS_HEIC', { p1: file.name });
   }
   return {
     id,
@@ -94,7 +94,7 @@ async function loadVideo(file: File, url: string, id: string): Promise<MediaItem
   try {
     await once(v, 'loadeddata');
   } catch {
-    throw new Error(tr('MEDIA_LOADER.YOUR_BROWSER_CANNOT_PLAY', { p1: file.name }));
+    throw new TrError('MEDIA_LOADER.YOUR_BROWSER_CANNOT_PLAY', { p1: file.name });
   }
   // Fotograma de portada
   try {

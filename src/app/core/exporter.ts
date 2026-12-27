@@ -1,4 +1,4 @@
-import { tr } from './i18n';
+import { tr, TrError } from './i18n';
 import {
   ALL_FORMATS,
   AudioBufferSink,
@@ -138,7 +138,7 @@ export async function exportImage(
     parts.map(
       (p) =>
         new Promise<Blob>((resolve, reject) =>
-          p.toBlob((b) => (b ? resolve(b) : reject(new Error(tr('EXPORTER.COULD_NOT_CREATE_THE_IMAGE')))), `image/${format}`, 1),
+          p.toBlob((b) => (b ? resolve(b) : reject(new TrError('EXPORTER.COULD_NOT_CREATE_THE_IMAGE'))), `image/${format}`, 1),
         ),
     ),
   );
@@ -342,7 +342,7 @@ export async function exportVideo(
       }
     }
   }
-  if (!codec) throw new Error(tr('EXPORTER.THIS_BROWSER_CANNOT_ENCODE_MP4_VIDEO'));
+  if (!codec) throw new TrError('EXPORTER.THIS_BROWSER_CANNOT_ENCODE_MP4_VIDEO');
 
   // 2) Audio mezclado
   onProgress(0, tr('EXPORTER.MIXING_THE_AUDIO'));

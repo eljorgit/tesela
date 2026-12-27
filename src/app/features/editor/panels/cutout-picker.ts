@@ -1,6 +1,6 @@
 import { pct } from '../../../core/format';
 import { TranslatePipe } from '@ngx-translate/core';
-import { tr } from '../../../core/i18n';
+import { tr, errText } from '../../../core/i18n';
 import { Component, ElementRef, computed, effect, inject, input, model, output, signal, viewChild } from '@angular/core';
 import { ChipSelect } from '../../../shared/chip-select';
 import { Button } from 'primeng/button';
@@ -482,7 +482,7 @@ export class CutoutPicker {
       this.edited.set(true);
       this.push();
     } catch (e) {
-      this.store.notify((e as Error).message);
+      this.store.notify(errText(e));
     } finally {
       this.busy.set(false);
       this.dot.set(null);
@@ -674,6 +674,9 @@ export class CutoutPicker {
       this.trial.set(r);
       this.edited.set(false);
       this.push();
+    } else {
+      // Ha fallado: no queda nada recortado que usar.
+      this.status.set('');
     }
   }
 

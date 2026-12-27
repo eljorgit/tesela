@@ -157,6 +157,8 @@ export class ExportDialog {
     { label: `${tr(this.store.isPost() ? 'COMMON.ALL' : 'COMMON.ALL_2')} (${this.store.stories().length})`, value: 'all' },
   ]);
   readonly batch = signal<Result[]>([]);
+  /** Carrusel de vídeos con portadas: las imágenes de portada no van en el carrusel. */
+  readonly hasCovers = computed(() => this.batch().some((r) => r.name.endsWith('.mp4')) && this.batch().some((r) => r.name.endsWith('.jpg')));
 
   async start() {
     this.clearResult();

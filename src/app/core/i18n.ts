@@ -109,3 +109,18 @@ function setAddress(l: Lang) {
     document.querySelector('meta[property="og:url"]')?.setAttribute('content', target);
   }
 }
+
+/** Error con texto traducible: su aviso cambia de idioma con el resto de la página. */
+export class TrError extends Error {
+  constructor(
+    readonly key: string,
+    readonly params?: Record<string, unknown>,
+  ) {
+    super(tr(key, params));
+  }
+}
+
+/** Texto de un error para un aviso: vivo si es un TrError. */
+export function errText(e: unknown): string | (() => string) {
+  return e instanceof TrError ? () => tr(e.key, e.params) : (e as Error)?.message ?? String(e);
+}

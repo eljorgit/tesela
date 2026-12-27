@@ -205,7 +205,7 @@ function splitEmojis(s: string): string[] {
 
     @if (decoOpen() === 'deco') {
       <div class="emoji-tabs deco-tabs sticky-sub">
-        <button class="chip" [class.active]="decoGroup() === ''" [attr.aria-pressed]="decoGroup() === ''" (click)="decoGroup.set(''); revealDeco()">{{ 'COMMON.ALL' | translate }}</button>
+        <button class="chip" [class.active]="decoGroup() === ''" [attr.aria-pressed]="decoGroup() === ''" (click)="decoGroup.set(''); revealDeco()">{{ 'COMMON.ALL_2' | translate }}</button>
         @for (g of stickerGroups; track g) {
           <button class="chip" [class.active]="decoGroup() === g" [attr.aria-pressed]="decoGroup() === g" (click)="decoGroup.set(g); revealDeco()">{{ g | translate }}</button>
         }
