@@ -79,7 +79,7 @@ const TH = 64;
           <i class="bi bi-grid-1x2"></i> Collage
         </button>
         @for (m of store.media(); track m.id) {
-          <button class="focus-thumb" [class.active]="s.focus === m.id" (click)="store.updateScene(store.editingScene(), { focus: m.id })" [attr.aria-pressed]="s.focus === m.id" [attr.aria-label]="tr('LAYOUT_PANEL.ONLY_PHOTO') + ' ' + ($index + 1)">
+          <button class="focus-thumb" [class.active]="s.focus === m.id" (click)="store.updateScene(store.editingScene(), { focus: m.id })" [attr.aria-pressed]="s.focus === m.id" [attr.aria-label]="tr(m.kind === 'video' ? 'LAYOUT_PANEL.ONLY_VIDEO' : 'LAYOUT_PANEL.ONLY_PHOTO') + ' ' + ($index + 1)">
             <img [src]="m.thumb" alt="" />
           </button>
         }

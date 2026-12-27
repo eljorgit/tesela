@@ -128,8 +128,10 @@ export function fmtEta(s: number | null): string {
   if (s === null || !isFinite(s)) return tr('COMMON.CALCULATING');
   if (s < 5) return tr('TRANSFER.ALMOST_DONE');
   if (s < 60) return tr('TRANSFER.S_LEFT', { p1: Math.ceil(s / 5) * 5 });
-  const m = Math.floor(s / 60);
-  const r = Math.round((s % 60) / 10) * 10;
+  // Los segundos se redondean a decenas; si llegan a 60, suman un minuto («~2 min», no «~1 min 60 s»).
+  const t = Math.round(s / 10) * 10;
+  const m = Math.floor(t / 60);
+  const r = t % 60;
   return r ? tr('TRANSFER.MIN_S_LEFT', { p1: m, p2: r }) : tr(m === 1 ? 'TRANSFER.MIN_LEFT_ONE' : 'TRANSFER.MIN_LEFT', { p1: m });
 }
 

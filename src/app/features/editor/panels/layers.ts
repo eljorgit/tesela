@@ -428,7 +428,8 @@ export class Layers {
   private nameOf(s: Sticker) {
     if (s.kind === 'deco') return customText(s.texts) ?? stickerDef(s.decoId!)?.label ?? tr('COMMON.STICKER');
     if (s.kind === 'holder') return holderDef(s.decoId!)?.label ?? tr('COMMON.FRAME');
-    return s.cut ? tr('COMMON.CUT_OUT_PHOTO') : tr('COMMON.PHOTO_2');
+    if (s.cut) return tr('COMMON.CUT_OUT_PHOTO');
+    return tr(this.store.mediaById(s.mediaId)?.kind === 'video' ? 'COMMON.VIDEO' : 'COMMON.PHOTO_2');
   }
 
   /** Miniaturas de pegatinas con texto, pintadas con sus letras y su texto (llegan un poco después). */

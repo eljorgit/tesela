@@ -50,10 +50,11 @@ export class Stage implements AfterViewInit, OnDestroy {
   readonly shown = shownText;
 
   /** El nombre de una capa suelta, como en Capas («Pelota de béisbol», «Marco Polaroid», «Foto»). */
-  stickerName(s: { kind?: string; decoId?: string; cut?: boolean; texts?: (string | null)[] | null }) {
+  stickerName(s: { kind?: string; decoId?: string; cut?: boolean; mediaId?: string; texts?: (string | null)[] | null }) {
     if (s.kind === 'deco') return customText(s.texts) ?? stickerDef(s.decoId!)?.label ?? tr('COMMON.STICKER');
     if (s.kind === 'holder') return holderDef(s.decoId!)?.label ?? tr('COMMON.FRAME');
-    return tr(s.cut ? 'COMMON.CUT_OUT_PHOTO' : 'STAGE.PHOTO_ON_TOP');
+    if (s.cut) return tr('COMMON.CUT_OUT_PHOTO');
+    return tr(s.mediaId && this.store.mediaById(s.mediaId)?.kind === 'video' ? 'STAGE.VIDEO_ON_TOP' : 'STAGE.PHOTO_ON_TOP');
   }
   readonly store = inject(EditorStore);
   private host = inject(ElementRef<HTMLElement>);

@@ -234,7 +234,7 @@ function splitEmojis(s: string): string[] {
     @if (emojiOpen()) {
       <div class="emoji-box">
         <div class="sticky-sub stack">
-        <div class="emoji-wrap">
+        <div class="emoji-wrap" [class.with-kbd]="shortcut.length">
         <input
           #emojiField
           class="emoji-field"

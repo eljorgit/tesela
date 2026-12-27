@@ -45,7 +45,7 @@ type State = 'starting' | 'waiting' | 'sending' | 'sent' | 'error';
               <p-progressbar [value]="pct()" [showValue]="false" [attr.aria-label]="'COMMON.TRANSFER_PROGRESS' | translate" class="bar" />
             }
             @if (state() === 'sent') {
-              <p class="ok"><i class="bi bi-check-circle-fill"></i> {{ 'OFFER_DIALOG.SENT_IT_IS_NOW_ON_THE' | translate }}</p>
+              <p class="ok"><i class="bi bi-check-circle-fill"></i> {{ (files().length > 1 ? 'OFFER_DIALOG.SENT_THEY_ARE_NOW_ON_THE' : 'OFFER_DIALOG.SENT_IT_IS_NOW_ON_THE') | translate }}</p>
               <p class="muted small">{{ 'OFFER_DIALOG.YOU_CAN_SCAN_THE_CODE_AGAIN' | translate }}</p>
               @if (qr()) {
                 <img class="qr small" [src]="qr()" [alt]="'COMMON.QR_CODE' | translate" />

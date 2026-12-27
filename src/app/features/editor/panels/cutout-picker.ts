@@ -38,7 +38,7 @@ import { removeBackground } from '../../../core/cutout';
           <button class="hist" (click)="redo()" [disabled]="pos() >= history().length - 1 || busy()" [attr.aria-label]="'COMMON.REDO' | translate" [title]="'CUTOUT_PICKER.REDO_CTRL_Y' | translate"><i class="bi bi-arrow-clockwise"></i></button>
         </div>
         @if (mode() !== 'cut') {
-          <app-chips class="tool-chips" [label]="'CUTOUT_PICKER.HOW_TO_ERASE' | translate" [options]="tools" [value]="tool()" (valueChange)="tool.set($event)" />
+          <app-chips class="tool-chips" [label]="(mode() === 'restore' ? 'CUTOUT_PICKER.HOW_TO_RESTORE' : 'CUTOUT_PICKER.HOW_TO_ERASE') | translate" [options]="tools" [value]="tool()" (valueChange)="tool.set($event)" />
         }
         <p class="muted">
           @switch (mode()) {

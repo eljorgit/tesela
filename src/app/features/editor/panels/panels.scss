@@ -1032,6 +1032,9 @@
   position: relative;
   .emoji-field {
     width: 100%;
+  }
+  /* Sitio para el atajo de teclado solo cuando se enseña (en el móvil no hay atajo) */
+  &.with-kbd .emoji-field {
     padding-right: 140px;
   }
 }

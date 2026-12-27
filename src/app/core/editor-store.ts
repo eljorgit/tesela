@@ -1320,7 +1320,7 @@ export class EditorStore {
     if (!m || m.kind !== 'video') return;
     m.smart = true;
     m.follow = true;
-    this.smartBusy.set('…');
+    this.smartBusy.set(' ');
     const c = s ? { x: s.box.x + s.box.w / 2, y: s.kind === 'face' ? s.box.y + s.box.h * 0.42 : s.box.y + s.box.h / 2 } : null;
     try {
       m.focus = await findFocusVideo(
@@ -2038,7 +2038,7 @@ export class EditorStore {
     const list = Array.from(files).filter(isSupportedFile);
     const total = this.allIds().length;
     const room = MAX_TOTAL - total;
-    if (list.length > room) this.notify(() => tr('STORE.MAXIMUM_FILES_IN_TOTAL_WERE_ADDED', { p1: MAX_TOTAL, p2: Math.max(0, room) }));
+    if (list.length > room) this.notify(() => tr(room === 1 ? 'STORE.MAXIMUM_FILES_ONE_ADDED' : 'STORE.MAXIMUM_FILES_IN_TOTAL_WERE_ADDED', { p1: MAX_TOTAL, p2: Math.max(0, room) }));
     const take = list.slice(0, Math.max(0, room));
     if (!take.length) return;
     if (!total) track(this.format().kind === 'post' ? 'project-new-post' : 'project-new-story');

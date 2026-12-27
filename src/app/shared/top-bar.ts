@@ -17,12 +17,12 @@ import { LangSwitch } from './lang-switch';
         <a class="t-brand" [href]="home()" (click)="press($event)"><span class="t-logo"><span></span><span></span><span></span><span></span></span>tesela</a>
         <nav>
           @if (canInstall()) {
-            <button class="t-ghost" data-track="install" (click)="install()" [title]="'TOP_BAR.INSTALL_TESELA_AS_AN_APP' | translate">
-              <i class="bi bi-download"></i><span class="lbl">{{ 'COMMON.INSTALL' | translate }}</span>
+            <button class="t-ghost" data-track="install" (click)="install()" [title]="'TOP_BAR.INSTALL_TESELA_AS_AN_APP' | translate" [attr.aria-label]="'TOP_BAR.INSTALL_TESELA_AS_AN_APP' | translate">
+              <i class="bi bi-download" aria-hidden="true"></i><span class="lbl">{{ 'COMMON.INSTALL' | translate }}</span>
             </button>
           }
           @if (start()) {
-            <button class="t-start" (click)="toTop.emit()"><i class="bi bi-images"></i><span>{{ 'TOP_BAR.START' | translate }}</span></button>
+            <button class="t-start" (click)="toTop.emit()"><i class="bi bi-images" aria-hidden="true"></i><span>{{ 'TOP_BAR.START' | translate }}</span></button>
           }
           <app-lang-switch />
         </nav>
