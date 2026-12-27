@@ -1,3 +1,4 @@
+import { PctPipe } from '../../../shared/pct.pipe';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ChipSelect } from '../../../shared/chip-select';
 import { Component, computed, effect, inject, input, model, signal, untracked } from '@angular/core';
@@ -53,7 +54,7 @@ interface Result {
 
 @Component({
   selector: 'app-export-dialog',
-  imports: [TranslatePipe, ChipSelect, FormsModule, InputText, Button, Dialog, ProgressBar, Select, OfferDialog],
+  imports: [TranslatePipe, PctPipe, ChipSelect, FormsModule, InputText, Button, Dialog, ProgressBar, Select, OfferDialog],
   templateUrl: './export-dialog.html',
   styleUrl: './export-dialog.scss',
 })

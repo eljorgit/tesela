@@ -1,3 +1,4 @@
+import { PctPipe } from '../../shared/pct.pipe';
 import { TranslatePipe } from '@ngx-translate/core';
 import { tr } from '../../core/i18n';
 import { openPicker } from '../../core/pick';
@@ -29,7 +30,7 @@ function readCollapsed() {
 
 @Component({
   selector: 'app-editor',
-  imports: [TranslatePipe, FormsModule, Button, AppSlider, Stage, LayoutPanel, StylePanel, TextPanel, AudioPanel, CellPanel, ExportDialog, Preview, ReceiveDialog, StoryStrip, Organizer],
+  imports: [TranslatePipe, PctPipe, FormsModule, Button, AppSlider, Stage, LayoutPanel, StylePanel, TextPanel, AudioPanel, CellPanel, ExportDialog, Preview, ReceiveDialog, StoryStrip, Organizer],
   templateUrl: './editor.html',
   styleUrl: './editor.scss',
 })

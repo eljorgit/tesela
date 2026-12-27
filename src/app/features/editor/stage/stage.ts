@@ -1,3 +1,4 @@
+import { pct as fmtPct } from '../../../core/format';
 import { TranslatePipe } from '@ngx-translate/core';
 import { LayerShape, shapeSvgPath } from '../../../core/crop-shape';
 import { customText, holderDef, stickerDef } from '../../../core/decor';
@@ -957,7 +958,7 @@ export class Stage implements AfterViewInit, OnDestroy {
       const k = Math.hypot(ev.clientX - cx, ev.clientY - cy) / d0;
       const size = clamp(s0 * k, kind === 'text' ? 16 : 60, kind === 'text' ? 900 : 4000);
       this.setLayer(kind, id, { size });
-      this.dragLabel.set({ text: `${Math.round((size / s0) * 100)}%`, x: ev.clientX, y: ev.clientY });
+      this.dragLabel.set({ text: fmtPct((size / s0) * 100), x: ev.clientX, y: ev.clientY });
     };
     const up = () => {
       handle.removeEventListener('pointermove', move);
@@ -1024,7 +1025,7 @@ export class Stage implements AfterViewInit, OnDestroy {
     info.node.sizes[i + 1] = pair - a;
     for (const l of dd.linked) l.sizes = [...info.node.sizes];
     const pct = Math.round((a / pair) * 100);
-    this.dragLabel.set({ text: `${pct}% · ${100 - pct}%`, x: e.clientX, y: e.clientY });
+    this.dragLabel.set({ text: `${fmtPct(pct)} · ${fmtPct(100 - pct)}`, x: e.clientX, y: e.clientY });
     this.store.touch();
   }
 

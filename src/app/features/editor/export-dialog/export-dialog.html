@@ -87,7 +87,7 @@
     @if (busy()) {
       <div class="progress">
         <p-progressbar [value]="progress()" [showValue]="false" [attr.aria-label]="'EXPORT_DIALOG.EXPORT_PROGRESS' | translate" />
-        <div class="stage">{{ stage() }} · {{ progress() }}%{{ eta() ? ' · ' + eta() : '' }}</div>
+        <div class="stage">{{ stage() }} · {{ progress() | pct }}{{ eta() ? ' · ' + eta() : '' }}</div>
       </div>
     }
 

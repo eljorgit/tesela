@@ -1,3 +1,4 @@
+import { PctPipe } from '../../../shared/pct.pipe';
 import { pct } from '../../../core/format';
 import { TranslatePipe } from '@ngx-translate/core';
 import { openPicker } from '../../../core/pick';
@@ -36,7 +37,7 @@ function splitEmojis(s: string): string[] {
 
 @Component({
   selector: 'app-text-panel',
-  imports: [TranslatePipe, ChipSelect, CutoutPicker, CropDialog, Layers, FormsModule, AppSlider, ColorField, DecimalPipe],
+  imports: [TranslatePipe, PctPipe, ChipSelect, CutoutPicker, CropDialog, Layers, FormsModule, AppSlider, ColorField, DecimalPipe],
   template: `
     <app-cutout-picker #picker [(visible)]="cutOpen" [mediaId]="cutMedia()" target="sticker" />
     <input #photoInput type="file" accept="image/*,video/*" multiple hidden (change)="addPhotos($event)" />
@@ -86,7 +87,7 @@ function splitEmojis(s: string): string[] {
           <div class="slider-row">
             <span>Zoom</span>
             <app-slider [min]="100" [max]="400" [step]="5" [ngModel]="Math.round((slotInner(s)?.z ?? 1) * 100)" (ngModelChange)="setInner(s, { z: $event / 100 })" />
-            <b>{{ Math.round((slotInner(s)?.z ?? 1) * 100) }}%</b>
+            <b>{{ (slotInner(s)?.z ?? 1) * 100 | pct }}</b>
           </div>
           <div class="slider-row">
             <span>Horizontal</span>
@@ -150,7 +151,7 @@ function splitEmojis(s: string): string[] {
       <div class="slider-row">
         <span>{{ 'TEXT_PANEL.SIZE' | translate }}</span>
         <app-slider [min]="6" [max]="222" [valueText]="pctText" [ngModel]="pctOf(s.w)" (ngModelChange)="store.updateSticker(s.id, { w: Math.round($event * 10.8) })" />
-        <b>{{ Math.round((s.w / 1080) * 100) }}%</b>
+        <b>{{ (s.w / 1080) * 100 | pct }}</b>
         <button class="reset" [disabled]="s.w === defaultW(s)" (click)="store.updateSticker(s.id, { w: defaultW(s) })" [attr.aria-label]="'COMMON.RESET' | translate">
           <i class="bi bi-arrow-counterclockwise"></i>
         </button>

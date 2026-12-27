@@ -1,3 +1,4 @@
+import { PctPipe } from '../../../shared/pct.pipe';
 import { TranslatePipe } from '@ngx-translate/core';
 import { openPicker } from '../../../core/pick';
 import { ChipSelect } from '../../../shared/chip-select';
@@ -18,7 +19,7 @@ import { warmTouchCutout } from '../../../core/cutout';
 
 @Component({
   selector: 'app-cell-panel',
-  imports: [TranslatePipe, ChipSelect, CutoutPicker, TextPanel, FormsModule, Button, AppSlider, SubjectPicker],
+  imports: [TranslatePipe, PctPipe, ChipSelect, CutoutPicker, TextPanel, FormsModule, Button, AppSlider, SubjectPicker],
   template: `
     @if (store.selectedSticker()) {
       <app-text-panel mode="layer" />
@@ -52,7 +53,7 @@ import { warmTouchCutout } from '../../../core/cutout';
       <div class="slider-row">
         <span>Zoom</span>
         <app-slider [min]="20" [max]="500" [ngModel]="zoom()" (ngModelChange)="setZoom($event)" />
-        <b>{{ zoom() }}%</b>
+        <b>{{ zoom() | pct }}</b>
         <button class="reset" [disabled]="zoom() === 100" (click)="setZoom(100)" [attr.aria-label]="'COMMON.RESET' | translate"><i class="bi bi-arrow-counterclockwise"></i></button>
       </div>
       <div class="slider-row">

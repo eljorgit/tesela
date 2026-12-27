@@ -51,7 +51,7 @@ import { holePath } from './holders';
 import { alphaBox, croppedCanvas, shapeSvgPath } from './crop-shape';
 import { straightenDeg } from './straighten';
 import { watchErrors } from './report';
-import { n1 } from './format';
+import { n1, pct } from './format';
 import { startTracking, track } from './stats';
 import { CellShape, CreativeKind, CreativeLayout, creativeSupports } from './shapes';
 
@@ -1327,7 +1327,7 @@ export class EditorStore {
         m.url,
         m.trimStart,
         m.trimEnd || m.duration,
-        (p) => this.smartBusy.set(`${Math.round(p * 100)}%`),
+        (p) => this.smartBusy.set(pct(p * 100)),
         s && c ? { t: atSourceTime, kind: s.kind, label: s.label, x: c.x, y: c.y } : undefined,
       );
       // El aviso nombra lo elegido («Centrado en: persona»), también cuando era una cara.

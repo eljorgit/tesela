@@ -78,7 +78,7 @@
       <button (click)="store.setViewZoom(store.viewZoom() / 1.25)" [disabled]="store.viewZoom() <= 1" [attr.aria-label]="'EDITOR.ZOOM_OUT' | translate"><i class="bi bi-dash"></i></button>
       <input type="range" min="100" max="400" step="5" [value]="store.viewZoom() * 100" (input)="store.setViewZoom(+$any($event.target).value / 100)" aria-label="Zoom" />
       <button (click)="store.setViewZoom(store.viewZoom() * 1.25)" [disabled]="store.viewZoom() >= 4" [attr.aria-label]="'EDITOR.ZOOM_IN' | translate"><i class="bi bi-plus"></i></button>
-      <button class="pct" (click)="store.setViewZoom(1)" [title]="'EDITOR.FIT_TO_SCREEN' | translate">{{ (store.viewZoom() * 100).toFixed(0) }}%</button>
+      <button class="pct" (click)="store.setViewZoom(1)" [title]="'EDITOR.FIT_TO_SCREEN' | translate">{{ store.viewZoom() * 100 | pct }}</button>
     </div>
   </section>
 
