@@ -73,7 +73,7 @@
       </div>
       <p class="note">
         {{ (hasSound() ? 'EXPORT_DIALOG.MP4_H_264_AAC_AUDIO_256' : 'EXPORT_DIALOG.MP4_H_264_NO_SOUND_DURATION') | translate: { p1: bitrateLabel(), p2: n1(store.duration()) } }}
-        @if (!store.isPost() && store.duration() > 59.9) {
+        @if (!store.isPost() && store.duration() > 60.05) {
           {{ 'EXPORT_DIALOG.INSTAGRAM_CUTS_STORIES_LONGER_THAN_60' | translate }}
         }
       </p>

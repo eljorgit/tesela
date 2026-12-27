@@ -80,6 +80,8 @@ async function show(url: URL, mode: 'push' | 'replace' | 'pop', y = 0) {
   document.head.querySelectorAll(HEAD).forEach((e) => e.remove());
   if (l !== lang()) await setLang(l, false);
   doc.head.querySelectorAll(HEAD).forEach((e) => document.head.append(document.importNode(e, true)));
+  // El título de la pestaña, también por su nombre: cambiar el elemento <title> no siempre lo refresca.
+  if (doc.title) document.title = doc.title;
 
   document.body.classList.toggle('page', !!page);
   if (page) document.body.classList.remove('home');

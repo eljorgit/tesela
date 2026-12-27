@@ -69,8 +69,12 @@ export function shownText(s: string): string {
 
 /** Quienes quieren saber que ha cambiado el idioma (ngx-translate, los arreglos de accesibilidad…). */
 const listeners: ((l: Lang, d: Dict) => void)[] = [];
-export function onLangChange(fn: (l: Lang, d: Dict) => void) {
+export function onLangChange(fn: (l: Lang, d: Dict) => void): () => void {
   listeners.push(fn);
+  return () => {
+    const i = listeners.indexOf(fn);
+    if (i >= 0) listeners.splice(i, 1);
+  };
 }
 
 /**

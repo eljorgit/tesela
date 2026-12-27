@@ -1,4 +1,4 @@
-import { tr } from './i18n';
+import { onLangChange, tr } from './i18n';
 
 /**
  * Elegir fotos y vídeos. En Android el navegador abre directamente la galería; aquí se pregunta
@@ -49,7 +49,7 @@ function filterInputs() {
       const dt = new DataTransfer();
       ok.forEach((f) => dt.items.add(f));
       input.files = dt.files;
-      toast(ok.length ? tr('PICK.ONLY_PHOTOS_AND_VIDEOS_CAN_BE') : tr('PICK.ONLY_PHOTOS_AND_VIDEOS_CAN_BE_2'));
+      toast(ok.length ? 'PICK.ONLY_PHOTOS_AND_VIDEOS_CAN_BE' : 'PICK.ONLY_PHOTOS_AND_VIDEOS_CAN_BE_2');
       if (!ok.length) e.stopImmediatePropagation();
     },
     true,
@@ -57,12 +57,17 @@ function filterInputs() {
 }
 filterInputs();
 
-function toast(text: string) {
+/** Aviso breve (fuera de Angular). Recibe la clave: si cambia el idioma mientras se ve, cambia con él. */
+function toast(key: string) {
   const t = document.createElement('div');
   t.className = 'pick-toast';
-  t.textContent = text;
+  t.textContent = tr(key);
   document.body.appendChild(t);
-  setTimeout(() => t.remove(), 3500);
+  const off = onLangChange(() => (t.textContent = tr(key)));
+  setTimeout(() => {
+    t.remove();
+    off();
+  }, 3500);
 }
 
 /**
