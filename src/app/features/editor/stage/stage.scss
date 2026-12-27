@@ -404,7 +404,8 @@ canvas {
 .grid-crop span {
   position: absolute;
   left: 50%;
-  bottom: 6px;
+  /* Arriba: abajo están las insignias de sonido y vídeo de cada celda. */
+  top: 6px;
   transform: translateX(-50%);
   font-size: 10px;
   color: #fff;
