@@ -45,7 +45,7 @@ type State = 'connecting' | 'ready' | 'sending' | 'done' | 'error';
           }
         }
         @case ('sending') {
-          <p class="muted">{{ 'COMMON.SENDING_OF' | translate: { p1: idx() + 1, p2: total(), p3: pct(), p4: eta() } }}</p>
+          <p class="muted">{{ 'COMMON.SENDING_OF' | translate: { p1: idx() + 1, p2: total(), p3: pct(), p4: eta() ? ' · ' + eta() : '' } }}</p>
           <p-progressbar [value]="pct()" [showValue]="false" [attr.aria-label]="'COMMON.TRANSFER_PROGRESS' | translate" class="bar" />
           <p class="muted small">{{ 'SEND.KEEP_THIS_SCREEN_OPEN_UNTIL_IT' | translate }}</p>
         }

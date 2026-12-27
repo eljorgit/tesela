@@ -30,7 +30,7 @@ interface Got {
           <p class="muted"><i class="bi bi-arrow-repeat spin"></i> {{ 'COMMON.CONNECTING_TO_THE_OTHER_DEVICE' | translate }}</p>
         }
         @case ('receiving') {
-          <p class="muted">{{ 'COMMON.RECEIVING_OF' | translate: { p1: idx() + 1, p2: total(), p3: pct(), p4: eta() } }}</p>
+          <p class="muted">{{ 'COMMON.RECEIVING_OF' | translate: { p1: idx() + 1, p2: total(), p3: pct(), p4: eta() ? ' · ' + eta() : '' } }}</p>
           <p-progressbar [value]="pct()" [showValue]="false" [attr.aria-label]="'COMMON.TRANSFER_PROGRESS' | translate" class="bar" />
           <p class="muted small">{{ 'FETCH.DO_NOT_CLOSE_THIS_SCREEN_UNTIL' | translate }}</p>
         }

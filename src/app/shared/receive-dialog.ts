@@ -52,7 +52,7 @@ type State = 'starting' | 'ready' | 'connected' | 'receiving' | 'error';
             <div class="center"><i class="bi bi-phone"></i> {{ 'RECEIVE_DIALOG.CONNECTED_CHOOSE_THE_PHOTOS_ON_THE' | translate }}</div>
           }
           @case ('receiving') {
-            <div class="muted">{{ 'COMMON.RECEIVING_OF' | translate: { p1: fileIdx() + 1, p2: fileTotal(), p3: pct(), p4: eta() } }}</div>
+            <div class="muted">{{ 'COMMON.RECEIVING_OF' | translate: { p1: fileIdx() + 1, p2: fileTotal(), p3: pct(), p4: eta() ? ' · ' + eta() : '' } }}</div>
             <p-progressbar [value]="pct()" [showValue]="false" [attr.aria-label]="'COMMON.TRANSFER_PROGRESS' | translate" />
           }
           @case ('error') {

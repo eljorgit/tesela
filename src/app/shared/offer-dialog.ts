@@ -41,7 +41,7 @@ type State = 'starting' | 'waiting' | 'sending' | 'sent' | 'error';
               <div class="link">{{ link() }}</div>
             }
             @if (state() === 'sending') {
-              <p class="muted">{{ 'COMMON.SENDING_OF' | translate: { p1: idx() + 1, p2: total(), p3: pct(), p4: eta() } }}</p>
+              <p class="muted">{{ 'COMMON.SENDING_OF' | translate: { p1: idx() + 1, p2: total(), p3: pct(), p4: eta() ? ' · ' + eta() : '' } }}</p>
               <p-progressbar [value]="pct()" [showValue]="false" [attr.aria-label]="'COMMON.TRANSFER_PROGRESS' | translate" class="bar" />
             }
             @if (state() === 'sent') {
@@ -138,6 +138,8 @@ export class OfferDialog {
         onConnected: () => {
           this.state.set('sending');
           this.pct.set(0);
+          this.idx.set(0);
+          this.total.set(this.files().length);
         },
         onProgress: (i, total, pct, _name, eta) => {
           this.idx.set(i);
