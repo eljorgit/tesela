@@ -124,7 +124,9 @@ try {
   await page.mouse.click(a.x, a.y, { button: 'right' });
   await wait(300);
   check(await menuOpen(), 'el clic derecho abre el menú');
-  await closeMenu();
+  await page.keyboard.press('Escape');
+  await wait(200);
+  check(!(await menuOpen()), 'Escape cierra el menú');
 
   check(!errors.length, `sin errores en la página${errors.length ? ': ' + errors.join(' | ') : ''}`);
 } finally {
