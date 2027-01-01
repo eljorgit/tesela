@@ -1,6 +1,6 @@
 import { TranslatePipe } from '@ngx-translate/core';
 import { tr } from '../core/i18n';
-import { importProject, isProjectBatch } from '../core/project-share';
+import { importProject, isProjectBatch, isProjectFileName } from '../core/project-share';
 import { Component, inject, model, signal } from '@angular/core';
 import { Button } from 'primeng/button';
 import { Dialog } from 'primeng/dialog';
@@ -52,7 +52,7 @@ type State = 'starting' | 'ready' | 'connected' | 'receiving' | 'error';
             <div class="center"><i class="bi bi-phone"></i> {{ 'RECEIVE_DIALOG.CONNECTED_CHOOSE_THE_PHOTOS_ON_THE' | translate }}</div>
           }
           @case ('receiving') {
-            <div class="muted">{{ 'COMMON.RECEIVING_OF' | translate: { p1: fileIdx() + 1, p2: fileTotal(), p3: pct(), p4: eta() ? ' · ' + eta() : '' } }}</div>
+            <div class="muted">{{ 'COMMON.RECEIVING_OF' | translate: { p1: Math.min(fileIdx() + 1, fileTotal() - hidden()), p2: fileTotal() - hidden(), p3: pct(), p4: eta() ? ' · ' + eta() : '' } }}</div>
             <p-progressbar [value]="pct()" [showValue]="false" [attr.aria-label]="'COMMON.TRANSFER_PROGRESS' | translate" />
           }
           @case ('error') {
@@ -141,6 +141,9 @@ export class ReceiveDialog {
   readonly copied = signal(false);
   readonly fileIdx = signal(0);
   readonly fileTotal = signal(0);
+  /** El índice de un proyecto que viaja no cuenta como archivo. */
+  readonly hidden = signal(0);
+  readonly Math = Math;
   readonly fileName = signal('');
   readonly pct = signal(0);
   readonly eta = signal(tr('COMMON.CALCULATING'));
@@ -159,6 +162,7 @@ export class ReceiveDialog {
           this.state.set('receiving');
           this.fileIdx.set(i);
           this.fileTotal.set(total);
+          if (isProjectFileName(name)) this.hidden.set(1);
           this.fileName.set(name);
           this.pct.set(pct);
         },

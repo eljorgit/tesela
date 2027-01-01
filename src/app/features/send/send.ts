@@ -59,7 +59,7 @@ type State = 'connecting' | 'ready' | 'sending' | 'done' | 'error';
         @case ('error') {
           <p class="error"><i class="bi bi-wifi-off"></i> {{ error() }}</p>
           @if (pending().length) {
-            <p class="muted small">{{ (resumeAt() === 1 ? 'SEND.ONE_OF_HAS_ALREADY_ARRIVED' : 'SEND.OF_HAVE_ALREADY_ARRIVED_YOUR_SELECTION') | translate: { p1: resumeAt(), p2: pending().length } }}</p>
+            <p class="muted small">{{ (resumeAt() === 1 ? 'SEND.ONE_OF_HAS_ALREADY_ARRIVED' : 'SEND.OF_HAVE_ALREADY_ARRIVED_YOUR_SELECTION') | translate: { p1: Math.min(resumeAt(), pending().length - hidden()), p2: pending().length - hidden() } }}</p>
             <p-button [label]="'SEND.CONTINUE_SENDING' | translate" icon="bi bi-play-fill" size="large" (onClick)="resume()" />
             <p-button [label]="'SEND.DISCARD' | translate" icon="bi bi-x-lg" severity="secondary" [text]="true" (onClick)="discard()" />
           } @else {

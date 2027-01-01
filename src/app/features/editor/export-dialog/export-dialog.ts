@@ -1,3 +1,4 @@
+import { pct } from '../../../core/format';
 import { PctPipe } from '../../../shared/pct.pipe';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ChipSelect } from '../../../shared/chip-select';
@@ -63,7 +64,8 @@ export class ExportDialog {
   readonly hasSound = () => this.store.media().some((m) => m.kind === 'video' && m.hasAudio && m.audioRanges.length > 0) || this.store.stickers().some((s) => !s.hidden && this.store.mediaById(s.mediaId)?.kind === 'video' && !!this.store.mediaById(s.mediaId)?.hasAudio);
   /** Nombre largo cortado por el medio, para que se vea en qué acaba («…-2.jpg»). */
   shortName(n: string) {
-    return n.length > 26 ? n.slice(0, 11) + '…' + n.slice(-14) : n;
+    // Se guarda el final con el número («…-portada-2.jpg»), que es lo que distingue unos de otros.
+    return n.length > 28 ? n.slice(0, 9) + '…' + n.slice(-18) : n;
   }
 
   readonly store = inject(EditorStore);
@@ -81,7 +83,8 @@ export class ExportDialog {
   readonly auto = computed(() => autoResolution(this.store.media(), this.store.format()));
   readonly resOptions = computed(() => [
     { label: tr('EXPORT_DIALOG.AUTOMATIC_MAXIMUM', { p1: `${this.auto().w}×${this.auto().h}` }), value: 'auto' },
-    ...this.resolutions().map((r) => ({ label: r.label, value: r.label })),
+    // El valor es el ancho (4K, 2K…), que no cambia con las diapositivas; la etiqueta sí.
+    ...this.resolutions().map((r) => ({ label: r.label, value: String(r.w) })),
   ]);
   readonly resChoice = signal('auto');
   readonly fps = signal(30);
@@ -92,7 +95,7 @@ export class ExportDialog {
   ];
   readonly formatOptions = [
     { get label() { return tr('EXPORT_DIALOG.PNG_LOSSLESS'); }, value: 'png' },
-    { label: 'JPG · 100%', value: 'jpeg' },
+    { get label() { return 'JPG · ' + pct(100); }, value: 'jpeg' },
   ];
 
   readonly busy = signal(false);
@@ -109,7 +112,7 @@ export class ExportDialog {
 
   readonly res = computed<Resolution>(() => {
     const c = this.resChoice();
-    return c === 'auto' ? this.auto() : (this.resolutions().find((r) => r.label === c) ?? this.auto());
+    return c === 'auto' ? this.auto() : (this.resolutions().find((r) => String(r.w) === c) ?? this.auto());
   });
 
   readonly bitrateLabel = computed(() => {
@@ -159,7 +162,7 @@ export class ExportDialog {
   ]);
   readonly batch = signal<Result[]>([]);
   /** Carrusel de vídeos con portadas: las imágenes de portada no van en el carrusel. */
-  readonly hasCovers = computed(() => this.batch().some((r) => r.name.endsWith('.mp4')) && this.batch().some((r) => r.name.endsWith('.jpg')));
+  readonly hasCovers = computed(() => this.batch().some((r) => r.name.includes(`-${tr('EXPORT_DIALOG.COVER')}`)));
 
   async start() {
     this.clearResult();

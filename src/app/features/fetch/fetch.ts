@@ -1,3 +1,4 @@
+import { isProjectFileName } from '../../core/project-share';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Component, OnDestroy, OnInit, signal } from '@angular/core';
 import { Button } from 'primeng/button';
@@ -30,7 +31,7 @@ interface Got {
           <p class="muted"><i class="bi bi-arrow-repeat spin"></i> {{ 'COMMON.CONNECTING_TO_THE_OTHER_DEVICE' | translate }}</p>
         }
         @case ('receiving') {
-          <p class="muted">{{ 'COMMON.RECEIVING_OF' | translate: { p1: idx() + 1, p2: total(), p3: pct(), p4: eta() ? ' · ' + eta() : '' } }}</p>
+          <p class="muted">{{ 'COMMON.RECEIVING_OF' | translate: { p1: Math.min(idx() + 1, total() - hidden()), p2: total() - hidden(), p3: pct(), p4: eta() ? ' · ' + eta() : '' } }}</p>
           <p-progressbar [value]="pct()" [showValue]="false" [attr.aria-label]="'COMMON.TRANSFER_PROGRESS' | translate" class="bar" />
           <p class="muted small">{{ 'FETCH.DO_NOT_CLOSE_THIS_SCREEN_UNTIL' | translate }}</p>
         }
@@ -210,6 +211,9 @@ export class Fetch implements OnInit, OnDestroy {
   readonly error = signal('');
   readonly idx = signal(0);
   readonly total = signal(0);
+  /** El índice de un proyecto que viaja no cuenta como archivo. */
+  readonly hidden = signal(0);
+  readonly Math = Math;
   readonly pct = signal(0);
   readonly eta = signal('');
   readonly files = signal<Got[]>([]);
@@ -235,7 +239,8 @@ export class Fetch implements OnInit, OnDestroy {
     try {
       this.fetcher = await Fetcher.connect(this.target, {
         onConnected: () => undefined,
-        onProgress: (i, total, pct, _name, eta) => {
+        onProgress: (i, total, pct, name, eta) => {
+          if (isProjectFileName(name)) this.hidden.set(1);
           this.state.set('receiving');
           this.idx.set(i);
           this.total.set(total);

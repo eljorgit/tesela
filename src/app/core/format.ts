@@ -28,5 +28,6 @@ export function fmtBytes(b: number): string {
 
 /** Un porcentaje como se escribe en cada idioma: «50 %» en español, "50%" en inglés. */
 export function pct(n: number): string {
-  return lang() === 'en' ? `${Math.round(n)}%` : `${Math.round(n)} %`;
+  // En español con espacio que no se parte: «100» y «%» siempre en la misma línea.
+  return lang() === 'en' ? `${Math.round(n)}%` : `${Math.round(n)}\u00a0%`;
 }
