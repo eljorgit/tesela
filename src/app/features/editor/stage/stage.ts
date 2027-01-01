@@ -508,7 +508,7 @@ export class Stage implements AfterViewInit, OnDestroy {
         moved: false,
         t0: performance.now(),
       };
-      this.startLongPress(m.id, e.clientX, e.clientY);
+      this.startLongPress(m.id, e.clientX, e.clientY, e.pointerType);
     } else {
       this.cancelLongPress();
     }
@@ -516,20 +516,36 @@ export class Stage implements AfterViewInit, OnDestroy {
     e.preventDefault();
   }
 
-  private startLongPress(id: string, x: number, y: number) {
+  private startLongPress(id: string, x: number, y: number, pointerType = 'touch') {
     this.cancelLongPress();
     this.longPress = setTimeout(() => {
       this.longPress = null;
       const g = this.gesture;
-      if (!g || g.moved || this.pointers.size !== 1 || this.store.media().length < 2) return;
+      if (!g || g.moved || this.pointers.size !== 1) return;
       const m = this.store.media().find((x) => x.id === id);
       if (!m) return;
-      // Deshace cualquier micro-movimiento y entra en modo intercambio.
+      // Deshace cualquier micro-movimiento.
       this.store.applyTransform(m, g.base);
       navigator.vibrate?.(15);
-      this.swapDrag.set({ fromId: id, thumb: m.thumb, x, y, overId: null });
+      if (pointerType === 'mouse') {
+        // Con el ratón el menú es el clic derecho: mantener pulsado es solo para intercambiar.
+        if (this.store.media().length > 1) this.swapDrag.set({ fromId: id, thumb: m.thumb, x, y, overId: null });
+        return;
+      }
+      // Con el dedo, como en el móvil: sale el menú, y si se arrastra, se cierra y se lleva la foto.
+      this.openMenuAt(x, y, document.elementFromPoint(x, y) as HTMLElement | null, true);
+      this.pressArm = this.store.media().length > 1 ? { id, thumb: m.thumb, x, y } : null;
+      this.pressHeld = true;
+      this.pressMenuAt = performance.now();
     }, 420);
   }
+
+  /** Toque largo con el menú abierto: si el dedo se mueve, se cierra y empieza el intercambio. */
+  private pressArm: { id: string; thumb: string; x: number; y: number } | null = null;
+  /** El dedo del toque largo sigue puesto (menú abierto, sin arrastrar todavía). */
+  private pressHeld = false;
+  /** Cuándo se abrió el menú por un toque largo (el navegador manda luego su propio «contextmenu»). */
+  private pressMenuAt = 0;
 
   private cancelLongPress() {
     if (this.longPress) clearTimeout(this.longPress);
@@ -537,8 +553,12 @@ export class Stage implements AfterViewInit, OnDestroy {
   }
 
   private cellIdAt(x: number, y: number): string | null {
-    const el = document.elementFromPoint(x, y) as HTMLElement | null;
-    return el?.closest<HTMLElement>('.cell')?.dataset['id'] ?? null;
+    // La primera celda bajo el dedo, aunque encima haya una insignia (sonido, vídeo) u otra cosa.
+    for (const el of document.elementsFromPoint(x, y) as HTMLElement[]) {
+      const id = el.closest<HTMLElement>('.cell')?.dataset['id'];
+      if (id) return id;
+    }
+    return null;
   }
 
   private rebase() {
@@ -553,6 +573,15 @@ export class Stage implements AfterViewInit, OnDestroy {
     if (this.tg?.pts.has(e.pointerId)) return this.onTextMove(e);
     if (!this.pointers.has(e.pointerId)) return;
     this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const arm = this.pressArm;
+    if (arm && Math.hypot(e.clientX - arm.x, e.clientY - arm.y) > 10) {
+      this.pressArm = null;
+      this.pressHeld = false;
+      this.menu.set(null);
+      this.swapDrag.set({ fromId: arm.id, thumb: arm.thumb, x: e.clientX, y: e.clientY, overId: null });
+    }
+    // Menú abierto por el toque largo y sin foto que arrastrar: el dedo no mueve nada.
+    if (this.pressHeld) return;
     const sd = this.swapDrag();
     if (sd) {
       const over = this.cellIdAt(e.clientX, e.clientY);
@@ -616,6 +645,14 @@ export class Stage implements AfterViewInit, OnDestroy {
     if (this.tg?.pts.has(e.pointerId)) return this.onTextUp(e);
     if (!this.pointers.has(e.pointerId)) return;
     this.pointers.delete(e.pointerId);
+    if (this.pressHeld) {
+      // Se soltó sin arrastrar: el menú se queda abierto.
+      this.pressArm = null;
+      this.pressHeld = false;
+      if (this.pointers.size === 0) this.gesture = null;
+      this.cancelLongPress();
+      return;
+    }
     const sd = this.swapDrag();
     if (sd) {
       if (this.pointers.size === 0) {
@@ -825,9 +862,24 @@ export class Stage implements AfterViewInit, OnDestroy {
 
   onContext(e: MouseEvent) {
     e.preventDefault();
-    // Lo que hay debajo del ratón (aunque otro elemento tenga capturado el puntero).
-    const under = document.elementsFromPoint(e.clientX, e.clientY) as HTMLElement[];
-    const t = under.find((el) => el.closest('.txt') || el.closest('.cell')) ?? (e.target as HTMLElement);
+    // Con el dedo el toque largo ya lo lleva el lienzo (menú + arrastrar): el «contextmenu»
+    // que manda después el navegador no debe abrir otro ni cortar el arrastre.
+    if (this.pointers.size || this.pressArm || this.swapDrag() || performance.now() - this.pressMenuAt < 1500) return;
+    this.openMenuAt(e.clientX, e.clientY, e.target as HTMLElement);
+  }
+
+  /** Clic derecho fuera del menú: lo cierra. El «contextmenu» del propio toque largo no cuenta. */
+  onBackdropContext(e: MouseEvent) {
+    e.preventDefault();
+    if (this.pressHeld || this.swapDrag() || performance.now() - this.pressMenuAt < 1500) return;
+    this.menu.set(null);
+  }
+
+  private openMenuAt(x: number, y: number, target: HTMLElement | null, finger = false) {
+    // Lo que hay debajo (aunque otro elemento tenga capturado el puntero).
+    const under = document.elementsFromPoint(x, y) as HTMLElement[];
+    const t = under.find((el) => el.closest('.txt') || el.closest('.cell')) ?? target;
+    if (!t) return this.menu.set(null);
     const items: MenuItem[] = [];
     const st = this.store;
     const layerEl = t.closest<HTMLElement>('.txt');
@@ -896,7 +948,14 @@ export class Stage implements AfterViewInit, OnDestroy {
     // Que no se salga de la pantalla.
     const w = 230;
     const h = items.length * 34;
-    this.menu.set({ x: Math.min(e.clientX, innerWidth - w - 8), y: Math.min(e.clientY, innerHeight - h - 8), items });
+    let mx = x;
+    let my = y;
+    if (finger) {
+      // Que el dedo no tape el menú ni caiga encima de una opción al soltar: debajo, o arriba si no cabe.
+      mx = x - w / 2;
+      my = y + 32 + h <= innerHeight - 8 ? y + 32 : y - 32 - h;
+    }
+    this.menu.set({ x: Math.max(8, Math.min(mx, innerWidth - w - 8)), y: Math.max(8, Math.min(my, innerHeight - h - 8)), items });
   }
 
   /** Asa de girar (en la esquina de lo elegido): arrastrarla gira alrededor del centro. */
