@@ -303,6 +303,13 @@ export class Stage implements AfterViewInit, OnDestroy {
   }
   private space = false;
   private onKeyPan = (e: KeyboardEvent) => {
+    // Escape cierra el menú contextual (antes que cualquier otra cosa que use Escape).
+    if (e.type === 'keydown' && e.key === 'Escape' && this.menu()) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      this.menu.set(null);
+      return;
+    }
     if (e.code !== 'Space' || (e.target as HTMLElement).closest('input, textarea, [contenteditable]')) return;
     this.space = e.type === 'keydown';
     // Espacio sigue pulsando botones (y demás controles): solo se lo queda la vista sin nada enfocado.

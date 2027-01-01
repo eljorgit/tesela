@@ -132,7 +132,7 @@
         }
         @if (canShare()) {
           <div class="hint">
-            {{ 'EXPORT_DIALOG.WITH' | translate }} <b>{{ 'COMMON.SHARE' | translate }}</b> {{ (isApple ? (store.isPost() ? 'EXPORT_DIALOG.CHOOSE_INSTAGRAM_POST_AND_IT_OPENS_2' : 'EXPORT_DIALOG.CHOOSE_INSTAGRAM_STORY_AND_IT_OPENS_2') : store.isPost() ? 'EXPORT_DIALOG.CHOOSE_INSTAGRAM_POST_AND_IT_OPENS' : 'EXPORT_DIALOG.CHOOSE_INSTAGRAM_STORY_AND_IT_OPENS') | translate }}
+            {{ 'EXPORT_DIALOG.WITH' | translate }} <b>{{ 'COMMON.SHARE' | translate }}</b> {{ (isApple ? (store.isPost() ? (store.isVideo() ? 'EXPORT_DIALOG.CHOOSE_INSTAGRAM_POST_AND_IT_OPENS_2' : 'EXPORT_DIALOG.CHOOSE_INSTAGRAM_POST_AND_IT_OPENS_IMG') : store.isVideo() ? 'EXPORT_DIALOG.CHOOSE_INSTAGRAM_STORY_AND_IT_OPENS_2' : 'EXPORT_DIALOG.CHOOSE_INSTAGRAM_STORY_AND_IT_OPENS_IMG') : store.isPost() ? 'EXPORT_DIALOG.CHOOSE_INSTAGRAM_POST_AND_IT_OPENS' : 'EXPORT_DIALOG.CHOOSE_INSTAGRAM_STORY_AND_IT_OPENS') | translate }}
           </div>
         }
         <div class="result-actions">
