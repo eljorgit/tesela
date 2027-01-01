@@ -228,7 +228,7 @@
 
 <div #videoHost class="video-host" aria-hidden="true"></div>
 @if (menu(); as mn) {
-  <div class="ctx-backdrop" (pointerdown)="menu.set(null)" (contextmenu)="$event.preventDefault(); menu.set(null)"></div>
+  <div class="ctx-backdrop" (pointerdown)="menu.set(null)" (contextmenu)="onBackdropContext($event)"></div>
   <div class="ctx-menu" role="menu" [style.left.px]="mn.x" [style.top.px]="mn.y">
     @for (it of mn.items; track it.label) {
       @if (it.sep) {
