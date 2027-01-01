@@ -454,18 +454,6 @@ const CSS = `
   @media (max-width:600px){.l-examples img{height:360px}.l-ex-nav{display:none}.l-grid{grid-template-columns:1fr 1fr;gap:10px}.l-card{padding:14px}.l-card h3{font-size:14.5px}.l-card p{font-size:12.5px}}
 </style>`;
 
-/** Pares español → inglés de todos los textos de la portada (para cambiar de idioma sin recargar). */
-function pairsOf(a, b, out = []) {
-  if (typeof a === 'string' && typeof b === 'string') {
-    if (a !== b) out.push([a, b]);
-  } else if (Array.isArray(a) && Array.isArray(b)) {
-    a.forEach((x, i) => pairsOf(x, b[i], out));
-  } else if (a && b && typeof a === 'object') {
-    for (const k of Object.keys(a)) if (k !== 'path' && k !== 'other' && k !== 'ogLocale') pairsOf(a[k], b[k], out);
-  }
-  return out;
-}
-const DICT = [...pairsOf(T.es, T.en), ['Guías prácticas', 'Practical guides'], ...guides.map(g => [g.es.title, g.en.title])];
 
 const FLAGS = {
   es: '<svg viewBox="0 0 30 20" width="18" height="12" aria-hidden="true"><rect width="30" height="20" fill="#c60b1e"/><rect y="5" width="30" height="10" fill="#ffc400"/></svg>',
@@ -516,7 +504,6 @@ function shell({ lang, alt, title, description, type = 'website', image = '/icon
   <meta name="twitter:image" content="${SITE}${image}">
   <meta name="twitter:image:alt" content="${esc(imageAlt ?? t.ogAlt)}">${jsonld ? `
   <script type="application/ld+json">${JSON.stringify(jsonld).replace(/</g, '\\u003c')}</script>` : ''}${CSS}
-  <script>window.__teselaDict=${JSON.stringify(DICT).replace(/</g, '\\u003c')};</script>
 </head>`;
   const up = '../'.repeat(alt[lang].split('/').filter(Boolean).length) || './';
   // Con funciones: un «$» en los textos no se toma por un patrón de reemplazo.
@@ -570,7 +557,7 @@ function homePage(lang) {
 }
 
 /** Una guía o la privacidad: la barra de arriba, el texto (#page) y el pie. */
-const textPage = (p) => shell({ ...p, body: 'page', app: topBar(p.lang, p.alt), main: `\n<main id="page" data-no-tr>${p.html}</main>` });
+const textPage = (p) => shell({ ...p, body: 'page', app: topBar(p.lang, p.alt), main: `\n<main id="page">${p.html}</main>` });
 
 for (const lang of ['es', 'en']) write(T[lang].path, homePage(lang));
 

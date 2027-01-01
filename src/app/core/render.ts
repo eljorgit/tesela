@@ -1,4 +1,4 @@
-import { lang, tr } from './i18n';
+import { lang, tr, shownText } from './i18n';
 import { Adjust, BASE_H, BASE_W, CellTransform, Ease, Format, Keyframe, StyleSettings, TextItem, baseSize, frameDefaultColor, frameInsets, isNeutral, slideCount, textFontCss } from './models';
 import { CellRect, LayoutNode, LayoutResult, computeLayout } from './layout';
 import { focusOffset } from './smart-crop';
@@ -147,7 +147,7 @@ export function layoutText(t: TextItem, px: number, ctx?: Ctx2D, maxW?: number):
   const room = maxW ? Math.max(px * 2, maxW - pad * 2) : Infinity;
   const fits = (s: string) => c.measureText(s).width <= room;
   const lines: string[] = [];
-  for (const para of (t.text || ' ').split('\n')) {
+  for (const para of (shownText(t.text) || ' ').split('\n')) {
     if (!para || fits(para)) {
       lines.push(para);
       continue;
@@ -553,7 +553,7 @@ function drawOverlayFrame(ctx: Ctx2D, kind: string, W: number, H: number, u: num
     ctx.shadowColor = color;
     ctx.shadowBlur = fs * 0.5;
     const d = new Date();
-    const mon = (lang() === 'en' ? ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'] : ['ENE', 'FEB', 'MAR', 'ABR', 'MAY', 'JUN', 'JUL', 'AGO', 'SEP', 'OCT', 'NOV', 'DIC'])[d.getMonth()];
+    const mon = tr('RENDER.MONTHS').split(',')[d.getMonth()];
     ctx.fillText(`${mon} ${String(d.getDate()).padStart(2, '0')} ${d.getFullYear()}`, W - u * 0.07, H - u * 0.08);
     ctx.textAlign = 'left';
     ctx.fillText('AM 10:24', u * 0.07, H - u * 0.08);
@@ -1079,7 +1079,7 @@ export function renderScene(
         ctx.font = `600 ${Math.min(ho.w, ho.h) * 0.09}px Inter, sans-serif`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(tr('+ foto'), ho.x + ho.w / 2, ho.y + ho.h / 2);
+        ctx.fillText(tr('COMMON.PHOTO'), ho.x + ho.w / 2, ho.y + ho.h / 2);
       }
       ctx.restore();
     }

@@ -1,3 +1,6 @@
+import { pct } from '../../../core/format';
+import { PctPipe } from '../../../shared/pct.pipe';
+import { TranslatePipe } from '@ngx-translate/core';
 import { ChipSelect } from '../../../shared/chip-select';
 import { Component, computed, effect, inject, input, model, signal, untracked } from '@angular/core';
 import { IS_APPLE, SHARE_ICON, shareFiles } from '../../../core/platform';
@@ -52,7 +55,7 @@ interface Result {
 
 @Component({
   selector: 'app-export-dialog',
-  imports: [ChipSelect, FormsModule, InputText, Button, Dialog, ProgressBar, Select, OfferDialog],
+  imports: [TranslatePipe, PctPipe, ChipSelect, FormsModule, InputText, Button, Dialog, ProgressBar, Select, OfferDialog],
   templateUrl: './export-dialog.html',
   styleUrl: './export-dialog.scss',
 })
@@ -61,7 +64,8 @@ export class ExportDialog {
   readonly hasSound = () => this.store.media().some((m) => m.kind === 'video' && m.hasAudio && m.audioRanges.length > 0) || this.store.stickers().some((s) => !s.hidden && this.store.mediaById(s.mediaId)?.kind === 'video' && !!this.store.mediaById(s.mediaId)?.hasAudio);
   /** Nombre largo cortado por el medio, para que se vea en qué acaba («…-2.jpg»). */
   shortName(n: string) {
-    return n.length > 26 ? n.slice(0, 11) + '…' + n.slice(-14) : n;
+    // Se guarda el final con el número («…-portada-2.jpg»), que es lo que distingue unos de otros.
+    return n.length > 28 ? n.slice(0, 9) + '…' + n.slice(-18) : n;
   }
 
   readonly store = inject(EditorStore);
@@ -78,8 +82,9 @@ export class ExportDialog {
   readonly resolutions = computed(() => resolutionsFor(this.store.format()));
   readonly auto = computed(() => autoResolution(this.store.media(), this.store.format()));
   readonly resOptions = computed(() => [
-    { label: `Automática (máxima) · ${this.auto().w}×${this.auto().h}`, value: 'auto' },
-    ...this.resolutions().map((r) => ({ label: r.label, value: r.label })),
+    { label: tr('EXPORT_DIALOG.AUTOMATIC_MAXIMUM', { p1: `${this.auto().w}×${this.auto().h}` }), value: 'auto' },
+    // El valor es el ancho (4K, 2K…), que no cambia con las diapositivas; la etiqueta sí.
+    ...this.resolutions().map((r) => ({ label: r.label, value: String(r.w) })),
   ]);
   readonly resChoice = signal('auto');
   readonly fps = signal(30);
@@ -89,8 +94,8 @@ export class ExportDialog {
     { label: '60 fps', value: 60 },
   ];
   readonly formatOptions = [
-    { label: 'PNG · sin pérdida', value: 'png' },
-    { label: 'JPG · 100%', value: 'jpeg' },
+    { get label() { return tr('EXPORT_DIALOG.PNG_LOSSLESS'); }, value: 'png' },
+    { get label() { return 'JPG · ' + pct(100); }, value: 'jpeg' },
   ];
 
   readonly busy = signal(false);
@@ -107,7 +112,7 @@ export class ExportDialog {
 
   readonly res = computed<Resolution>(() => {
     const c = this.resChoice();
-    return c === 'auto' ? this.auto() : (this.resolutions().find((r) => r.label === c) ?? this.auto());
+    return c === 'auto' ? this.auto() : (this.resolutions().find((r) => String(r.w) === c) ?? this.auto());
   });
 
   readonly bitrateLabel = computed(() => {
@@ -152,10 +157,12 @@ export class ExportDialog {
   /** Qué exportar cuando hay varias historias: solo la actual o todas. */
   readonly scope = signal<'one' | 'all'>('all');
   readonly scopeOptions = computed(() => [
-    { label: this.store.isPost() ? 'Este post' : 'Esta historia', value: 'one' },
-    { label: `${this.store.isPost() ? 'Todos' : 'Todas'} (${this.store.stories().length})`, value: 'all' },
+    { label: this.store.isPost() ? tr('EXPORT_DIALOG.THIS_POST') : tr('EXPORT_DIALOG.THIS_STORY'), value: 'one' },
+    { label: `${tr(this.store.isPost() ? 'COMMON.ALL' : 'COMMON.ALL_2')} (${this.store.stories().length})`, value: 'all' },
   ]);
   readonly batch = signal<Result[]>([]);
+  /** Carrusel de vídeos con portadas: las imágenes de portada no van en el carrusel. */
+  readonly hasCovers = computed(() => this.batch().some((r) => r.name.includes(`-${tr('EXPORT_DIALOG.COVER')}`)));
 
   async start() {
     this.clearResult();
@@ -178,7 +185,7 @@ export class ExportDialog {
             if (this.abort.signal.aborted) throw new ExportCancelled();
             this.store.switchStory(i);
             await new Promise((r) => setTimeout(r, 50));
-            const label = this.store.isPost() ? 'Post' : 'Historia';
+            const label = this.store.isPost() ? 'Post' : tr('COMMON.STORY');
             const rs = await this.exportCurrent(`${base} ${i + 1}`, `${label} ${i + 1}/${n} · `);
             if (this.abort.signal.aborted) throw new ExportCancelled();
             for (const r of rs) out.push({ ...r, url: URL.createObjectURL(r.blob) });
@@ -214,7 +221,7 @@ export class ExportDialog {
       if (!(e instanceof ExportCancelled)) track('export-error');
       if (!(e instanceof ExportCancelled) && !mine.signal.aborted) {
         console.error(e);
-        this.error.set((e as Error).message || 'Error al exportar');
+        this.error.set((e as Error).message || tr('EXPORT_DIALOG.EXPORT_FAILED'));
       }
     } finally {
       // (Si se canceló y ya se empezó otra, esta no toca la nueva.)
@@ -232,7 +239,7 @@ export class ExportDialog {
     // Con lo de dentro de los marcos con hueco (fotos y vídeos, con su sonido).
     const media = this.store.renderMedia();
     if (!this.store.isVideo()) {
-      this.stage.set(prefix + 'Creando la imagen…');
+      this.stage.set(prefix + tr('EXPORT_DIALOG.CREATING_THE_IMAGE'));
       const fmt = this.imageFormat();
       const blobs = await exportImage(scene, media, this.res(), fmt);
       return blobs.map((blob, i) => ({
@@ -270,14 +277,14 @@ export class ExportDialog {
     // Portada también como imagen, para elegirla en Instagram al publicar.
     const cover = this.store.story().cover;
     if (cover != null) {
-      this.stage.set(prefix + 'Creando la portada…');
+      this.stage.set(prefix + tr('EXPORT_DIALOG.CREATING_THE_COVER'));
       this.store.seek(cover);
       await new Promise((res) => setTimeout(res, 450));
       const imgs = await exportImage(scene, media, out.res, 'jpeg', Math.min(cover, Math.max(0, this.store.duration() - 0.05)));
       imgs.forEach((blob, i) =>
         results.push({
           blob,
-          name: n > 1 ? `${base}-${tr('portada')}-${i + 1}.jpg` : `${base}-${tr('portada')}.jpg`,
+          name: n > 1 ? `${base}-${tr('EXPORT_DIALOG.COVER')}-${i + 1}.jpg` : `${base}-${tr('EXPORT_DIALOG.COVER')}.jpg`,
           info: `${out.res.w}×${out.res.h} · JPG · ${fmtBytes(blob.size)}`,
           warnings: [],
         }),
@@ -303,7 +310,7 @@ export class ExportDialog {
   readonly appCopied = signal(false);
   async shareApp() {
     const url = homeUrl();
-    const data = { title: 'tesela', text: tr('Collages de fotos y vídeos para tus redes, gratis y sin subir tus fotos:'), url };
+    const data = { title: 'tesela', text: tr('EXPORT_DIALOG.PHOTO_AND_VIDEO_COLLAGES_FOR_YOUR'), url };
     try {
       if (navigator.share) {
         await navigator.share(data);

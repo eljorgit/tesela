@@ -1,3 +1,4 @@
+import { TranslatePipe } from '@ngx-translate/core';
 import { AfterViewInit, Component, ElementRef, OnDestroy, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { EditorStore } from '../../../core/editor-store';
 import { tr } from '../../../core/i18n';
@@ -11,13 +12,14 @@ const PHOTO_SECONDS = 5;
 /** Vista previa a pantalla completa, sin barras ni controles de edición: tal cual se exporta. */
 @Component({
   selector: 'app-preview',
+  imports: [TranslatePipe],
   template: `
     <div
       class="wrap"
       #wrap
       role="dialog"
       aria-modal="true"
-      aria-label="Vista previa"
+      [attr.aria-label]="'PREVIEW.PREVIEW' | translate"
       (pointerdown)="onDown($event)"
       (pointermove)="onMove($event)"
       (pointerup)="onUp($event)"
@@ -45,25 +47,25 @@ const PHOTO_SECONDS = 5;
       } @else {
         @if (store.slides() > 1) {
           <div class="modes" (pointerdown)="$event.stopPropagation()">
-            <button [class.active]="mode() === 'swipe'" [attr.aria-pressed]="mode() === 'swipe'" (click)="setMode('swipe')"><i class="bi bi-phone"></i> Deslizar</button>
-            <button [class.active]="mode() === 'pano'" [attr.aria-pressed]="mode() === 'pano'" (click)="setMode('pano')"><i class="bi bi-arrows-angle-expand"></i> Panorámica</button>
+            <button [class.active]="mode() === 'swipe'" [attr.aria-pressed]="mode() === 'swipe'" (click)="setMode('swipe')"><i class="bi bi-phone"></i> {{ 'PREVIEW.SWIPE' | translate }}</button>
+            <button [class.active]="mode() === 'pano'" [attr.aria-pressed]="mode() === 'pano'" (click)="setMode('pano')"><i class="bi bi-arrows-angle-expand"></i> {{ 'PREVIEW.PANORAMA' | translate }}</button>
           </div>
         }
         @if (swipe()) {
-          <div class="dots" role="group" aria-label="Diapositivas">
+          <div class="dots" role="group" [attr.aria-label]="'COMMON.SLIDES' | translate">
             @for (d of slideList(); track $index) {
               <button
                 type="button"
                 class="dot"
                 [class.on]="$index === slide()"
                 [attr.aria-current]="$index === slide() ? 'true' : null"
-                [attr.aria-label]="tr('Diapositiva {} de {}').replace('{}', '' + ($index + 1)).replace('{}', '' + slideList().length)"
-                data-no-tr
+                [attr.aria-label]="tr('PREVIEW.SLIDE_OF', { p1: '' + ($index + 1), p2: '' + slideList().length })"
+               
                 (click)="slide.set($index)"
               ><i [class.on]="$index === slide()"></i></button>
             }
           </div>
-          <span class="sr-only" aria-live="polite" data-no-tr>{{ tr('Diapositiva {} de {}').replace('{}', '' + (slide() + 1)).replace('{}', '' + slideList().length) }}</span>
+          <span class="sr-only" aria-live="polite">{{ tr('PREVIEW.SLIDE_OF', { p1: '' + (slide() + 1), p2: '' + slideList().length }) }}</span>
         }
         @if (store.stories().length > 1) {
           <div class="post-n">{{ store.current() + 1 }} / {{ store.stories().length }}</div>
@@ -71,14 +73,14 @@ const PHOTO_SECONDS = 5;
       }
 
       @if (finished()) {
-        <button class="replay" (pointerdown)="$event.stopPropagation()" (click)="restart()" aria-label="Ver de nuevo">
+        <button class="replay" (pointerdown)="$event.stopPropagation()" (click)="restart()" [attr.aria-label]="'PREVIEW.WATCH_AGAIN' | translate">
           <i class="bi bi-arrow-counterclockwise"></i>
         </button>
       } @else if (held()) {
         <div class="paused"><i class="bi bi-pause-fill"></i></div>
       }
 
-      <button class="close" (pointerdown)="$event.stopPropagation()" (click)="close()" aria-label="Cerrar vista previa">
+      <button class="close" (pointerdown)="$event.stopPropagation()" (click)="close()" [attr.aria-label]="'PREVIEW.CLOSE_PREVIEW' | translate">
         <i class="bi bi-x-lg"></i>
       </button>
     </div>

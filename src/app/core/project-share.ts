@@ -16,6 +16,11 @@ export async function packProject(id: string): Promise<{ files: File[]; name: st
   return { files: [...files, manifest], name: saved.project.name };
 }
 
+/** Un archivo de un proyecto que viaja (sus fotos llevan «id~~» delante; el índice, su nombre fijo). */
+export function isProjectFileName(name: string) {
+  return name === MANIFEST || name.includes(SEP);
+}
+
 export function isProjectBatch(files: File[]) {
   return files.some((f) => f.name === MANIFEST);
 }

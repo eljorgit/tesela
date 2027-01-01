@@ -1,3 +1,4 @@
+import { tr } from './i18n';
 /**
  * Encuadre inteligente: busca en cada foto (o en un fotograma del vídeo) qué es lo importante
  * para centrarlo en su hueco, sin que se corten cabezas.
@@ -381,22 +382,15 @@ export async function findFocusVideo(
   }
 }
 
-/** Nombre en español de lo que detecta el modelo de objetos (los más comunes). */
-const LABELS_ES: Record<string, string> = {
-  person: 'persona', dog: 'perro', cat: 'gato', car: 'coche', bicycle: 'bici', motorcycle: 'moto', bus: 'autobús',
-  truck: 'camión', boat: 'barco', airplane: 'avión', train: 'tren', bird: 'pájaro', horse: 'caballo', cow: 'vaca',
-  sheep: 'oveja', elephant: 'elefante', bear: 'oso', zebra: 'cebra', giraffe: 'jirafa', cake: 'tarta', pizza: 'pizza',
-  donut: 'dónut', sandwich: 'sándwich', 'hot dog': 'perrito', banana: 'plátano', apple: 'manzana', orange: 'naranja',
-  broccoli: 'brócoli', carrot: 'zanahoria', cup: 'taza', 'wine glass': 'copa', bottle: 'botella', bowl: 'cuenco',
-  chair: 'silla', couch: 'sofá', bed: 'cama', 'potted plant': 'planta', 'dining table': 'mesa', tv: 'tele',
-  laptop: 'portátil', 'cell phone': 'móvil', book: 'libro', clock: 'reloj', vase: 'jarrón', umbrella: 'paraguas',
-  handbag: 'bolso', backpack: 'mochila', suitcase: 'maleta', skateboard: 'monopatín', surfboard: 'tabla de surf',
-  skis: 'esquís', snowboard: 'snowboard', 'sports ball': 'balón', kite: 'cometa', 'teddy bear': 'peluche', bench: 'banco',
-  'traffic light': 'semáforo', 'fire hydrant': 'boca de incendios', 'stop sign': 'señal de stop', face: 'cara',
-};
-
-export function labelEs(l?: string): string {
-  return l ? (LABELS_ES[l] ?? l) : '';
+/**
+ * Nombre de lo que detecta el modelo de objetos, en el idioma de la página (sección OBJECTS del
+ * diccionario, con la etiqueta del modelo en inglés como clave). Si no está, la etiqueta tal cual.
+ */
+export function objectLabel(l?: string): string {
+  if (!l) return '';
+  const key = 'OBJECTS.' + l.toUpperCase().replace(/[^A-Z0-9]+/g, '_');
+  const r = tr(key);
+  return r === key ? l : r;
 }
 
 /**

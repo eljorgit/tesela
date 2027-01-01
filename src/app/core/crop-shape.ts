@@ -1,3 +1,4 @@
+import { tr } from './i18n';
 /**
  * Recorte y forma de una foto puesta encima: se queda con un trozo (crop) y le da forma
  * (esquinas redondas, círculo, corazón, estrella). El resultado es un lienzo listo para pintar.
@@ -6,11 +7,11 @@
 export type LayerShape = 'rect' | 'rounded' | 'circle' | 'heart' | 'star';
 
 export const LAYER_SHAPES: { label: string; value: LayerShape; icon: string }[] = [
-  { label: 'Recta', value: 'rect', icon: 'bi-square' },
-  { label: 'Redondeada', value: 'rounded', icon: 'bi-app' },
-  { label: 'Círculo', value: 'circle', icon: 'bi-circle' },
-  { label: 'Corazón', value: 'heart', icon: 'bi-heart' },
-  { label: 'Estrella', value: 'star', icon: 'bi-star' },
+  { get label() { return tr('CROP_SHAPE.SQUARE'); }, value: 'rect', icon: 'bi-square' },
+  { get label() { return tr('CROP_SHAPE.ROUNDED'); }, value: 'rounded', icon: 'bi-app' },
+  { get label() { return tr('COMMON.CIRCLE'); }, value: 'circle', icon: 'bi-circle' },
+  { get label() { return tr('COMMON.HEART'); }, value: 'heart', icon: 'bi-heart' },
+  { get label() { return tr('COMMON.STAR'); }, value: 'star', icon: 'bi-star' },
 ];
 
 export interface CropRect {

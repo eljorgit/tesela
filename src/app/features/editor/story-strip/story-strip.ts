@@ -1,21 +1,23 @@
+import { TranslatePipe } from '@ngx-translate/core';
 import { Component, inject } from '@angular/core';
 import { EditorStore } from '../../../core/editor-store';
 
 /** Tira con las historias del proyecto: cambiar de historia, reordenarlas y organizarlas. */
 @Component({
   selector: 'app-story-strip',
+  imports: [TranslatePipe],
   template: `
     <div class="strip">
       @if (store.stories().length <= 1) {
-        <span class="single">Un{{ store.isPost() ? '' : 'a' }} {{ store.unit() }} · {{ store.media().length }} archivos</span>
+        <span class="single">{{ (store.isPost() ? 'STORY_STRIP.ONE_POST_FILES' : 'STORY_STRIP.ONE_STORY_FILES') | translate: { p1: store.media().length } }}</span>
         <button class="organize" (click)="store.openOrganizer()">
           <i class="bi bi-layout-split"></i>
-          <span>{{ store.isPost() ? 'Dividir en varias publicaciones' : 'Dividir en historias' }}</span>
+          <span>{{ store.isPost() ? ('STORY_STRIP.SPLIT_INTO_SEVERAL_POSTS' | translate) : ('STORY_STRIP.SPLIT_INTO_STORIES' | translate) }}</span>
         </button>
       } @else {
       @for (s of store.storyList(); track s.index) {
         <div class="story" [class.active]="s.index === store.current()">
-          <button class="thumb" [attr.aria-current]="s.index === store.current() ? 'true' : null" (click)="store.switchStory(s.index)" [attr.aria-label]="(store.isPost() ? 'Post ' : 'Historia ') + (s.index + 1)">
+          <button class="thumb" [attr.aria-current]="s.index === store.current() ? 'true' : null" (click)="store.switchStory(s.index)" [attr.aria-label]="store.isPost() ? 'Post ' + (s.index + 1) : ('COMMON.STORY_3' | translate: { p1: s.index + 1 })">
             @if (s.thumb) {
               <img [src]="s.thumb" alt="" />
             }
@@ -23,10 +25,10 @@ import { EditorStore } from '../../../core/editor-store';
           </button>
           @if (s.index === store.current() && store.storyList().length > 1) {
             <div class="acts">
-              <button data-move="-1" (click)="move(s.index, -1)" [disabled]="s.index === 0" aria-label="Mover a la izquierda">
+              <button data-move="-1" (click)="move(s.index, -1)" [disabled]="s.index === 0" [attr.aria-label]="'COMMON.MOVE_LEFT' | translate">
                 <i class="bi bi-chevron-left"></i>
               </button>
-              <button data-move="1" (click)="move(s.index, 1)" [disabled]="s.index === store.storyList().length - 1" aria-label="Mover a la derecha">
+              <button data-move="1" (click)="move(s.index, 1)" [disabled]="s.index === store.storyList().length - 1" [attr.aria-label]="'COMMON.MOVE_RIGHT' | translate">
                 <i class="bi bi-chevron-right"></i>
               </button>
             </div>
@@ -35,7 +37,7 @@ import { EditorStore } from '../../../core/editor-store';
       }
       <button class="organize" (click)="store.openOrganizer()">
         <i class="bi bi-grid-3x3-gap"></i>
-        <span>Organizar</span>
+        <span>{{ 'COMMON.ORGANIZE' | translate }}</span>
       </button>
       }
     </div>

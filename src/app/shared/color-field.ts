@@ -1,3 +1,4 @@
+import { TranslatePipe } from '@ngx-translate/core';
 import { AppSlider } from './slider';
 import { Component, computed, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -19,7 +20,7 @@ function normalize(v: string): string | null {
 /** Selector de color: muestra el color y abre una rueda completa, código hexadecimal y paleta. */
 @Component({
   selector: 'app-color-field',
-  imports: [FormsModule, ColorPicker, Popover, AppSlider],
+  imports: [TranslatePipe, FormsModule, ColorPicker, Popover, AppSlider],
   template: `
     <button class="field" type="button" (click)="pop.toggle($event)" [attr.aria-label]="'Color ' + value()">
       <span class="chip" [style.background]="value()"></span>
@@ -27,14 +28,14 @@ function normalize(v: string): string | null {
     </button>
 
     <p-popover #pop appendTo="body">
-      <div class="picker" role="group" aria-label="Elegir color">
+      <div class="picker" role="group" [attr.aria-label]="'COLOR_FIELD.CHOOSE_A_COLOR' | translate">
         <!-- Con teclado se usa el código o la paleta; el área de color es solo para el ratón o el dedo. -->
         <p-colorpicker aria-hidden="true" [inline]="true" format="hex" [ngModel]="value()" (ngModelChange)="fromPicker($event)" />
         <!-- Lo mismo que el área y la barra de tono, con teclado: tono, saturación y luz. -->
         <div class="hsl">
-          <label><span>Tono</span><app-slider label="Tono" [min]="0" [max]="360" [ngModel]="hsl()[0]" (ngModelChange)="setHsl(0, $event)" /></label>
-          <label><span>Saturación</span><app-slider label="Saturación" [min]="0" [max]="100" [ngModel]="hsl()[1]" (ngModelChange)="setHsl(1, $event)" /></label>
-          <label><span>Luz</span><app-slider label="Luz" [min]="0" [max]="100" [ngModel]="hsl()[2]" (ngModelChange)="setHsl(2, $event)" /></label>
+          <label><span>{{ 'COLOR_FIELD.HUE' | translate }}</span><app-slider [label]="'COLOR_FIELD.HUE' | translate" [min]="0" [max]="360" [ngModel]="hsl()[0]" (ngModelChange)="setHsl(0, $event)" /></label>
+          <label><span>{{ 'COMMON.SATURATION' | translate }}</span><app-slider [label]="'COMMON.SATURATION' | translate" [min]="0" [max]="100" [ngModel]="hsl()[1]" (ngModelChange)="setHsl(1, $event)" /></label>
+          <label><span>{{ 'COLOR_FIELD.LIGHTNESS' | translate }}</span><app-slider [label]="'COLOR_FIELD.LIGHTNESS' | translate" [min]="0" [max]="100" [ngModel]="hsl()[2]" (ngModelChange)="setHsl(2, $event)" /></label>
         </div>
         <div class="hex-row">
           <span class="chip big" [style.background]="value()"></span>
@@ -46,16 +47,16 @@ function normalize(v: string): string | null {
             maxlength="7"
             spellcheck="false"
             autocomplete="off"
-            aria-label="Código hexadecimal"
+            [attr.aria-label]="'COLOR_FIELD.HEX_CODE' | translate"
           />
         </div>
         <label class="native">
           <input type="color" [value]="value()" (input)="set($any($event.target).value)" />
-          <span>Más colores…</span>
+          <span>{{ 'COLOR_FIELD.MORE_COLORS' | translate }}</span>
         </label>
         <div class="palette">
           @for (c of palette; track c) {
-            <button type="button" class="sw" [style.background]="c" [attr.aria-label]="c" data-no-tr [class.active]="value() === c" [attr.aria-pressed]="value() === c" (click)="set(c)"></button>
+            <button type="button" class="sw" [style.background]="c" [attr.aria-label]="c" [class.active]="value() === c" [attr.aria-pressed]="value() === c" (click)="set(c)"></button>
           }
         </div>
       </div>

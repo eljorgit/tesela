@@ -44,14 +44,14 @@ import {
   storageUse,
 } from './persistence';
 import { previewDrawable } from './frame-cache';
-import { lang, tr } from './i18n';
+import { lang, onLangChange, tr, errText } from './i18n';
 import { NoPersonError, removeBackground, prefetchCutoutModels } from './cutout';
 import { holderCanvas, holderDef, holderThumb, stickerCanvas, forgetDecorCanvases } from './decor';
 import { holePath } from './holders';
 import { alphaBox, croppedCanvas, shapeSvgPath } from './crop-shape';
 import { straightenDeg } from './straighten';
 import { watchErrors } from './report';
-import { n1 } from './format';
+import { n1, pct } from './format';
 import { startTracking, track } from './stats';
 import { CellShape, CreativeKind, CreativeLayout, creativeSupports } from './shapes';
 
@@ -70,6 +70,8 @@ function defaultStyle(): StyleSettings {
 
 export interface NoticeAction {
   label: string;
+  /** Es el «Deshacer» de un cambio (con un diálogo abierto, esos avisos esperan a que se cierre). */
+  undo?: boolean;
   icon?: string;
   run: () => void;
   /** Mientras dé true, el aviso sigue; cuando ya no se puede deshacer, se quita solo. */
@@ -77,7 +79,8 @@ export interface NoticeAction {
 }
 
 export interface Notice {
-  text: string;
+  /** El texto, o cómo sacarlo: así un aviso que sigue en pantalla cambia de idioma con la página. */
+  text: string | (() => string);
   action?: NoticeAction;
 }
 
@@ -134,6 +137,15 @@ function canon(v: unknown): string {
 
 type ProjectStep = { run: () => (() => void) | void; depth: number[] };
 
+/** «Encuadre inteligente: 1 con caras, 2 con objetos…», en el idioma de ahora (se rehace al cambiarlo). */
+function smartSummary(c: { face?: number; object?: number; salient?: number }) {
+  const parts: string[] = [];
+  if (c.face) parts.push(tr('STORE.WITH_FACES', { p1: String(c.face) }));
+  if (c.object) parts.push(tr('STORE.WITH_OBJECTS', { p1: String(c.object) }));
+  if (c.salient) parts.push(tr('STORE.BY_WHAT_STANDS_OUT', { p1: String(c.salient) }));
+  return tr('STORE.SMART_FRAMING', { p1: parts.join(', ') || tr('STORE.NOTHING_TO_FRAME') });
+}
+
 @Injectable({ providedIn: 'root' })
 export class EditorStore {
   readonly media = signal<MediaItem[]>([]);
@@ -171,7 +183,7 @@ export class EditorStore {
   saveTemplate(name: string) {
     const t: Template = {
       id: `t${Date.now().toString(36)}`,
-      name: name.trim() || `${tr('Plantilla')} ${this.templates().length + 1}`,
+      name: name.trim() || `${tr('COMMON.TEMPLATE')} ${this.templates().length + 1}`,
       count: this.media().length,
       layout: JSON.parse(JSON.stringify(this.layout())),
       creative: this.creative() ? { ...this.creative()! } : null,
@@ -181,7 +193,7 @@ export class EditorStore {
     };
     this.setTemplates([t, ...this.templates()]);
     // El nombre es del usuario: no se traduce (una plantilla «Rosa» no pasa a «Rose»).
-    this.notify(tr('Plantilla «{}» guardada.').replace('{}', t.name));
+    this.notify(() => tr('STORE.TEMPLATE_SAVED', { p1: t.name }));
   }
 
   applyTemplate(t: Template) {
@@ -204,8 +216,11 @@ export class EditorStore {
     const t = before.find((x) => x.id === id);
     this.setTemplates(before.filter((x) => x.id !== id));
     if (t)
-      this.notify(tr('Plantilla «{}» borrada.').replace('{}', t.name), {
-        label: 'Deshacer',
+      this.notify(() => tr('STORE.TEMPLATE_DELETED', { p1: t.name }), {
+        get label() {
+          return tr('COMMON.UNDO');
+        },
+        undo: true,
         icon: 'bi bi-arrow-counterclockwise',
         run: () => this.setTemplates(before),
       });
@@ -221,7 +236,7 @@ export class EditorStore {
     if (!t) return;
     clearTemplateFromUrl();
     if (t === 'bad') {
-      this.notify(tr('El enlace de la plantilla está incompleto o dañado. Pide que te lo vuelvan a enviar.'));
+      this.notify(() => tr('STORE.THE_TEMPLATE_LINK_IS_INCOMPLETE_OR'));
       return;
     }
     const exists = this.templates().some(
@@ -235,15 +250,13 @@ export class EditorStore {
         canon({ ...x.style, blurSourceId: null }) === canon({ ...t.style, blurSourceId: null }),
     );
     if (exists) {
-      this.notify(tr('Ya tenías la plantilla «{}».').replace('{}', t.name));
+      this.notify(() => tr('STORE.YOU_ALREADY_HAD_THE_TEMPLATE', { p1: t.name }));
       return;
     }
     this.setTemplates([{ ...t, id: `t${Date.now().toString(36)}`, createdAt: Date.now() }, ...this.templates()]);
     // El nombre no se traduce (es del usuario).
-    this.notify(
-      tr(t.count === 1 ? 'Plantilla «{}» añadida a tus plantillas (para {} foto).' : 'Plantilla «{}» añadida a tus plantillas (para {} fotos).')
-        .replace('{}', t.name)
-        .replace('{}', String(t.count)),
+    this.notify(() =>
+      tr(t.count === 1 ? 'STORE.TEMPLATE_ADDED_TO_YOUR_TEMPLATES_FOR' : 'STORE.TEMPLATE_ADDED_TO_YOUR_TEMPLATES_FOR_2', { p1: t.name, p2: String(t.count) }),
     );
   }
 
@@ -366,7 +379,7 @@ export class EditorStore {
       id,
       kind: 'image',
       file: new File([], 'marco.png', { type: 'image/png' }),
-      name: hd?.label ?? 'Marco',
+      name: hd?.label ?? tr('COMMON.FRAME'),
       url: '',
       width: hd?.w ?? 100,
       height: hd?.h ?? 100,
@@ -498,8 +511,8 @@ export class EditorStore {
   readonly maxMedia = computed(() => (this.isPost() ? MAX_POST_MEDIA : MAX_MEDIA));
   readonly slides = computed(() => slideCount(this.format()));
   /** «historia» o «post», para los textos. */
-  readonly unit = computed(() => (this.isPost() ? 'post' : 'historia'));
-  readonly units = computed(() => (this.isPost() ? 'posts' : 'historias'));
+  readonly unit = computed(() => (this.isPost() ? 'post' : tr('COMMON.STORY_2')));
+  readonly units = computed(() => (this.isPost() ? 'posts' : tr('COMMON.STORIES')));
 
   presetsOf(n: number): Preset[] {
     const extra = slidePresets(n, this.slides());
@@ -792,7 +805,7 @@ export class EditorStore {
   private building = new Set<string>();
 
   private artKey(s: Sticker) {
-    return JSON.stringify([s.kind, s.decoId, s.color ?? null, s.color2 ?? null, s.texts ?? null, !!s.plain]);
+    return JSON.stringify([s.kind, s.decoId, s.color ?? null, s.color2 ?? null, s.texts ?? null, !!s.plain, lang()]);
   }
 
   /** Prepara el dibujo de una pegatina o un marco (en segundo plano) y repinta al acabar. */
@@ -806,6 +819,8 @@ export class EditorStore {
       this.version.update((v) => v + 1);
     };
     document.fonts.addEventListener('loadingdone', redo);
+    // Al cambiar de idioma, las palabras de los marcos y pegatinas del lienzo también cambian.
+    onLangChange(() => redo());
     return redo;
   })();
 
@@ -975,7 +990,7 @@ export class EditorStore {
       if (slot > 0) this.setSlot(id, slot, { mediaId: m.id, inner: null });
       else this.updateSticker(id, { mediaId: m.id, clear: false, inner: null });
     } catch (e) {
-      this.notify((e as Error).message);
+      this.notify(errText(e));
     }
   }
 
@@ -996,7 +1011,7 @@ export class EditorStore {
       m.cutPoint = point ?? null;
       return true;
     } catch (e) {
-      this.notify(e instanceof NoPersonError ? tr('No se ha encontrado ninguna persona en esta foto.') : (e as Error).message);
+      this.notify(e instanceof NoPersonError ? () => tr('COMMON.NO_PERSON_WAS_FOUND_IN_THIS') : errText(e));
       return false;
     } finally {
       this.cutting.set(null);
@@ -1030,7 +1045,7 @@ export class EditorStore {
       await img.decode();
       return { file, img, point };
     } catch (e) {
-      this.notify(e instanceof NoPersonError ? tr('No se ha encontrado ninguna persona en esta foto.') : (e as Error).message);
+      this.notify(e instanceof NoPersonError ? () => tr('COMMON.NO_PERSON_WAS_FOUND_IN_THIS') : errText(e));
       return null;
     } finally {
       this.cutting.set(null);
@@ -1103,7 +1118,7 @@ export class EditorStore {
         this.stickers.update((l) => [...l, { ...s, z: this.topZ() }]);
         this.selectSticker(s.id);
       } catch (e) {
-        this.notify((e as Error).message);
+        this.notify(errText(e));
       }
     }
     this.touch();
@@ -1261,11 +1276,7 @@ export class EditorStore {
       idle(() => prefetchCutoutModels());
       this.saveSoon();
       if (opts.force) {
-        const parts: string[] = [];
-        if (found.face) parts.push(tr('{} con caras').replace('{}', String(found.face)));
-        if (found.object) parts.push(tr('{} con objetos').replace('{}', String(found.object)));
-        if (found.salient) parts.push(tr('{} por lo que destaca').replace('{}', String(found.salient)));
-        this.notify(tr('Encuadre inteligente: {}.').replace('{}', parts.join(', ') || tr('nada que encuadrar')));
+        this.notify(() => smartSummary(found));
       }
     });
     return this.smartChain;
@@ -1282,11 +1293,7 @@ export class EditorStore {
     this.analyze(this.media()).then(() => {
       const c = { face: 0, object: 0, salient: 0 };
       for (const m of this.media()) if (m.focus) c[m.focus.kind]++;
-      const parts: string[] = [];
-      if (c.face) parts.push(tr('{} con caras').replace('{}', String(c.face)));
-      if (c.object) parts.push(tr('{} con objetos').replace('{}', String(c.object)));
-      if (c.salient) parts.push(tr('{} por lo que destaca').replace('{}', String(c.salient)));
-      this.notify(tr('Encuadre inteligente: {}.').replace('{}', parts.join(', ') || tr('nada que encuadrar')));
+      this.notify(() => smartSummary(c));
       this.touch();
     });
   }
@@ -1313,16 +1320,18 @@ export class EditorStore {
     if (!m || m.kind !== 'video') return;
     m.smart = true;
     m.follow = true;
-    this.smartBusy.set('…');
+    this.smartBusy.set(' ');
     const c = s ? { x: s.box.x + s.box.w / 2, y: s.kind === 'face' ? s.box.y + s.box.h * 0.42 : s.box.y + s.box.h / 2 } : null;
     try {
       m.focus = await findFocusVideo(
         m.url,
         m.trimStart,
         m.trimEnd || m.duration,
-        (p) => this.smartBusy.set(`${Math.round(p * 100)}%`),
+        (p) => this.smartBusy.set(pct(p * 100)),
         s && c ? { t: atSourceTime, kind: s.kind, label: s.label, x: c.x, y: c.y } : undefined,
       );
+      // El aviso nombra lo elegido («Centrado en: persona»), también cuando era una cara.
+      if (s && m.focus && m.focus.kind === 'object' && !m.focus.label) m.focus = { ...m.focus, label: s.kind === 'face' ? 'face' : s.label };
       m.transform = { ...m.transform, x: 0, y: 0 };
     } finally {
       this.smartBusy.set(null);
@@ -1342,7 +1351,7 @@ export class EditorStore {
     return { x: n > 1 ? 0.5 / n : 0.5, y: 0.5 };
   }
 
-  addText(text = tr('Tu texto')) {
+  addText(text = tr('STORE.YOUR_TEXT')) {
     const t: TextItem = {
       id: `t${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`,
       text,
@@ -1586,7 +1595,7 @@ export class EditorStore {
   private warnSave() {
     if (this.saveWarned) return;
     this.saveWarned = true;
-    this.notify('No se ha podido guardar en el navegador (¿falta espacio?). Al recargar podrías perder los cambios.');
+    this.notify(() => tr('STORE.COULD_NOT_SAVE_IN_THE_BROWSER'));
   }
 
   // --- Proyectos (historial de «Recientes») ---
@@ -1767,10 +1776,13 @@ export class EditorStore {
       }
       if (failed.length) {
         track('reopen-file-failed');
-        this.notify(
-          failed.length === 1
-            ? `No se ha podido abrir «${failed[0]}» en este navegador. El resto del proyecto está aquí.`
-            : `No se han podido abrir ${failed.length} archivos en este navegador. El resto del proyecto está aquí.`,
+        const none = !this.registry.size;
+        this.notify(() =>
+          none
+            ? tr('STORE.COULDN_T_OPEN_PROJECT_FILES')
+            : failed.length === 1
+              ? tr('STORE.COULDN_T_OPEN_IN_THIS_BROWSER', { p1: failed[0] })
+              : tr('STORE.COULDN_T_OPEN_FILES_IN_THIS', { p1: failed.length }),
         );
       }
       if (!this.registry.size) return;
@@ -1801,10 +1813,10 @@ export class EditorStore {
       this.analyze([...this.registry.values()]);
       if (restoring) {
         const post = this.isPost();
-        this.notify(
+        this.notify(() =>
           stories.length > 1
-            ? post ? `Se han recuperado tus ${stories.length} posts.` : `Se han recuperado tus ${stories.length} historias.`
-            : post ? 'Se ha recuperado tu último post.' : 'Se ha recuperado tu última historia.',
+            ? post ? tr('STORE.YOUR_POSTS_HAVE_BEEN_RESTORED', { p1: stories.length }) : tr('STORE.YOUR_STORIES_HAVE_BEEN_RESTORED', { p1: stories.length })
+            : post ? tr('STORE.YOUR_LAST_POST_HAS_BEEN_RESTORED') : tr('STORE.YOUR_LAST_STORY_HAS_BEEN_RESTORED'),
         );
       }
     } catch {
@@ -1871,7 +1883,10 @@ export class EditorStore {
     this.storyHistory.forEach((h) => (h.redo = []));
     if (text)
       this.notify(text, {
-        label: 'Deshacer',
+        get label() {
+          return tr('COMMON.UNDO');
+        },
+        undo: true,
         icon: 'bi bi-arrow-counterclockwise',
         // El «Deshacer» del aviso es el mismo que el de arriba (así luego se puede rehacer).
         run: () => {
@@ -2014,7 +2029,7 @@ export class EditorStore {
   });
   private readonly clicks = startTracking();
 
-  notify(text: string, action?: NoticeAction) {
+  notify(text: string | (() => string), action?: NoticeAction) {
     this.messages.update((m) => [...m, { text, action }]);
   }
 
@@ -2026,7 +2041,7 @@ export class EditorStore {
     const list = Array.from(files).filter(isSupportedFile);
     const total = this.allIds().length;
     const room = MAX_TOTAL - total;
-    if (list.length > room) this.notify(`Máximo ${MAX_TOTAL} archivos en total: se han añadido ${Math.max(0, room)}.`);
+    if (list.length > room) this.notify(() => tr(room === 1 ? 'STORE.MAXIMUM_FILES_ONE_ADDED' : 'STORE.MAXIMUM_FILES_IN_TOTAL_WERE_ADDED', { p1: MAX_TOTAL, p2: Math.max(0, room) }));
     const take = list.slice(0, Math.max(0, room));
     if (!take.length) return;
     if (!total) track(this.format().kind === 'post' ? 'project-new-post' : 'project-new-story');
@@ -2040,7 +2055,7 @@ export class EditorStore {
         this.persistFile(item);
         added.push(item);
       } catch (e) {
-        this.notify((e as Error).message);
+        this.notify(errText(e));
       }
     }
     this.loading.set(false);
@@ -2075,8 +2090,8 @@ export class EditorStore {
       this.pushProjectStep(
         this.dropStories(n),
         jsons.length > 1
-          ? post ? `Añadidas en ${jsons.length} posts nuevos.` : `Añadidas en ${jsons.length} historias nuevas.`
-          : post ? 'Añadidas en un post nuevo.' : 'Añadidas en una historia nueva.',
+          ? post ? tr('STORE.ADDED_IN_NEW_POSTS', { p1: jsons.length }) : tr('STORE.ADDED_IN_NEW_STORIES', { p1: jsons.length })
+          : post ? tr('STORE.ADDED_IN_A_NEW_POST') : tr('STORE.ADDED_IN_A_NEW_STORY'),
       );
     }
     this.organizerOpen.set(true);
@@ -2161,14 +2176,16 @@ export class EditorStore {
         this.saveSoon();
       }
       const n = extra.length;
-      this.notify(
+      this.notify(() =>
         rest.length
           ? n === 1
-            ? `La foto que añadiste después se queda en ${this.isPost() ? 'un post nuevo' : 'una historia nueva'}, al final.`
-            : `Las ${n} fotos que añadiste después se quedan: ${put.length ? 'unas aquí y el resto' : 'todas'} en ${this.isPost() ? 'un post nuevo' : 'una historia nueva'}, al final.`
+            ? tr(this.isPost() ? 'STORE.THE_PHOTO_YOU_ADDED_AFTERWARDS_STAYS_2' : 'STORE.THE_PHOTO_YOU_ADDED_AFTERWARDS_STAYS_3')
+            : put.length
+              ? tr(this.isPost() ? 'STORE.THE_PHOTOS_YOU_ADDED_AFTERWARDS_STAY_2' : 'STORE.THE_PHOTOS_YOU_ADDED_AFTERWARDS_STAY_3', { p1: n })
+              : tr(this.isPost() ? 'STORE.THE_PHOTOS_YOU_ADDED_AFTERWARDS_STAY_4' : 'STORE.THE_PHOTOS_YOU_ADDED_AFTERWARDS_STAY_5', { p1: n })
           : n === 1
-            ? 'La foto que añadiste después se queda aquí.'
-            : `Las ${n} fotos que añadiste después se quedan aquí.`,
+            ? tr('STORE.THE_PHOTO_YOU_ADDED_AFTERWARDS_STAYS')
+            : tr('STORE.THE_PHOTOS_YOU_ADDED_AFTERWARDS_STAY', { p1: n }),
       );
     };
   }
@@ -2371,7 +2388,7 @@ export class EditorStore {
     else if (i < cur) this.current.set(cur - 1);
     this.touch();
     this.saveSoon();
-    this.pushProjectStep(back, this.isPost() ? 'Post borrado.' : 'Historia borrada.');
+    this.pushProjectStep(back, this.isPost() ? tr('STORE.POST_DELETED') : tr('STORE.STORY_DELETED'));
   }
 
   /**
@@ -2418,10 +2435,10 @@ export class EditorStore {
     this.pushProjectStep(
       back,
       removed > 0
-        ? removed === 1 ? 'Quitada 1 foto.' : `Quitadas ${removed} fotos.`
+        ? removed === 1 ? tr('STORE.1_PHOTO_REMOVED') : tr('STORE.PHOTOS_REMOVED', { p1: removed })
         : jsons.length > 1 && jsons.length !== old.length
-          ? this.isPost() ? `Repartido en ${jsons.length} posts.` : `Repartido en ${jsons.length} historias.`
-          : this.isPost() ? 'Posts reorganizados.' : 'Historias reorganizadas.',
+          ? this.isPost() ? tr('STORE.SPLIT_INTO_POSTS', { p1: jsons.length }) : tr('STORE.SPLIT_INTO_STORIES', { p1: jsons.length })
+          : this.isPost() ? tr('STORE.POSTS_REORGANIZED') : tr('STORE.STORIES_REORGANIZED'),
     );
   }
 
@@ -2442,7 +2459,7 @@ export class EditorStore {
       this.ensureDefaultAudio();
       this.touch();
     } catch (e) {
-      this.notify((e as Error).message);
+      this.notify(errText(e));
     } finally {
       this.loading.set(false);
     }
@@ -2454,7 +2471,7 @@ export class EditorStore {
     if (this.media().length === 1) {
       // La última foto de la única historia: no se tira el proyecto sin preguntar.
       if (this.stories().length > 1) return this.deleteStory(this.current());
-      this.notify(this.isPost() ? 'Es la única foto del post: para empezar otro, vuelve al inicio.' : 'Es la única foto de la historia: para empezar otra, vuelve al inicio.');
+      this.notify(() => (this.isPost() ? tr('STORE.IT_IS_THE_ONLY_PHOTO_OF') : tr('STORE.IT_IS_THE_ONLY_PHOTO_OF_2')));
       return;
     }
     // Quitar un marco del collage lo borra (con su foto, que si no es de otra celda pasa a oculta).
@@ -2730,7 +2747,7 @@ export class EditorStore {
     const el = m.el as HTMLImageElement | HTMLVideoElement;
     const deg = straightenDeg(el, m.width, m.height);
     if (deg === null) {
-      this.notify('No encuentro líneas claras (horizonte, edificios…) para enderezar esta foto.');
+      this.notify(() => tr('STORE.I_CAN_T_FIND_CLEAR_LINES'));
       return;
     }
     const t = this.currentTransform(m);
@@ -2738,13 +2755,13 @@ export class EditorStore {
     const q = Math.round(t.rotation / (Math.PI / 2));
     const rot = (q * Math.PI) / 2 + (-deg * Math.PI) / 180;
     if (Math.abs(rot - t.rotation) < 0.005) {
-      this.notify('Ya está derecha.');
+      this.notify(() => tr('STORE.IT_IS_ALREADY_STRAIGHT'));
       return;
     }
     // La foto girada sigue cubriendo el hueco sola (ver coverScale): el zoom se queda como estaba.
     const scale = t.scale;
     this.applyTransform(m, { ...t, rotation: rot, scale });
-    this.notify(`Enderezada: ${n1(Math.abs(deg) < 0.05 ? 0 : -deg)}°`); // (sin «-0,0»)
+    this.notify(() => tr('STORE.STRAIGHTENED', { p1: n1(Math.abs(deg) < 0.05 ? 0 : -deg) })); // (sin «-0,0»)
   }
 
   fitInside(id: string) {

@@ -1,3 +1,4 @@
+import { TranslatePipe } from '@ngx-translate/core';
 import { ChipSelect } from '../../../shared/chip-select';
 import { Component, computed, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -12,9 +13,9 @@ const DEFAULT_GRADIENT: Gradient = { from: '#ff4d6d', to: '#4361ee', angle: 180 
 
 @Component({
   selector: 'app-style-panel',
-  imports: [ChipSelect, FormsModule, AppSlider, ColorField],
+  imports: [TranslatePipe, ChipSelect, FormsModule, AppSlider, ColorField],
   template: `
-    <div class="label first">Espacio y esquinas</div>
+    <div class="label first">{{ 'STYLE_PANEL.SPACING_AND_CORNERS' | translate }}</div>
     <div class="space-presets">
       @for (p of spacePresets; track p.label) {
         <button class="sp" [class.active]="isSpace(p)" [attr.aria-pressed]="isSpace(p)" (click)="store.setStyle({ gap: p.gap, padding: p.padding, radius: p.radius })" [attr.aria-label]="p.label">
@@ -29,32 +30,32 @@ const DEFAULT_GRADIENT: Gradient = { from: '#ff4d6d', to: '#4361ee', angle: 180 
       }
     </div>
     <div class="slider-row">
-      <span>Separación</span>
+      <span>{{ 'STYLE_PANEL.SPACING' | translate }}</span>
       <app-slider [min]="0" [max]="80" [ngModel]="store.style().gap" (ngModelChange)="store.setStyle({ gap: $event })" />
       <b>{{ store.style().gap }}</b>
-      <button class="reset" [disabled]="store.style().gap === 0" (click)="store.setStyle({ gap: 0 })" aria-label="Restablecer">
+      <button class="reset" [disabled]="store.style().gap === 0" (click)="store.setStyle({ gap: 0 })" [attr.aria-label]="'COMMON.RESET' | translate">
         <i class="bi bi-arrow-counterclockwise"></i>
       </button>
     </div>
     <div class="slider-row">
-      <span>Margen</span>
+      <span>{{ 'STYLE_PANEL.MARGIN' | translate }}</span>
       <app-slider [min]="0" [max]="160" [ngModel]="store.style().padding" (ngModelChange)="store.setStyle({ padding: $event })" />
       <b>{{ store.style().padding }}</b>
-      <button class="reset" [disabled]="store.style().padding === 0" (click)="store.setStyle({ padding: 0 })" aria-label="Restablecer">
+      <button class="reset" [disabled]="store.style().padding === 0" (click)="store.setStyle({ padding: 0 })" [attr.aria-label]="'COMMON.RESET' | translate">
         <i class="bi bi-arrow-counterclockwise"></i>
       </button>
     </div>
     <div class="slider-row">
-      <span>Esquinas</span>
+      <span>{{ 'STYLE_PANEL.CORNERS' | translate }}</span>
       <app-slider [min]="0" [max]="100" [ngModel]="store.style().radius" (ngModelChange)="store.setStyle({ radius: $event })" />
       <b>{{ store.style().radius }}</b>
-      <button class="reset" [disabled]="store.style().radius === 0" (click)="store.setStyle({ radius: 0 })" aria-label="Restablecer">
+      <button class="reset" [disabled]="store.style().radius === 0" (click)="store.setStyle({ radius: 0 })" [attr.aria-label]="'COMMON.RESET' | translate">
         <i class="bi bi-arrow-counterclockwise"></i>
       </button>
     </div>
 
     @if (palette().colors.length) {
-      <div class="label">Colores de tus fotos</div>
+      <div class="label">{{ 'STYLE_PANEL.COLORS_FROM_YOUR_PHOTOS' | translate }}</div>
       <div class="swatches">
         @for (c of palette().colors; track c) {
           <button
@@ -62,8 +63,8 @@ const DEFAULT_GRADIENT: Gradient = { from: '#ff4d6d', to: '#4361ee', angle: 180 
             [style.background]="c"
             [class.active]="store.style().background === 'color' && store.style().color === c" [attr.aria-pressed]="store.style().background === 'color' && store.style().color === c"
             (click)="store.setStyle({ background: 'color', color: c })"
-            [attr.aria-label]="tr('Fondo') + ' ' + c"
-            data-no-tr
+            [attr.aria-label]="tr('COMMON.BACKGROUND') + ' ' + c"
+           
           ></button>
         }
       </div>
@@ -74,15 +75,15 @@ const DEFAULT_GRADIENT: Gradient = { from: '#ff4d6d', to: '#4361ee', angle: 180 
             [style.background]="'linear-gradient(' + grad().angle + 'deg, ' + g.from + ', ' + g.to + ')'"
             [class.active]="store.style().background === 'gradient' && isGrad({ from: g.from, to: g.to, angle: grad().angle })" [attr.aria-pressed]="store.style().background === 'gradient' && isGrad({ from: g.from, to: g.to, angle: grad().angle })"
             (click)="store.setStyle({ background: 'gradient', gradient: { from: g.from, to: g.to, angle: grad().angle } })"
-            [attr.aria-label]="tr('Degradado {} con los colores de tus fotos').replace('{}', '' + (i + 1)) + ' (' + g.from + ' → ' + g.to + ')'"
-            data-no-tr
+            [attr.aria-label]="tr('STYLE_PANEL.GRADIENT_WITH_YOUR_PHOTO_COLORS', { p1: '' + (i + 1) }) + ' (' + g.from + ' → ' + g.to + ')'"
+           
           ></button>
         }
       </div>
     }
 
-    <div class="label">Fondo</div>
-    <app-chips label="Fondo" [options]="backgrounds" [value]="store.style().background" (valueChange)="setBg($event)" />
+    <div class="label">{{ 'COMMON.BACKGROUND' | translate }}</div>
+    <app-chips [label]="'COMMON.BACKGROUND' | translate" [options]="backgrounds" [value]="store.style().background" (valueChange)="setBg($event)" />
 
     @if (store.style().background === 'color') {
       <div class="row">
@@ -99,39 +100,39 @@ const DEFAULT_GRADIENT: Gradient = { from: '#ff4d6d', to: '#4361ee', angle: 180 
             [style.background]="css(g)"
             [class.active]="isGrad(g)" [attr.aria-pressed]="isGrad(g)"
             (click)="setGrad(g)"
-            [attr.aria-label]="tr('Degradado predefinido {}').replace('{}', '' + (i + 1)) + ' (' + g.from + ' → ' + g.to + ')'"
-            data-no-tr
+            [attr.aria-label]="tr('STYLE_PANEL.PRESET_GRADIENT', { p1: '' + (i + 1) }) + ' (' + g.from + ' → ' + g.to + ')'"
+           
           ></button>
         }
       </div>
       <div class="row">
-        <span>Colores</span>
+        <span>{{ 'STYLE_PANEL.COLORS' | translate }}</span>
         <span class="grad-colors">
           <app-color-field [value]="grad().from" (valueChange)="patchGrad({ from: $event })" />
-          <button class="reset" (click)="patchGrad({ from: grad().to, to: grad().from })" aria-label="Invertir colores">
+          <button class="reset" (click)="patchGrad({ from: grad().to, to: grad().from })" [attr.aria-label]="'STYLE_PANEL.SWAP_COLORS' | translate">
             <i class="bi bi-arrow-left-right"></i>
           </button>
           <app-color-field [value]="grad().to" (valueChange)="patchGrad({ to: $event })" />
         </span>
       </div>
       <div class="slider-row">
-        <span>Ángulo</span>
+        <span>{{ 'STYLE_PANEL.ANGLE' | translate }}</span>
         <app-slider [min]="0" [max]="360" [ngModel]="grad().angle" (ngModelChange)="patchGrad({ angle: $event })" />
         <b>{{ grad().angle }}°</b>
-        <button class="reset" [disabled]="grad().angle === 180" (click)="patchGrad({ angle: 180 })" aria-label="Restablecer">
+        <button class="reset" [disabled]="grad().angle === 180" (click)="patchGrad({ angle: 180 })" [attr.aria-label]="'COMMON.RESET' | translate">
           <i class="bi bi-arrow-counterclockwise"></i>
         </button>
       </div>
     }
 
     @if (store.style().background === 'blur') {
-      <div class="label">Desenfocar a partir de</div>
+      <div class="label">{{ 'STYLE_PANEL.BLUR_FROM' | translate }}</div>
       <div class="thumb-pick">
         @for (m of store.media(); track m.id; let i = $index) {
           <button
             class="thumb"
-            [attr.aria-label]="tr(m.kind === 'video' ? 'Vídeo' : 'Foto') + ' ' + (i + 1)"
-            data-no-tr
+            [attr.aria-label]="(m.kind === 'video' ? tr('COMMON.VIDEO') : tr('COMMON.PHOTO_2')) + ' ' + (i + 1)"
+           
             [class.active]="(store.style().blurSourceId ?? store.media()[0]?.id) === m.id" [attr.aria-pressed]="(store.style().blurSourceId ?? store.media()[0]?.id) === m.id"
             (click)="store.setStyle({ blurSourceId: m.id })"
           >
@@ -141,18 +142,18 @@ const DEFAULT_GRADIENT: Gradient = { from: '#ff4d6d', to: '#4361ee', angle: 180 
       </div>
     }
 
-    <div class="label">Marco</div>
+    <div class="label">{{ 'COMMON.FRAME' | translate }}</div>
     <div class="chips">
       @for (f of frames; track f.id) {
         <button class="chip" [class.active]="(store.style().frame ?? 'none') === f.id" [attr.aria-pressed]="(store.style().frame ?? 'none') === f.id" (click)="store.setStyle({ frame: f.id, frameColor: '' })">{{ f.label }}</button>
       }
     </div>
     @if ((store.style().frame ?? 'none') !== 'none') {
-      <div class="sub-label">Color del marco</div>
+      <div class="sub-label">{{ 'STYLE_PANEL.FRAME_COLOR' | translate }}</div>
       <div class="row">
         <span class="grad-colors">
-          <button class="pill" [class.active]="!store.style().frameColor" [attr.aria-pressed]="!store.style().frameColor" (click)="store.setStyle({ frameColor: '' })">De serie</button>
-          <button class="pill" [class.active]="store.style().frameColor === bgColor()" [attr.aria-pressed]="store.style().frameColor === bgColor()" (click)="store.setStyle({ frameColor: bgColor() })">Como el fondo</button>
+          <button class="pill" [class.active]="!store.style().frameColor" [attr.aria-pressed]="!store.style().frameColor" (click)="store.setStyle({ frameColor: '' })">{{ 'STYLE_PANEL.DEFAULT' | translate }}</button>
+          <button class="pill" [class.active]="store.style().frameColor === bgColor()" [attr.aria-pressed]="store.style().frameColor === bgColor()" (click)="store.setStyle({ frameColor: bgColor() })">{{ 'STYLE_PANEL.SAME_AS_BACKGROUND' | translate }}</button>
           <app-color-field
             [value]="store.style().frameColor || frameColor(store.style().frame)"
             (valueChange)="store.setStyle({ frameColor: $event })"
@@ -166,18 +167,18 @@ const DEFAULT_GRADIENT: Gradient = { from: '#ff4d6d', to: '#4361ee', angle: 180 
             [style.background]="c"
             [class.active]="store.style().frameColor === c" [attr.aria-pressed]="store.style().frameColor === c"
             (click)="store.setStyle({ frameColor: c })"
-            [attr.aria-label]="tr('Color del marco') + ' ' + c"
-            data-no-tr
+            [attr.aria-label]="tr('STYLE_PANEL.FRAME_COLOR') + ' ' + c"
+           
           ></button>
         }
       </div>
     }
 
-    <div class="label">Color de la separación</div>
+    <div class="label">{{ 'STYLE_PANEL.SPACING_COLOR' | translate }}</div>
     <div class="row">
       <span>Color</span>
       <span class="grad-colors">
-        <button class="pill" [class.active]="!store.style().gapColor" [attr.aria-pressed]="!store.style().gapColor" (click)="store.setStyle({ gapColor: null })">Como el fondo</button>
+        <button class="pill" [class.active]="!store.style().gapColor" [attr.aria-pressed]="!store.style().gapColor" (click)="store.setStyle({ gapColor: null })">{{ 'STYLE_PANEL.SAME_AS_BACKGROUND' | translate }}</button>
         <app-color-field [value]="store.style().gapColor ?? '#ffffff'" (valueChange)="store.setStyle({ gapColor: $event })" />
       </span>
     </div>
@@ -189,8 +190,8 @@ const DEFAULT_GRADIENT: Gradient = { from: '#ff4d6d', to: '#4361ee', angle: 180 
             [style.background]="c"
             [class.active]="store.style().gapColor === c" [attr.aria-pressed]="store.style().gapColor === c"
             (click)="store.setStyle({ gapColor: c })"
-            [attr.aria-label]="tr('Separación') + ' ' + c"
-            data-no-tr
+            [attr.aria-label]="tr('STYLE_PANEL.SPACING') + ' ' + c"
+           
           ></button>
         }
       </div>
@@ -204,13 +205,13 @@ export class StylePanel {
   readonly frameColor = frameDefaultColor;
   /** Espacio entre fotos, margen y esquinas de un toque. */
   readonly spacePresets = [
-    { label: 'Sin bordes', gap: 0, padding: 0, radius: 0 },
-    { label: 'Fino', gap: 8, padding: 8, radius: 0 },
-    { label: 'Grueso', gap: 24, padding: 24, radius: 0 },
-    { label: 'Redondeado', gap: 16, padding: 16, radius: 32 },
-    { label: 'Burbujas', gap: 24, padding: 40, radius: 90 },
-    { label: 'Con aire', gap: 20, padding: 80, radius: 10 },
-    { label: 'Para marcos', gap: 12, padding: 72, radius: 0 },
+    { get label() { return tr('STYLE_PANEL.NO_BORDERS'); }, gap: 0, padding: 0, radius: 0 },
+    { get label() { return tr('STYLE_PANEL.THIN'); }, gap: 8, padding: 8, radius: 0 },
+    { get label() { return tr('STYLE_PANEL.THICK'); }, gap: 24, padding: 24, radius: 0 },
+    { get label() { return tr('STYLE_PANEL.ROUNDED'); }, gap: 16, padding: 16, radius: 32 },
+    { get label() { return tr('STYLE_PANEL.BUBBLES'); }, gap: 24, padding: 40, radius: 90 },
+    { get label() { return tr('STYLE_PANEL.AIRY'); }, gap: 20, padding: 80, radius: 10 },
+    { get label() { return tr('STYLE_PANEL.FOR_FRAMES'); }, gap: 12, padding: 72, radius: 0 },
   ];
 
   isSpace(p: { gap: number; padding: number; radius: number }) {
@@ -243,11 +244,11 @@ export class StylePanel {
   });
   readonly store = inject(EditorStore);
   readonly backgrounds: { label: string; value: BackgroundMode }[] = [
-    { label: 'Blanco', value: 'white' },
-    { label: 'Negro', value: 'black' },
-    { label: 'Desenfoque', value: 'blur' },
+    { get label() { return tr('STYLE_PANEL.WHITE'); }, value: 'white' },
+    { get label() { return tr('STYLE_PANEL.BLACK'); }, value: 'black' },
+    { get label() { return tr('STYLE_PANEL.BLUR'); }, value: 'blur' },
     { label: 'Color', value: 'color' },
-    { label: 'Degradado', value: 'gradient' },
+    { get label() { return tr('STYLE_PANEL.GRADIENT'); }, value: 'gradient' },
   ];
 
   readonly gradients: Gradient[] = [

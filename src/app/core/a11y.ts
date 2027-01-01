@@ -1,30 +1,29 @@
-import { tr } from './i18n';
+import { onLangChange, tr } from './i18n';
 /**
  * Arreglos de accesibilidad para piezas de PrimeNG que no se pueden configurar desde fuera:
  *  - el botón × de los diálogos sin nombre,
  *  - el desplegable de los selectores, que se anuncia como «dropdown trigger» en inglés.
- * Los nombres se ponen en español; el traductor de la página los pasa al inglés si hace falta.
+ * Los nombres salen en el idioma de la página y se vuelven a poner al cambiar de idioma.
  */
 const FIXES: [string, string][] = [
-  ['.p-dialog-close-button:not([aria-label]), .p-dialog-close-button[aria-label=""], .p-dialog-close-button[aria-label="Close"]', 'Cerrar'],
-  ['[aria-label="dropdown trigger"]', 'Desplegar opciones'],
+  ['.p-dialog-close-button:not([aria-label]), .p-dialog-close-button[aria-label=""], .p-dialog-close-button[aria-label="Close"]', 'COMMON.CLOSE'],
+  ['[aria-label="dropdown trigger"]', 'A11Y.SHOW_OPTIONS'],
 ];
+const RESET = ['Restablecer', 'Reset'];
 
 function fix(root: ParentNode) {
-  for (const [sel, label] of FIXES) root.querySelectorAll(sel).forEach((el) => el.setAttribute('aria-label', label));
+  for (const [sel, key] of FIXES) root.querySelectorAll(sel).forEach((el) => el.setAttribute('data-a11y-name', key));
+  root.querySelectorAll('[data-a11y-name]').forEach((el) => el.setAttribute('aria-label', tr(el.getAttribute('data-a11y-name')!)));
   // Botones «Restablecer» de cada fila: llevan el nombre del ajuste («Restablecer: Zoom»).
   root.querySelectorAll<HTMLElement>('button.reset').forEach((b) => {
     const row = b.closest('.slider-row, .row');
     const name = row?.querySelector(':scope > span, :scope > label')?.textContent?.trim();
     if (!name) return;
-    const label = `${tr('Restablecer')}: ${name}`;
+    const label = `${tr('COMMON.RESET')}: ${name}`;
     const cur = b.getAttribute('aria-label') ?? '';
     // Solo los que de verdad restablecen (no, p. ej., el de intercambiar colores).
-    if (cur !== 'Restablecer' && cur !== 'Reset' && !cur.startsWith(tr('Restablecer') + ':')) return;
-    if (cur !== label) {
-      b.setAttribute('aria-label', label);
-      b.setAttribute('data-no-tr', '');
-    }
+    if (!RESET.some((r) => cur === r || cur.startsWith(r + ':'))) return;
+    if (cur !== label) b.setAttribute('aria-label', label);
   });
   // Grupos de opciones sin nombre: toman el del título que tienen justo encima («Forma», «Fondo»…).
   root.querySelectorAll<HTMLElement>('[role="radiogroup"]:not([aria-label]):not([aria-labelledby])').forEach((g) => {
@@ -44,6 +43,8 @@ function fix(root: ParentNode) {
 export function startA11yFixes() {
   if (typeof document === 'undefined') return;
   fix(document);
+  // Al cambiar de idioma, los nombres puestos aquí se rehacen cuando la app ya ha cambiado sus textos.
+  onLangChange(() => requestAnimationFrame(() => requestAnimationFrame(() => fix(document))));
   let queued = false;
   new MutationObserver(() => {
     if (queued) return;

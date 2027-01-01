@@ -76,7 +76,10 @@ let stickerList = null;
 async function stickers() {
   if (stickerList) return stickerList;
   const src = readFileSync('src/app/core/stickers.ts', 'utf8');
-  const js = ts.transpileModule(src, { compilerOptions: { module: ts.ModuleKind.ES2022, target: ts.ScriptTarget.ES2022 } }).outputText;
+  // Aquí solo hacen falta los dibujos: los nombres (traducidos con tr) no se usan.
+  const js = ts
+    .transpileModule(src, { compilerOptions: { module: ts.ModuleKind.ES2022, target: ts.ScriptTarget.ES2022 } })
+    .outputText.replace(/import \{ tr \} from '\.\/i18n';/, 'const tr = (k) => k;');
   mkdirSync('.cache', { recursive: true });
   writeFileSync('.cache/stickers.mjs', js);
   stickerList = (await import(`${pathToFileURL('.cache/stickers.mjs').href}?${Date.now()}`)).STICKERS;

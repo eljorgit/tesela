@@ -1,3 +1,5 @@
+import { TranslatePipe } from '@ngx-translate/core';
+import { tr } from '../../../core/i18n';
 import { Component, computed, inject, input, model, signal } from '@angular/core';
 import { Button } from 'primeng/button';
 import { Dialog } from 'primeng/dialog';
@@ -11,10 +13,10 @@ type Handle = 'move' | 'nw' | 'ne' | 'sw' | 'se';
 /** Recortar una foto de encima: arrastra el recuadro o sus esquinas, o deja que encuadre solo. */
 @Component({
   selector: 'app-crop-dialog',
-  imports: [Button, Dialog, ChipSelect],
+  imports: [TranslatePipe, Button, Dialog, ChipSelect],
   template: `
     <p-dialog
-      header="Recortar"
+      [header]="'COMMON.CROP' | translate"
       [visible]="visible()"
       (visibleChange)="visible.set($event)"
       (onShow)="load()"
@@ -42,12 +44,12 @@ type Handle = 'move' | 'nw' | 'ne' | 'sw' | 'se';
             }
           </div>
         </div>
-        <div class="sub">Proporción</div>
-        <app-chips label="Proporción" [options]="aspects" [value]="aspect()" (valueChange)="setAspect($event)" />
+        <div class="sub">{{ 'COMMON.RATIO' | translate }}</div>
+        <app-chips [label]="'COMMON.RATIO' | translate" [options]="aspects" [value]="aspect()" (valueChange)="setAspect($event)" />
         <div class="actions">
-          <p-button label="Encuadrar solo" icon="bi bi-magic" severity="secondary" [outlined]="true" size="small" [loading]="busy()" (onClick)="auto()" />
-          <p-button label="Sin recorte" severity="secondary" [text]="true" size="small" (onClick)="r.set({ x: 0, y: 0, w: 1, h: 1 }); aspect.set(0)" />
-          <p-button label="Listo" icon="bi bi-check-lg" size="small" (onClick)="save()" />
+          <p-button [label]="'CROP_DIALOG.AUTO_FRAME' | translate" icon="bi bi-magic" severity="secondary" [outlined]="true" size="small" [loading]="busy()" (onClick)="auto()" />
+          <p-button [label]="'COMMON.NO_CROP' | translate" severity="secondary" [text]="true" size="small" (onClick)="r.set({ x: 0, y: 0, w: 1, h: 1 }); aspect.set(0)" />
+          <p-button [label]="'COMMON.DONE' | translate" icon="bi bi-check-lg" size="small" (onClick)="save()" />
         </div>
       }
     </p-dialog>
@@ -164,7 +166,7 @@ export class CropDialog {
 
   readonly handles: Handle[] = ['nw', 'ne', 'sw', 'se'];
   readonly aspects = [
-    { label: 'Libre', value: 0 },
+    { get label() { return tr('CROP_DIALOG.FREE'); }, value: 0 },
     { label: '1:1', value: 1 },
     { label: '4:5', value: 4 / 5 },
     { label: '3:4', value: 3 / 4 },

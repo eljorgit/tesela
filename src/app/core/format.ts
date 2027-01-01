@@ -20,8 +20,14 @@ export function fmtTime(s: number): string {
 }
 
 export function fmtBytes(b: number): string {
-  if (b < 1024 * 1024) return `${(b / 1024).toFixed(0)} KB`;
+  if (b < 1024 * 1024) return `${(b / 1024).toFixed(0)}\u00a0KB`;
   // Con coma decimal en español («29,0 MB»).
   const mb = (b / 1024 / 1024).toFixed(1);
-  return `${lang() === 'en' ? mb : mb.replace('.', ',')} MB`;
+  return `${lang() === 'en' ? mb : mb.replace('.', ',')}\u00a0MB`;
+}
+
+/** Un porcentaje como se escribe en cada idioma: «50 %» en español, "50%" en inglés. */
+export function pct(n: number): string {
+  // En español con espacio que no se parte: «100» y «%» siempre en la misma línea.
+  return lang() === 'en' ? `${Math.round(n)}%` : `${Math.round(n)}\u00a0%`;
 }

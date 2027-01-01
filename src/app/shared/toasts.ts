@@ -1,21 +1,23 @@
+import { TranslatePipe } from '@ngx-translate/core';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { EditorStore, NoticeAction } from '../core/editor-store';
 
 interface Toast {
   id: number;
-  text: string;
+  text: () => string;
   action?: NoticeAction;
 }
 
 /** Avisos discretos. Los que llevan botón (p. ej. "Recargar ahora") se quedan hasta que los cierras. */
 @Component({
   selector: 'app-toasts',
+  imports: [TranslatePipe],
   // Con un diálogo abierto, los avisos van arriba para no tapar sus botones.
   host: { '[class.top]': 'top()' },
   template: `
     @for (t of shown(); track t.id) {
       <div class="toast" [class.sticky]="!!t.action" (click)="!t.action && dismiss(t.id)">
-        <span class="text">{{ t.text }}</span>
+        <span class="text">{{ t.text() }}</span>
         @if (t.action; as a) {
           <button class="act" (click)="$event.stopPropagation(); a.run(); dismiss(t.id)">
             @if (a.icon) {
@@ -23,7 +25,7 @@ interface Toast {
             }
             {{ a.label }}
           </button>
-          <button class="close" (click)="$event.stopPropagation(); dismiss(t.id)" aria-label="Cerrar">
+          <button class="close" (click)="$event.stopPropagation(); dismiss(t.id)" [attr.aria-label]="'COMMON.CLOSE' | translate">
             <i class="bi bi-x-lg"></i>
           </button>
         }
@@ -108,7 +110,7 @@ export class Toasts {
   readonly top = signal(false);
   /** Con un diálogo abierto, los avisos con «Deshacer» esperan a que se cierre (no tapan su título ni sus botones). */
   readonly dialogOpen = signal(false);
-  readonly shown = computed(() => (this.dialogOpen() ? this.visible().filter((t) => !t.action || t.action.label !== 'Deshacer') : this.visible()));
+  readonly shown = computed(() => (this.dialogOpen() ? this.visible().filter((t) => !t.action?.undo) : this.visible()));
   private seen = 0;
   private n = 0;
 
@@ -120,7 +122,8 @@ export class Toasts {
       if (fresh.length) this.top.set(!!document.querySelector('.p-dialog-mask, [role="dialog"][aria-modal="true"]'));
       for (const m of fresh) {
         const id = ++this.n;
-        this.visible.update((v) => [...v, { id, text: m.text, action: m.action }]);
+        const text = m.text;
+        this.visible.update((v) => [...v, { id, text: typeof text === 'function' ? text : () => text, action: m.action }]);
         if (!m.action) setTimeout(() => this.dismiss(id), 4500);
       }
     });

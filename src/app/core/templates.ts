@@ -81,7 +81,7 @@ export function templateFromUrl(): Omit<Template, 'id' | 'createdAt'> | 'bad' | 
     const t = JSON.parse(fromB64url(p));
     if (!t || typeof t.count !== 'number' || !t.layout || !t.style) return 'bad';
     return {
-      name: String(t.name || tr('Plantilla')),
+      name: String(t.name || tr('COMMON.TEMPLATE')),
       count: t.count,
       layout: t.layout,
       creative: t.creative ?? null,
@@ -111,6 +111,6 @@ export function sameFormat(a: Format | undefined, b: Format | undefined): boolea
 /** Texto corto del formato: «Historia», «Post 4:5», «Carrusel 4:5 · 3». */
 export function formatLabel(f: Format | undefined): string {
   const x = normalizeFormat(f);
-  if (x.kind === 'story') return 'Historia';
-  return x.slides > 1 ? `Carrusel ${x.ratio} · ${x.slides}` : `Post ${x.ratio}`;
+  if (x.kind === 'story') return tr('COMMON.STORY');
+  return x.slides > 1 ? tr('TEMPLATES.CAROUSEL', { p1: x.ratio, p2: x.slides }) : `Post ${x.ratio}`;
 }

@@ -1,3 +1,4 @@
+import { TranslatePipe } from '@ngx-translate/core';
 import { Component } from '@angular/core';
 import { Lang, lang } from '../core/i18n';
 import { altHref, switchLang } from '../core/pages';
@@ -5,8 +6,9 @@ import { altHref, switchLang } from '../core/pages';
 /** Selector de idioma: banderita + ES / EN. */
 @Component({
   selector: 'app-lang-switch',
+  imports: [TranslatePipe],
   template: `
-    <div class="t-lang" role="group" [attr.aria-label]="lang() === 'en' ? 'Language' : 'Idioma'" data-no-tr>
+    <div class="t-lang" role="group" [attr.aria-label]="'LANG_SWITCH.LANGUAGE' | translate">
       <a [href]="lang() && altHref('es')" hreflang="es" [class.on]="lang() === 'es'" [attr.aria-current]="lang() === 'es' ? 'true' : null" (click)="pick($event, 'es')" aria-label="ES · Español">
         <span class="flag">
           <svg viewBox="0 0 30 20" width="18" height="12" aria-hidden="true">

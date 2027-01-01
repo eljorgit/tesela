@@ -1,3 +1,4 @@
+import { TranslatePipe } from '@ngx-translate/core';
 import { lang, tr } from '../../core/i18n';
 import { switchLang } from '../../core/pages';
 import { openPicker } from '../../core/pick';
@@ -14,7 +15,7 @@ import { APP_BUILD, APP_VERSION } from '../../license.generated';
 
 @Component({
   selector: 'app-home',
-  imports: [Button, Dialog, ReceiveDialog, Recents, InstallBanner, TopBar],
+  imports: [TranslatePipe, Button, Dialog, ReceiveDialog, Recents, InstallBanner, TopBar],
   template: `
     <div
       class="drop"
@@ -27,29 +28,29 @@ import { APP_BUILD, APP_VERSION } from '../../license.generated';
 
       <section class="hero">
         <div class="copy">
-          <h1>Collages de fotos y vídeos para tus redes</h1>
+          <h1>{{ 'HOME.PHOTO_AND_VIDEO_COLLAGES_FOR_YOUR' | translate }}</h1>
           <p class="sub">
-            Monta historias, posts y carruseles en un momento. Para Instagram, TikTok, WhatsApp, Facebook… o donde quieras.
+            {{ 'HOME.MAKE_STORIES_POSTS_AND_CAROUSELS_IN' | translate }}
           </p>
 
           @if (preferred && preferred !== language()) {
-            <button type="button" data-no-tr class="suggest" [attr.lang]="preferred" (click)="switchLanguage(preferred)">
+            <button type="button" class="suggest" [attr.lang]="preferred" (click)="switchLanguage(preferred)">
               {{ preferred === 'en' ? 'View in English' : 'Ver en español' }} →
             </button>
           }
-          <div class="kind" role="radiogroup" aria-label="Qué quieres crear">
+          <div class="kind" role="radiogroup" [attr.aria-label]="'HOME.WHAT_DO_YOU_WANT_TO_MAKE' | translate">
             <button role="radio" [attr.aria-checked]="!store.isPost()" [attr.tabindex]="store.isPost() ? -1 : 0" [class.on]="!store.isPost()" (click)="store.setFormat({ kind: 'story' })" (keydown)="kindKey($event)">
               <span class="shape story"></span>
               <span class="kt">
-                <b>Historia · 9:16</b>
-                <small>Stories, Reels, TikTok, estados de WhatsApp</small>
+                <b>{{ 'HOME.STORY_9_16' | translate }}</b>
+                <small>{{ 'HOME.STORIES_REELS_TIKTOK_WHATSAPP_STATUS' | translate }}</small>
               </span>
             </button>
             <button role="radio" [attr.aria-checked]="store.isPost()" [attr.tabindex]="store.isPost() ? 0 : -1" [class.on]="store.isPost()" (click)="store.setFormat({ kind: 'post' })" (keydown)="kindKey($event)">
               <span class="shape" [style.aspect-ratio]="ratioCss()"></span>
               <span class="kt">
-                <b>Post · {{ store.format().ratio }}{{ store.slides() > 1 ? ' · ' + tr('carrusel') : '' }}</b>
-                <small>Publicaciones y carruseles</small>
+                <b>Post · {{ store.format().ratio }}{{ store.slides() > 1 ? ' · ' + tr('HOME.CAROUSEL') : '' }}</b>
+                <small>{{ 'HOME.POSTS_AND_CAROUSELS' | translate }}</small>
               </span>
             </button>
           </div>
@@ -64,28 +65,28 @@ import { APP_BUILD, APP_VERSION } from '../../license.generated';
                 }
               </div>
               <div class="slides">
-                <span>Diapositivas</span>
-                <button aria-label="Menos diapositivas" [disabled]="store.slides() <= 1" (click)="store.setFormat({ slides: store.slides() - 1 })">
+                <span>{{ 'COMMON.SLIDES' | translate }}</span>
+                <button [attr.aria-label]="'HOME.FEWER_SLIDES' | translate" [disabled]="store.slides() <= 1" (click)="store.setFormat({ slides: store.slides() - 1 })">
                   <i class="bi bi-dash"></i>
                 </button>
                 <b>{{ store.slides() }}</b>
-                <button aria-label="Más diapositivas" [disabled]="store.slides() >= maxSlides" (click)="store.setFormat({ slides: store.slides() + 1 })">
+                <button [attr.aria-label]="'HOME.MORE_SLIDES' | translate" [disabled]="store.slides() >= maxSlides" (click)="store.setFormat({ slides: store.slides() + 1 })">
                   <i class="bi bi-plus"></i>
                 </button>
               </div>
               <!-- La línea ocupa su sitio siempre, para que la portada no salte al pasar de 1 a 2 diapositivas. -->
               <p class="hint" [style.visibility]="store.slides() > 1 ? 'visible' : 'hidden'" [attr.aria-hidden]="store.slides() > 1 ? null : 'true'">
-                Carrusel panorámico: las fotos pueden cruzar de una diapositiva a la siguiente.
+                {{ 'HOME.PANORAMIC_CAROUSEL_PHOTOS_CAN_FLOW_FROM' | translate }}
               </p>
             </div>
           }
 
           <div class="cta" #cta>
-            <p-button data-track="start-choose-files" label="Elegir fotos y vídeos" icon="bi bi-images" size="large" [loading]="store.loading()" (onClick)="pick(input)" />
-            <p-button data-track="start-from-device" label="Desde otro dispositivo" icon="bi bi-qr-code" severity="secondary" [outlined]="true" size="large" (onClick)="receiveOpen.set(true)" />
+            <p-button data-track="start-choose-files" [label]="'HOME.CHOOSE_PHOTOS_AND_VIDEOS' | translate" icon="bi bi-images" size="large" [loading]="store.loading()" (onClick)="pick(input)" />
+            <p-button data-track="start-from-device" [label]="'COMMON.FROM_ANOTHER_DEVICE' | translate" icon="bi bi-qr-code" severity="secondary" [outlined]="true" size="large" (onClick)="receiveOpen.set(true)" />
             @if (store.projects().length) {
               <p-button data-track="open-recent"
-                [label]="'Recientes (' + store.projects().length + ')'"
+                [label]="'HOME.RECENT_2' | translate: { p1: store.projects().length }"
                 icon="bi bi-clock-history"
                 severity="secondary"
                 [text]="true"
@@ -96,11 +97,11 @@ import { APP_BUILD, APP_VERSION } from '../../license.generated';
           </div>
           <input #input type="file" accept="image/*,video/*" multiple hidden (change)="onPick(input)" />
           <p class="trust">
-            <span><i class="bi bi-gift"></i> Gratis</span>
-            <span><i class="bi bi-person-x"></i> Sin registro</span>
-            <span><i class="bi bi-badge-4k"></i> Hasta 4K</span>
-            <span><i class="bi bi-wifi-off"></i> Funciona sin conexión</span>
-            <span><i class="bi bi-shield-lock"></i> Todo en tu dispositivo</span>
+            <span><i class="bi bi-gift"></i> {{ 'HOME.FREE' | translate }}</span>
+            <span><i class="bi bi-person-x"></i> {{ 'HOME.NO_SIGN_UP' | translate }}</span>
+            <span><i class="bi bi-badge-4k"></i> {{ 'HOME.UP_TO_4K' | translate }}</span>
+            <span><i class="bi bi-wifi-off"></i> {{ 'HOME.WORKS_OFFLINE' | translate }}</span>
+            <span><i class="bi bi-shield-lock"></i> {{ 'HOME.ALL_ON_YOUR_DEVICE' | translate }}</span>
           </p>
         </div>
 
@@ -112,11 +113,11 @@ import { APP_BUILD, APP_VERSION } from '../../license.generated';
         </div>
       </section>
 
-      <button class="more" (click)="scrollDown()" aria-label="Ver más"><i class="bi bi-chevron-down"></i></button>
+      <button class="more" (click)="scrollDown()" [attr.aria-label]="'HOME.SEE_MORE' | translate"><i class="bi bi-chevron-down"></i></button>
 
       <app-receive-dialog [(visible)]="receiveOpen" />
       <p-dialog
-        header="Recientes"
+        [header]="'HOME.RECENT' | translate"
         [visible]="recentsOpen()"
         (visibleChange)="recentsOpen.set($event)"
         [modal]="true"
@@ -458,7 +459,9 @@ export class Home {
   readonly max = MAX_MEDIA;
   readonly maxSlides = MAX_SLIDES;
   readonly version = APP_VERSION;
-  readonly build = `Compilada el ${APP_BUILD}`;
+  get build() {
+    return tr('HOME.BUILT_ON', { p1: APP_BUILD });
+  }
   readonly ratios = POST_RATIOS;
   readonly ratioCss = () => this.store.format().ratio.replace(':', ' / ');
 

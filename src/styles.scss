@@ -244,6 +244,23 @@ a:focus-visible {
     display: none;
   }
 }
+/* En un iPhone en español, «Empezar», instalar y ES/EN no caben juntos: «Empezar» se queda en su icono */
+@media (max-width: 420px) {
+  .t-start {
+    padding: 7px 10px;
+  }
+  .t-start span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .t-lang a {
+    padding: 4px 8px;
+  }
+}
 .t-lang {
   display: inline-flex;
   border: 1px solid var(--line);

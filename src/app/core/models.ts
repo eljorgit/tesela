@@ -1,3 +1,4 @@
+import { tr } from './i18n';
 /** Tamaño de diseño de una historia de Instagram (9:16). Todo se calcula en esta base y se escala al exportar. */
 export const BASE_W = 1080;
 export const BASE_H = 1920;
@@ -112,17 +113,17 @@ export interface StyleSettings {
 export type FrameKind = 'none' | 'line' | 'double' | 'polaroid' | 'film' | 'stamp' | 'camera' | 'vhs' | 'tape' | 'stitch' | 'neon';
 
 export const FRAMES: { id: FrameKind; label: string; color: string }[] = [
-  { id: 'none', label: 'Sin marco', color: '#ffffff' },
-  { id: 'line', label: 'Línea fina', color: '#ffffff' },
-  { id: 'double', label: 'Doble línea', color: '#ffffff' },
+  { id: 'none', get label() { return tr('MODELS.NO_FRAME'); }, color: '#ffffff' },
+  { id: 'line', get label() { return tr('MODELS.THIN_LINE'); }, color: '#ffffff' },
+  { id: 'double', get label() { return tr('MODELS.DOUBLE_LINE'); }, color: '#ffffff' },
   { id: 'polaroid', label: 'Polaroid', color: '#fbfaf7' },
-  { id: 'film', label: 'Carrete', color: '#111111' },
-  { id: 'stamp', label: 'Sello', color: '#fbfaf7' },
-  { id: 'camera', label: 'Cámara', color: '#ffffff' },
-  { id: 'vhs', label: 'Vídeo retro', color: '#ff9f1c' },
-  { id: 'tape', label: 'Celo', color: '#f6d6a8' },
-  { id: 'stitch', label: 'Costura', color: '#ffffff' },
-  { id: 'neon', label: 'Neón', color: '#ff3fd8' },
+  { id: 'film', get label() { return tr('MODELS.FILM_ROLL'); }, color: '#111111' },
+  { id: 'stamp', get label() { return tr('COMMON.STAMP'); }, color: '#fbfaf7' },
+  { id: 'camera', get label() { return tr('COMMON.CAMERA'); }, color: '#ffffff' },
+  { id: 'vhs', get label() { return tr('MODELS.RETRO_VIDEO'); }, color: '#ff9f1c' },
+  { id: 'tape', get label() { return tr('MODELS.TAPE'); }, color: '#f6d6a8' },
+  { id: 'stitch', get label() { return tr('MODELS.STITCHED'); }, color: '#ffffff' },
+  { id: 'neon', get label() { return tr('MODELS.NEON'); }, color: '#ff3fd8' },
 ];
 
 export function frameDefaultColor(kind: FrameKind | undefined): string {
@@ -166,9 +167,9 @@ export const MAX_SLIDES = 10;
 export const DEFAULT_FORMAT: Format = { kind: 'story', ratio: '4:5', slides: 1 };
 
 export const POST_RATIOS: { value: PostRatio; label: string; h: number; hint: string }[] = [
-  { value: '4:5', label: 'Vertical 4:5', h: 1350, hint: '1080×1350' },
-  { value: '3:4', label: 'Vertical 3:4', h: 1440, hint: '1080×1440' },
-  { value: '1:1', label: 'Cuadrado', h: 1080, hint: '1080×1080' },
+  { value: '4:5', get label() { return tr('MODELS.PORTRAIT_4_5'); }, h: 1350, hint: '1080×1350' },
+  { value: '3:4', get label() { return tr('MODELS.PORTRAIT_3_4'); }, h: 1440, hint: '1080×1440' },
+  { value: '1:1', get label() { return tr('MODELS.SQUARE'); }, h: 1080, hint: '1080×1080' },
 ];
 
 /** Alto de una diapositiva (o de la historia) en la base de 1080 de ancho. */
@@ -214,12 +215,12 @@ export function isNeutral(a: Adjust | undefined | null): boolean {
 
 export const ADJUST_PRESETS: { id: string; label: string; adjust: Adjust }[] = [
   { id: 'none', label: 'Original', adjust: NO_ADJUST },
-  { id: 'vivid', label: 'Vivo', adjust: { brightness: 0, contrast: 15, saturation: 35, warmth: 0, bw: false } },
-  { id: 'warm', label: 'Cálido', adjust: { brightness: 4, contrast: 5, saturation: 10, warmth: 45, bw: false } },
-  { id: 'cool', label: 'Frío', adjust: { brightness: 0, contrast: 5, saturation: -5, warmth: -45, bw: false } },
-  { id: 'soft', label: 'Suave', adjust: { brightness: 8, contrast: -22, saturation: -15, warmth: 8, bw: false } },
+  { id: 'vivid', get label() { return tr('MODELS.VIVID'); }, adjust: { brightness: 0, contrast: 15, saturation: 35, warmth: 0, bw: false } },
+  { id: 'warm', get label() { return tr('MODELS.WARM'); }, adjust: { brightness: 4, contrast: 5, saturation: 10, warmth: 45, bw: false } },
+  { id: 'cool', get label() { return tr('MODELS.COOL'); }, adjust: { brightness: 0, contrast: 5, saturation: -5, warmth: -45, bw: false } },
+  { id: 'soft', get label() { return tr('MODELS.SOFT'); }, adjust: { brightness: 8, contrast: -22, saturation: -15, warmth: 8, bw: false } },
   { id: 'vintage', label: 'Vintage', adjust: { brightness: 6, contrast: -12, saturation: -35, warmth: 35, bw: false } },
-  { id: 'bw', label: 'B/N', adjust: { brightness: 0, contrast: 18, saturation: 0, warmth: 0, bw: true } },
+  { id: 'bw', get label() { return tr('MODELS.B_W'); }, adjust: { brightness: 0, contrast: 18, saturation: 0, warmth: 0, bw: true } },
 ];
 
 // ---------------------------------------------------------------------------
@@ -253,34 +254,34 @@ export interface TextItem {
 }
 
 export const TEXT_FONTS: { id: TextFont; label: string; css: string; weight: number }[] = [
-  { id: 'sans', label: 'Moderna', css: 'Inter', weight: 700 },
-  { id: 'serif', label: 'Elegante', css: '"Playfair Display"', weight: 700 },
-  { id: 'display', label: 'Titular', css: '"Bebas Neue"', weight: 400 },
-  { id: 'hand', label: 'A mano', css: 'Caveat', weight: 700 },
-  { id: 'script', label: 'Caligrafía', css: 'Pacifico', weight: 400 },
-  { id: 'montserrat', label: 'Geométrica', css: 'Montserrat', weight: 700 },
-  { id: 'oswald', label: 'Estrecha', css: 'Oswald', weight: 700 },
-  { id: 'anton', label: 'Impacto', css: 'Anton', weight: 400 },
-  { id: 'archivo', label: 'Gruesa', css: '"Archivo Black"', weight: 400 },
-  { id: 'syne', label: 'Moderna ancha', css: 'Syne', weight: 700 },
+  { id: 'sans', get label() { return tr('MODELS.MODERN'); }, css: 'Inter', weight: 700 },
+  { id: 'serif', get label() { return tr('MODELS.ELEGANT'); }, css: '"Playfair Display"', weight: 700 },
+  { id: 'display', get label() { return tr('MODELS.HEADLINE'); }, css: '"Bebas Neue"', weight: 400 },
+  { id: 'hand', get label() { return tr('MODELS.HANDWRITTEN'); }, css: 'Caveat', weight: 700 },
+  { id: 'script', get label() { return tr('MODELS.SCRIPT'); }, css: 'Pacifico', weight: 400 },
+  { id: 'montserrat', get label() { return tr('MODELS.GEOMETRIC'); }, css: 'Montserrat', weight: 700 },
+  { id: 'oswald', get label() { return tr('MODELS.NARROW'); }, css: 'Oswald', weight: 700 },
+  { id: 'anton', get label() { return tr('MODELS.IMPACT'); }, css: 'Anton', weight: 400 },
+  { id: 'archivo', get label() { return tr('MODELS.HEAVY'); }, css: '"Archivo Black"', weight: 400 },
+  { id: 'syne', get label() { return tr('MODELS.WIDE_MODERN'); }, css: 'Syne', weight: 700 },
   { id: 'righteous', label: 'Retro', css: 'Righteous', weight: 400 },
-  { id: 'fredoka', label: 'Redonda', css: 'Fredoka', weight: 700 },
-  { id: 'comfortaa', label: 'Suave', css: 'Comfortaa', weight: 700 },
-  { id: 'lora', label: 'Libro', css: 'Lora', weight: 700 },
-  { id: 'dmserif', label: 'Revista', css: '"DM Serif Display"', weight: 400 },
-  { id: 'abril', label: 'Portada', css: '"Abril Fatface"', weight: 400 },
-  { id: 'cinzel', label: 'Clásica', css: 'Cinzel', weight: 700 },
+  { id: 'fredoka', get label() { return tr('MODELS.ROUNDED'); }, css: 'Fredoka', weight: 700 },
+  { id: 'comfortaa', get label() { return tr('MODELS.SOFT'); }, css: 'Comfortaa', weight: 700 },
+  { id: 'lora', get label() { return tr('MODELS.BOOK'); }, css: 'Lora', weight: 700 },
+  { id: 'dmserif', get label() { return tr('MODELS.MAGAZINE'); }, css: '"DM Serif Display"', weight: 400 },
+  { id: 'abril', get label() { return tr('COMMON.COVER'); }, css: '"Abril Fatface"', weight: 400 },
+  { id: 'cinzel', get label() { return tr('MODELS.CLASSIC'); }, css: 'Cinzel', weight: 700 },
   { id: 'lobster', label: 'Lobster', css: 'Lobster', weight: 400 },
-  { id: 'dancing', label: 'Bailarina', css: '"Dancing Script"', weight: 700 },
-  { id: 'greatvibes', label: 'Boda', css: '"Great Vibes"', weight: 400 },
-  { id: 'satisfy', label: 'Firma', css: 'Satisfy', weight: 400 },
-  { id: 'marker', label: 'Rotulador', css: '"Permanent Marker"', weight: 400 },
-  { id: 'shadows', label: 'Libreta', css: '"Shadows Into Light"', weight: 400 },
-  { id: 'amatic', label: 'Tiza', css: '"Amatic SC"', weight: 700 },
-  { id: 'bangers', label: 'Cómic', css: 'Bangers', weight: 400 },
-  { id: 'mono', label: 'Máquina', css: '"Space Mono"', weight: 700 },
-  { id: 'pixel', label: 'Píxel', css: '"Press Start 2P"', weight: 400 },
-  { id: 'monoton', label: 'Neón', css: 'Monoton', weight: 400 },
+  { id: 'dancing', get label() { return tr('MODELS.DANCING'); }, css: '"Dancing Script"', weight: 700 },
+  { id: 'greatvibes', get label() { return tr('MODELS.WEDDING'); }, css: '"Great Vibes"', weight: 400 },
+  { id: 'satisfy', get label() { return tr('MODELS.SIGNATURE'); }, css: 'Satisfy', weight: 400 },
+  { id: 'marker', get label() { return tr('MODELS.MARKER'); }, css: '"Permanent Marker"', weight: 400 },
+  { id: 'shadows', get label() { return tr('MODELS.NOTEBOOK'); }, css: '"Shadows Into Light"', weight: 400 },
+  { id: 'amatic', get label() { return tr('MODELS.CHALK'); }, css: '"Amatic SC"', weight: 700 },
+  { id: 'bangers', get label() { return tr('MODELS.COMIC'); }, css: 'Bangers', weight: 400 },
+  { id: 'mono', get label() { return tr('MODELS.TYPEWRITER'); }, css: '"Space Mono"', weight: 700 },
+  { id: 'pixel', get label() { return tr('MODELS.PIXEL'); }, css: '"Press Start 2P"', weight: 400 },
+  { id: 'monoton', get label() { return tr('MODELS.NEON'); }, css: 'Monoton', weight: 400 },
 ];
 
 export const EMOJI_FALLBACK = '"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';

@@ -1,3 +1,4 @@
+import { tr } from './i18n';
 /** Detalles de la plataforma para adaptar iconos y acciones. */
 const ua = typeof navigator !== 'undefined' ? navigator.userAgent : '';
 
@@ -35,8 +36,8 @@ export async function shareFiles(files: File[]): Promise<string | null> {
   try {
     if (navigator.canShare && !navigator.canShare({ files: list })) {
       return list.length > 1
-        ? 'Este navegador no deja compartir todos a la vez. Compártelos de uno en uno o descárgalos.'
-        : 'Este navegador no deja compartir este archivo. Descárgalo.';
+        ? tr('PLATFORM.THIS_BROWSER_CAN_T_SHARE_THEM')
+        : tr('PLATFORM.THIS_BROWSER_CAN_T_SHARE_THIS');
     }
     await navigator.share({ files: list });
     return null;
@@ -45,8 +46,8 @@ export async function shareFiles(files: File[]): Promise<string | null> {
     if (err.name === 'AbortError') return null;
     if (err.name === 'NotAllowedError')
       return list.length > 1
-        ? 'El sistema no ha dejado compartirlos todos juntos (puede que pesen demasiado). Prueba de uno en uno o descárgalos.'
-        : 'El sistema no ha dejado compartir este archivo (puede que pese demasiado). Descárgalo.';
-    return 'No se ha podido compartir. Prueba a descargarlo.';
+        ? tr('PLATFORM.THE_SYSTEM_DIDN_T_ALLOW_SHARING')
+        : tr('PLATFORM.THE_SYSTEM_DIDN_T_ALLOW_SHARING_2');
+    return tr('PLATFORM.COULDN_T_SHARE_TRY_DOWNLOADING_IT');
   }
 }
